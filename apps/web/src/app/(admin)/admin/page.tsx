@@ -708,6 +708,7 @@ const LOG_ACTION: Record<string, string> = {
   HANDLE_CHANGED: "غيّر معرّفاً",
   HANDLE_REMOVED: "أزال معرّفاً",
   BIO_REMOVED: "مسح نبذة",
+  DM_DISCLOSED: "فتح محادثةً خاصّة للكشف النظاميّ",
 };
 
 /*
