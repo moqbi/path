@@ -40,7 +40,7 @@ export async function circle(userId: string) {
     prisma.friendship.findMany({
       where: { addresseeId: userId, status: "PENDING" },
       orderBy: { createdAt: "desc" },
-      select: { id: true, createdAt: true, requester: { select: PERSON } },
+      select: { id: true, createdAt: true, note: true, requester: { select: PERSON } },
     }),
     prisma.friendGroup.findMany({
       where: { ownerId: userId },

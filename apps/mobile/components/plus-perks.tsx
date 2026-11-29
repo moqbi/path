@@ -1,4 +1,4 @@
-import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, PrivateIcon, StickerIcon, StoreIcon, VerifiedIcon, WithIcon } from "./icons";
+import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, PrivateIcon, StickerIcon, StoreIcon, VerifiedIcon, WithIcon, GlobeIcon } from "./icons";
 import { TagPill } from "./name-tag";
 import { Text } from "./type";
 import { SUPPORTER_TAG } from "@athar/shared";
@@ -70,6 +70,12 @@ export const PERKS = [
     title: "وضع التخفي",
     body: "ما يظهر لأحد إنك متصل ولا آخر ظهور لك · من الخصوصية",
     icon: <PrivateIcon size={18} color={colors.gold} />,
+  },
+  {
+    // «اكتشف العالم» (القاعدة ٥٠٢).
+    title: "اكتشف العالم بلا حدود",
+    body: "بطاقتك بإطار ذهبي وتاج وفرص ظهور أكبر · تصفية بالاهتمامات · حفظ الحسابات · رسالة تعارف مع الطلب · طلبات يومية أكثر",
+    icon: <GlobeIcon size={18} color={colors.gold} />,
   },
   {
     title: "رسالة صوتية دقيقتان",
