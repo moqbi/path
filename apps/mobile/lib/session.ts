@@ -90,6 +90,10 @@ export type Me = {
   /** الاهتمامات (القاعدة ٣٧٤) — خادمٌ قديم لا يرسلها. */
   interests?: string[];
   interestsAt?: string | null;
+  /** «اكتشف العالم» (القاعدة ٥٠١) — خادمٌ قديم لا يرسلهما. */
+  hasBirth?: boolean;
+  worldAccess?: "ok" | "needBirth" | "minor" | "review" | "suspended" | "banned";
+  discoverOn?: boolean;
   quietFrom?: number | null;
   quietTo?: number | null;
   viewGroupId: string | null;

@@ -17,7 +17,7 @@ import { SUSPEND_HOURS } from "@/lib/suspend";
 import { DISCLOSURE_PURPOSES } from "@/lib/disclosure";
 import { isPlusDays, PLUS_LABEL } from "@/lib/plus";
 import { SITE_TEXT, type SiteKey } from "@/lib/site";
-import { SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf } from "@athar/shared";
+import { DISCOVER_CONSENT_VERSION, ageOn, parseBirth, SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf } from "@athar/shared";
 import { BLOG_CATEGORY_MAX, BLOG_EXCERPT_MAX, BLOG_TITLE_MAX, blockImages, blocksSchema, slugify, type Block } from "@/lib/blog-blocks";
 
 /*
@@ -3083,4 +3083,85 @@ export async function deleteBlogPost(id: string): Promise<AdminResult> {
   await dropMedia([...images.map((one) => one.mediaId), ...(post.coverMediaId ? [post.coverMediaId] : [])]);
   revalidateBlog(post.slug);
   redirect("/admin?s=blog");
+}
+
+/* ─────────────────────── «اكتشف العالم» (القاعدة ٥٠١) ─────────────────────── */
+
+/** حدّا طلبات الصداقة اليوميّة من الاكتشاف — المجانيّ وآثار+. */
+export async function setWorldLimits(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const read = (key: string) => Number(String(formData.get(key) ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
+  const free = read("free");
+  const plus = read("plus");
+  if (![free, plus].every((n) => Number.isInteger(n) && n >= 0 && n <= 500)) return { error: "اكتب رقمين من ٠ إلى ٥٠٠" };
+  if (plus < free) return { error: "حدّ آثار+ لا يقلّ عن المجانيّ" };
+  for (const [key, value] of [["discover.limit.free", free], ["discover.limit.plus", plus]] as const) {
+    await prisma.siteText.upsert({ where: { key }, create: { key, value: String(value) }, update: { value: String(value) } });
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: "تمّ الحفظ" };
+}
+
+/** إخفاءُ حسابٍ من النتائج، أو منعُه من الميزة كلّها — بسطرٍ في السجلّ. */
+export async function setWorldFlag(userId: string, flag: "hidden" | "banned", on: boolean): Promise<void> {
+  const admin = await requireAdmin();
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: flag === "hidden" ? { discoverHidden: on } : { discoverBanned: on },
+    }),
+    prisma.moderationLog.create({
+      data: {
+        adminId: admin.id,
+        ownerId: userId,
+        action: flag === "hidden" ? (on ? "WORLD_HIDDEN" : "WORLD_SHOWN") : on ? "WORLD_BANNED" : "WORLD_UNBANNED",
+        targetId: userId,
+      },
+    }),
+  ]);
+  revalidatePath("/admin", "layout");
+}
+
+/** رفعُ حسابٍ في النتائج أو إنزالُه درجة. */
+export async function moveWorld(userId: string, delta: 1 | -1 | 0): Promise<void> {
+  await requireAdmin();
+  await prisma.user.update({
+    where: { id: userId },
+    data: delta === 0 ? { discoverBoost: 0 } : { discoverBoost: { increment: delta } },
+  });
+  revalidatePath("/admin", "layout");
+}
+
+/**
+ * مراجعةُ العمر: تصحيحُ تاريخ الميلاد أو حسمُ مراجعةٍ معلّقة — للمالك وممنوح اللوحة كلّها، ومعه
+ * سببُه في السجلّ بلا التاريخ نفسه (لا يُنسخ التاريخُ إلى سجلٍّ يقرؤه غيرُ المخوّل).
+ */
+export async function reviewAge(userId: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const raw = String(formData.get("birth") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 200);
+  const keepReview = formData.get("keep") === "on";
+  if (reason.length < 3) return { error: "اكتب سبب المراجعة" };
+  const birth = raw ? parseBirth(raw) : null;
+  if (raw && !birth) return { error: "تاريخ غير صحيح" };
+  const minor = birth ? ageOn(birth) < 18 : false;
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(birth ? { birthDate: birth, ageSource: "ADMIN", ageCheckedAt: new Date() } : {}),
+        ageReview: keepReview,
+        // من صار دون الثامنة عشرة يخرج من الاكتشاف في الحال.
+        ...(minor || keepReview ? { discoverOn: false } : {}),
+      },
+    }),
+    prisma.moderationLog.create({
+      data: { adminId: admin.id, ownerId: userId, action: "AGE_REVIEWED", targetId: userId, snippet: `${birth ? "صُحّح تاريخ الميلاد" : "بلا تغيير في التاريخ"}${keepReview ? " · المراجعة باقية" : ""} — ${reason}` },
+    }),
+    ...(minor && birth
+      ? [prisma.discoverConsent.create({ data: { userId, action: "REVOKED", version: DISCOVER_CONSENT_VERSION, text: "سقطت الأهليّة بتصحيح العمر", via: "admin" } })]
+      : []),
+  ]);
+  revalidatePath("/admin", "layout");
+  return { ok: "تمّ الحفظ" };
 }

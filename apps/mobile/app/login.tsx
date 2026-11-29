@@ -3,6 +3,7 @@ import { savedInviter } from "../lib/invite-ref";
 import { View, Pressable, Animated, Easing, Keyboard, Platform, useWindowDimensions, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, TextInput } from "../components/type";
+import { BirthFields } from "../components/birth-fields";
 import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -124,6 +125,7 @@ export default function Login() {
   const NEED_CONSENT = "ضع علامة الموافقة على الشروط أولاً";
   const [sent, setSent] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [birth, setBirth] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -273,6 +275,10 @@ export default function Login() {
     setError(null);
     try {
       if (newcomer) {
+        if (!birth) {
+          setError("اكتب تاريخ ميلادك");
+          return;
+        }
         /*
            والتسجيل **لا يفتح جلسة**: لا حساب بعدُ حتى يُفتح الرابط،
            فيُولَد هناك ويأخذ رقمَ عضويّته (القاعدة ١٥). فيبقى في هذه
@@ -286,6 +292,7 @@ export default function Login() {
             password,
             // الداعي من رابطٍ فُتح قبل التسجيل لا من حقل (القاعدة ٢٤٣).
             inviterNo: await savedInviter(),
+            birthDate: birth,
           }),
         });
         setSent("أرسلنا رابطاً إلى بريدك — افتحه ليُفتح حسابك.");
@@ -416,6 +423,9 @@ export default function Login() {
                   maxLength={40}
                   textContentType="name"
                 />
+              ) : null}
+              {newcomer ? (
+                <BirthFields onChange={setBirth} fieldStyle={FIELD} labelColor="#b9b2a8" placeholderColor="rgba(247,245,239,.5)" />
               ) : null}
               <TextInput
                 style={FIELD}

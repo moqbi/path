@@ -8,7 +8,7 @@ import { AthrMark } from "../components/brand";
 import { SceneGround } from "../components/login-scene";
 import { showToast } from "../components/accounts-sheet";
 import { Spinner } from "../components/spinner";
-import { ProfileStep } from "../components/profile-step";
+import { ProfileStep, birthRequired } from "../components/profile-step";
 import { BackIcon, CheckIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { ar } from "../lib/format";
@@ -41,7 +41,7 @@ export default function Interests() {
   const [open, setOpen] = useState<string | null>(null);
   // قبل الاهتمامات: الصورةُ والاسمُ والمعرّف (القاعدة ٣٧٦) — لمن ينقصه أحدُ الاثنين وحده.
   const [step, setStep] = useState<"profile" | "interests">(() =>
-    !editing && me && (!me.avatarMediaId || !me.handle) ? "profile" : "interests",
+    !editing && me && (!me.avatarMediaId || !me.handle || birthRequired(me)) ? "profile" : "interests",
   );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -130,7 +130,7 @@ export default function Interests() {
           {editing ? (
             <AthrMark size={28} />
           ) : (
-            <Pressable accessibilityRole="button" onPress={() => (step === "profile" ? setStep("interests") : void save(true))} disabled={busy} hitSlop={10} style={{ paddingHorizontal: 14, height: 34, borderRadius: 17, justifyContent: "center", backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}>
+            <Pressable accessibilityRole="button" onPress={() => (step === "profile" ? (me && birthRequired(me) ? undefined : setStep("interests")) : void save(true))} disabled={busy} hitSlop={10} style={{ paddingHorizontal: 14, height: 34, borderRadius: 17, justifyContent: "center", backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}>
               <Text style={{ color: "rgba(255,255,255,.85)", fontSize: 13, fontWeight: "700" }}>تخطّي</Text>
             </Pressable>
           )}

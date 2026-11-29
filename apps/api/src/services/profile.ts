@@ -1,4 +1,5 @@
 import { visitorsOpen } from "./place-visitors";
+import { accessFrom } from "./world";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@athar/db";
 import { BIO_MAX, INTERESTS_MAX, INTERESTS_MIN, SITE_URL, cleanInterests, hasSite, type NotifyInput } from "@athar/shared";
@@ -66,6 +67,11 @@ export async function me(userId: string) {
       notifyNearby: true,
       interests: true,
       interestsAt: true,
+      birthDate: true,
+      appleAgeHigh: true,
+      ageReview: true,
+      discoverBanned: true,
+      discoverOn: true,
       quietFrom: true,
       quietTo: true,
       viewGroupId: true,
@@ -84,9 +90,12 @@ export async function me(userId: string) {
     أن تجمع الدور إليه بنفسها — ونسيانُ ذلك في شاشةٍ واحدة يُخفي البابَ
     عن المالك بلا سبب ظاهر.
   */
-  const { passwordHash, ...rest } = user;
+  const { passwordHash, birthDate, appleAgeHigh, ageReview, discoverBanned, ...rest } = user;
   return {
     ...rest,
+    // «اكتشف العالم» (القاعدة ٥٠١): الأهليّةُ تُحسب هنا، والتاريخُ نفسه لا يُرسَل.
+    hasBirth: Boolean(birthDate),
+    worldAccess: accessFrom({ birthDate, appleAgeHigh, ageReview, discoverBanned, suspendedUntil: user.suspendedUntil }),
     hasPassword: Boolean(passwordHash),
     canModerate: user.role === "ADMIN" || user.canModerate,
     // إنشاءُ المجموعات وإدارتُها (القاعدة ٢١٥).

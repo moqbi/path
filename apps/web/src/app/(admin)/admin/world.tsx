@@ -1,0 +1,155 @@
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { moveWorld, setWorldFlag, setWorldLimits } from "@/app/actions";
+import { ar } from "@/lib/format";
+import { Saver } from "./saver";
+
+const FIELD = "rounded-xl border border-line bg-card px-4 text-[13.5px] text-ink outline-none focus:border-clay";
+const SOLID = { background: "var(--color-clay)", color: "var(--color-on-brand)" } as const;
+
+function Stat({ label, value, hint }: { label: string; value: number; hint?: string }) {
+  return (
+    <div className="rounded-2xl border border-line bg-card px-4 py-3">
+      <div className="text-[20px] font-extrabold">{ar(value)}</div>
+      <div className="text-[11.5px] text-muted">{label}</div>
+      {hint ? <div className="mt-0.5 text-[10.5px] text-faint">{hint}</div> : null}
+    </div>
+  );
+}
+
+/** بدايةُ يوم الرياض قبل `days` يوماً. */
+function since(days: number): Date {
+  const now = new Date(Date.now() + 3 * 3600_000);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days) - 3 * 3600_000);
+}
+
+/**
+ * «اكتشف العالم» في اللوحة (القاعدة ٥٠١): الأرقام، وحدّا الطلبات، والظاهرون بترتيبهم يُرفعون
+ * ويُنزلون ويُخفون، ومراجعاتُ العمر المعلّقة. وتاريخُ الميلاد لا يُعرض هنا — في صفحة الحساب
+ * للمخوّل وحده.
+ */
+export async function WorldSection() {
+  const adultBy = new Date();
+  adultBy.setUTCFullYear(adultBy.getUTCFullYear() - 18);
+  const week = since(7);
+  const month = since(30);
+
+  const [adults, minors, noBirth, shown, hidden, banned, review, grants, withdraws, requests, reports, limits, people, reviews] =
+    await Promise.all([
+      prisma.user.count({ where: { birthDate: { lte: adultBy } } }),
+      prisma.user.count({ where: { birthDate: { gt: adultBy } } }),
+      prisma.user.count({ where: { birthDate: null } }),
+      prisma.user.count({ where: { discoverOn: true, discoverHidden: false, discoverBanned: false, ageReview: false, birthDate: { lte: adultBy } } }),
+      prisma.user.count({ where: { discoverHidden: true } }),
+      prisma.user.count({ where: { discoverBanned: true } }),
+      prisma.user.count({ where: { ageReview: true } }),
+      prisma.discoverConsent.count({ where: { action: "GRANT", createdAt: { gte: month } } }),
+      prisma.discoverConsent.count({ where: { action: { in: ["WITHDRAW", "REVOKED"] }, createdAt: { gte: month } } }),
+      prisma.friendship.groupBy({ by: ["status"], where: { source: "DISCOVER", createdAt: { gte: week } }, _count: { _all: true } }),
+      prisma.report.count({ where: { target: "USER", state: "OPEN" } }),
+      prisma.siteText.findMany({ where: { key: { in: ["discover.limit.free", "discover.limit.plus"] } } }),
+      prisma.user.findMany({
+        where: { discoverOn: true },
+        orderBy: [{ discoverBoost: "desc" }, { discoverAt: "desc" }],
+        take: 100,
+        select: { id: true, name: true, memberNo: true, discoverBoost: true, discoverHidden: true, discoverBanned: true, ageReview: true, birthDate: true },
+      }),
+      prisma.user.findMany({
+        where: { ageReview: true },
+        orderBy: { memberNo: "desc" },
+        take: 50,
+        select: { id: true, name: true, memberNo: true },
+      }),
+    ]);
+
+  const limit = (key: string, fallback: number) => limits.find((row) => row.key === key)?.value ?? String(fallback);
+  const sent = requests.reduce((sum, row) => sum + row._count._all, 0);
+  const accepted = requests.find((row) => row.status === "ACCEPTED")?._count._all ?? 0;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section>
+        <h2 className="mb-2 text-[15px] font-bold">الأرقام</h2>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <Stat label="ظاهرون الآن" value={shown} />
+          <Stat label="بالغون (١٨+)" value={adults} />
+          <Stat label="دون ١٨ — غير مؤهّلين" value={minors} />
+          <Stat label="بلا تاريخ ميلاد" value={noBirth} hint="لا يدخلون حتى يكتبوه" />
+          <Stat label="موافقات جديدة" value={grants} hint="آخر ٣٠ يوماً" />
+          <Stat label="موافقات مسحوبة" value={withdraws} hint="آخر ٣٠ يوماً" />
+          <Stat label="طلبات صداقة من الاكتشاف" value={sent} hint={`آخر ٧ أيام · قُبل ${ar(accepted)}`} />
+          <Stat label="بلاغات على حسابات مفتوحة" value={reports} />
+          <Stat label="مراجعات عمر معلّقة" value={review} />
+          <Stat label="مخفيّون من النتائج" value={hidden} />
+          <Stat label="ممنوعون من الميزة" value={banned} />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-card p-4">
+        <h2 className="text-[15px] font-bold">حدّ طلبات الصداقة اليوميّ</h2>
+        <p className="mt-1 text-[12px] text-muted">من «اكتشف العالم» وحده، بيوم الرياض. ويصل التطبيقَ بلا نشر نسخة.</p>
+        <Saver action={setWorldLimits} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-[12px] font-semibold">
+            المجانيّ
+            <input name="free" inputMode="numeric" defaultValue={limit("discover.limit.free", 10)} className={`${FIELD} h-11 w-28`} />
+          </label>
+          <label className="flex flex-col gap-1 text-[12px] font-semibold">
+            آثار+
+            <input name="plus" inputMode="numeric" defaultValue={limit("discover.limit.plus", 30)} className={`${FIELD} h-11 w-28`} />
+          </label>
+          <button type="submit" className="h-11 rounded-xl px-5 text-[13px] font-bold" style={SOLID}>
+            احفظ
+          </button>
+        </Saver>
+      </section>
+
+      {reviews.length ? (
+        <section className="rounded-2xl border border-line bg-card p-4">
+          <h2 className="text-[15px] font-bold">مراجعات العمر</h2>
+          <p className="mt-1 text-[12px] text-muted">تُحسم من صفحة الحساب — هناك التاريخ لمن يحقّ له.</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {reviews.map((person) => (
+              <li key={person.id}>
+                <Link href={`/admin/u/${person.id}`} className="text-[13px] text-clay-ink">
+                  <bdi>{person.name}</bdi> · {ar(person.memberNo)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="rounded-2xl border border-line bg-card p-4">
+        <h2 className="text-[15px] font-bold">من وافق على الظهور ({ar(people.length)})</h2>
+        <p className="mt-1 text-[12px] text-muted">بترتيب الظهور: الرفعُ أوّلاً ثمّ ترتيبٌ مخلوط. «إخفاء» يزيله من النتائج ويبقى يتصفّح، و«منع» يغلق الميزة عليه.</p>
+        <ul className="mt-3 flex flex-col divide-y divide-line">
+          {people.map((person) => {
+            const minor = !person.birthDate || person.birthDate > adultBy;
+            return (
+              <li key={person.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
+                <Link href={`/admin/u/${person.id}`} className="min-w-0 flex-1 truncate text-clay-ink">
+                  <bdi>{person.name}</bdi> · {ar(person.memberNo)}
+                </Link>
+                {person.discoverBoost ? <span className="text-[11.5px] text-muted">ترتيب {ar(person.discoverBoost)}</span> : null}
+                {minor || person.ageReview ? <span className="text-[11.5px]" style={{ color: "var(--color-live)" }}>غير مؤهّل — لا يظهر</span> : null}
+                <form action={moveWorld.bind(null, person.id, 1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↑ ارفع</button></form>
+                <form action={moveWorld.bind(null, person.id, -1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↓ أنزل</button></form>
+                {person.discoverBoost ? (
+                  <form action={moveWorld.bind(null, person.id, 0)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">صفّر</button></form>
+                ) : null}
+                <form action={setWorldFlag.bind(null, person.id, "hidden", !person.discoverHidden)}>
+                  <button className="rounded-lg border border-line px-2 py-1 text-[12px]">{person.discoverHidden ? "أظهر" : "إخفاء"}</button>
+                </form>
+                <form action={setWorldFlag.bind(null, person.id, "banned", !person.discoverBanned)}>
+                  <button className="rounded-lg border border-line px-2 py-1 text-[12px]" style={person.discoverBanned ? undefined : { color: "var(--color-live)" }}>
+                    {person.discoverBanned ? "ارفع المنع" : "منع"}
+                  </button>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}

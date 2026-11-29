@@ -566,6 +566,7 @@ const FULL_BLEED = new Set([
   "dm/[id]",
   "together/[id]",
   "map",
+  "world",
   "me/hall/[year]",
   "login",
   "interests",

@@ -18,7 +18,7 @@ export default function TermsPage() {
           وAndroid، والموقع atharmts.com وتطبيق الويب فيه.
         </p>
 
-        <EnglishSummary title="ATHAR Moments — Terms of Service (English summary)" updated="October 2026">
+        <EnglishSummary title="ATHAR Moments — Terms of Service (English summary)" updated="November 2026">
           <p>
             These Terms govern your use of the <strong>ATHAR Moments</strong> app (&ldquo;ATHAR&rdquo;,
             &ldquo;we&rdquo;) for iPhone and Android and the website atharmts.com. By creating an account or
@@ -27,6 +27,13 @@ export default function TermsPage() {
             authoritative version.
           </p>
           <ul>
+            <li>
+              <strong>Discover the World:</strong> a section for meeting new people, open only to users aged 18 or
+              older (never to users aged 13–17). Appearing there is optional and needs your separate consent; your
+              profile stays closed and friend requests still need acceptance. Impersonation, using photos you have
+              no right to, and harassment are prohibited; we may hide or remove access to the section for
+              violations. ATHAR+ raises the daily friend-request limit but does not exempt anyone from these rules.
+            </li>
             <li>
               <strong>Your account:</strong> one account per person. You are responsible for what is posted
               from it. You must be at least 13 years old.
@@ -72,12 +79,13 @@ export default function TermsPage() {
         </EnglishSummary>
 
         <DocIndex
-          updated="أكتوبر ٢٠٢٦"
+          updated="نوفمبر ٢٠٢٦"
           sections={[
             { id: "terms-1", title: "حسابك" },
             { id: "terms-2", title: "ما لا يُنشر" },
             { id: "terms-3", title: "ما تنشره يبقى لك" },
             { id: "terms-4", title: "المتجر والاشتراك" },
+            { id: "terms-world", title: "اكتشف العالم" },
             { id: "terms-5", title: "إيقاف الخدمة" },
             { id: "terms-6", title: "بلا ضمانات مطلقة" },
             { id: "terms-7", title: "النظام الحاكم" },
@@ -88,7 +96,8 @@ export default function TermsPage() {
           <p>
             حسابٌ واحد لشخصٍ واحد، ببريدٍ تملكه وكلمةِ مرورٍ تحفظها. أنت مسؤولٌ
             عمّا يُنشر منه، فإن ضاع منك جهازُك غيّر كلمة مرورك. وآثار ليست لمن هم دون
-            الثالثة عشرة.
+            الثالثة عشرة. وتاريخُ ميلادك الذي تكتبه مسؤوليتُك: يُطلب للتأكّد من أهليّتك، ولا يظهر
+            لأحد، ولا يُغيَّر بعد حفظه إلا بطلبٍ إلى الدعم يُراجَع.
           </p>
         </DocSection>
 
@@ -142,7 +151,24 @@ export default function TermsPage() {
           </ul>
         </DocSection>
 
-        <DocSection id="terms-5" index={5} title="إيقاف الخدمة">
+        <DocSection id="terms-world" index={5} title="اكتشف العالم">
+          <ul>
+            <li>قسمٌ للتعارف <strong>لمن بلغ ١٨ سنة فأكثر وحده</strong>، ولا يتاح لمن هم من ١٣ إلى ١٧ سنة بحال.</li>
+            <li>
+              الظهورُ فيه باختيارك وبموافقةٍ مستقلّة، ولا يعني فتحَ ملفك ولا ضمانَ قبول طلبات الصداقة: ملفك
+              يبقى مغلقاً، والإضافةُ طلبٌ يقبله صاحبُه أو يدعه.
+            </li>
+            <li>
+              يُمنع انتحالُ شخصية غيرك، واستعمالُ صورٍ لا تملك حقّ استعمالها، والمضايقةُ والتحرّشُ والإساءة.
+            </li>
+            <li>
+              لطلبات الصداقة منه حدٌّ يوميّ، ومشتركو آثار+ لهم حدٌّ أعلى — ولا تُعفيهم من ضوابط الاستخدام والحماية.
+            </li>
+            <li>لنا أن نُخفي حسابك منه أو نوقف استعمالك له عند المخالفة أو حين يحتاج عمرُ الحساب إلى مراجعة.</li>
+          </ul>
+        </DocSection>
+
+        <DocSection id="terms-5" index={6} title="إيقاف الخدمة">
           <p>
             تستطيع حذف حسابك متى شئت، من التطبيق أو{" "}
             <Link href="/delete-account" className="font-semibold text-clay-ink">
@@ -152,7 +178,7 @@ export default function TermsPage() {
           </p>
         </DocSection>
 
-        <DocSection id="terms-6" index={6} title="بلا ضمانات مطلقة">
+        <DocSection id="terms-6" index={7} title="بلا ضمانات مطلقة">
           <p>
             نبذل ما نستطيع لتبقى الخدمة عاملةً وبياناتك سليمة، ولا نضمن انقطاعاً
             صفراً ولا خلوّاً تامّاً من الخطأ. وما تحتفظ به من نسخ لصورك عندك
@@ -160,7 +186,7 @@ export default function TermsPage() {
           </p>
         </DocSection>
 
-        <DocSection id="terms-7" index={7} title="النظام الحاكم">
+        <DocSection id="terms-7" index={8} title="النظام الحاكم">
           <p>
             تخضع هذه الشروط لأنظمة المملكة العربية السعودية، وما ينشأ عنها من
             خلافٍ تنظره محاكمها المختصّة.

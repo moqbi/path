@@ -6,7 +6,9 @@ import { currentUser } from "@/lib/auth";
 import { ScreenHeader } from "@/components/ui";
 import { ar, relative, timeOfDay } from "@/lib/format";
 import { linkedAccounts } from "@/lib/linked";
-import { resetTotp, setOpenAccount, setUserTag } from "@/app/actions";
+import { resetTotp, reviewAge, setOpenAccount, setUserTag } from "@/app/actions";
+import { ageOn } from "@athar/shared";
+import { Saver } from "../../saver";
 import { TagPill } from "@/components/ui";
 import { coinText } from "@/lib/format";
 import { Suspend } from "../../suspend";
@@ -78,6 +80,16 @@ export default async function ModeratedProfile({
       lastCity: true,
       bio: true,
       role: true,
+      birthDate: true,
+      ageSource: true,
+      ageReview: true,
+      appleAgeLow: true,
+      appleAgeHigh: true,
+      discoverOn: true,
+      discoverAt: true,
+      discoverHidden: true,
+      discoverBanned: true,
+      discoverConsents: { orderBy: { createdAt: "desc" }, take: 10, select: { id: true, action: true, version: true, via: true, createdAt: true } },
       avatarMediaId: true,
       coverMediaId: true,
       createdAt: true,
@@ -361,6 +373,39 @@ export default async function ModeratedProfile({
               value={when(row.createdAt)}
             />
           ))}
+        </Section>
+
+        <Section title="العمر واكتشف العالم" open={false} hint="القاعدة ٥٠١: تاريخُ الميلاد يُكتب مرّةً ولا يظهر لأحد. تصحيحُه ومراجعتُه هنا بسببٍ يُكتب في السجلّ بلا التاريخ.">
+          <Row label="تاريخ الميلاد" value={manager ? (person.birthDate ? person.birthDate.toISOString().slice(0, 10) : "لم يُكتب") : person.birthDate ? "مسجّل" : "لم يُكتب"} />
+          {manager && person.birthDate ? <Row label="العمر" value={ar(ageOn(person.birthDate))} /> : null}
+          <Row label="المصدر" value={{ SELF: "تصريحه", APPLE: "آبل", ADMIN: "الإدارة" }[person.ageSource ?? ""] ?? "—"} />
+          {person.appleAgeLow != null || person.appleAgeHigh != null ? (
+            <Row label="نطاق آبل" value={`${person.appleAgeLow ?? "؟"} – ${person.appleAgeHigh ?? "؟"}`} />
+          ) : null}
+          <Row label="مراجعة عمر" value={person.ageReview ? "معلّقة" : "لا"} />
+          <Row label="الظهور" value={person.discoverOn ? `مفعّل منذ ${when(person.discoverAt)}` : "مطفأ"} />
+          <Row label="إدارياً" value={[person.discoverHidden ? "مخفيّ" : null, person.discoverBanned ? "ممنوع" : null].filter(Boolean).join(" · ") || "—"} />
+          {person.discoverConsents.length ? (
+            <>
+              <p className="mb-1 mt-2 text-[12px] font-semibold">سجلّ الموافقات</p>
+              {person.discoverConsents.map((row) => (
+                <Row key={row.id} label={`${{ GRANT: "منح", WITHDRAW: "سحب", REVOKED: "سقطت" }[row.action] ?? row.action} · ${row.version} · ${row.via}`} value={when(row.createdAt)} />
+              ))}
+            </>
+          ) : null}
+          {manager ? (
+            <Saver action={reviewAge.bind(null, person.id)} className="mt-3 flex flex-col gap-2">
+              <label className="flex flex-col gap-1 text-[12px] font-semibold">
+                تصحيح تاريخ الميلاد (اختياري)
+                <input name="birth" type="date" className="h-10 rounded-xl border border-line bg-card px-3 text-[13px]" />
+              </label>
+              <input name="reason" required minLength={3} maxLength={200} placeholder="السبب — مثل: طلب تصحيح برقم تذكرة" className="h-10 rounded-xl border border-line bg-card px-3 text-[13px]" />
+              <label className="flex items-center gap-2 text-[12px]">
+                <input type="checkbox" name="keep" defaultChecked={person.ageReview} /> إبقاء المراجعة معلّقة (يغلق الاكتشاف)
+              </label>
+              <button type="submit" className="h-10 rounded-xl bg-ink text-[13px] font-bold text-paper">احفظ المراجعة</button>
+            </Saver>
+          ) : null}
         </Section>
 
         <Section

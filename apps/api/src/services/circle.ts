@@ -298,7 +298,7 @@ async function assertRoomForBoth(a: string, b: string) {
  * يقبل أو يدع. والحارسُ هو القبول لا الوصول — ومن حذف صديقاً يستطيع
  * أن يعيده، وذلك ما لم يكن ممكناً حين كان الشرط قائماً.
  */
-export async function requestFriend(userId: string, targetId: string) {
+export async function requestFriend(userId: string, targetId: string, source?: "DISCOVER") {
   if (targetId === userId) throw badRequest("لا يمكنك إضافة نفسك");
 
   const blocked = await blockedWith(userId);
@@ -330,7 +330,7 @@ export async function requestFriend(userId: string, targetId: string) {
 
   const row = await prisma.friendship.upsert({
     where: { requesterId_addresseeId: { requesterId: userId, addresseeId: targetId } },
-    create: { requesterId: userId, addresseeId: targetId },
+    create: { requesterId: userId, addresseeId: targetId, source: source ?? null },
     update: {},
     select: { id: true },
   });
