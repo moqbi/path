@@ -1,5 +1,5 @@
 import { Spinner } from "../../components/spinner";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Pressable, Alert, ScrollView, Animated, PanResponder, useWindowDimensions } from "react-native";
 import { useStage } from "../../lib/stage";
 import type { StorySticker, StoryText } from "@athar/shared";
@@ -153,6 +153,20 @@ export default function StoryViewer() {
     if (picked === null && stories.length) setIndex(firstUnseen(stories));
   }, [picked, stories]);
   const story = stories[index];
+  /*
+    نصوصُها وملصقاتُها تنتظر القصّةَ نفسَها (القاعدة ٤٩٩): الصورةُ تُرسم أو أوّلُ إطار المقطع —
+    وبمهلة ستّ ثوانٍ فلا يحبسها ملفٌّ تعثّر. ولكلّ قصّةٍ انتظارُها.
+  */
+  const [readyId, setReadyId] = useState<string | null>(null);
+  const ready = !!story && readyId === story.id;
+  const markReady = useCallback(() => {
+    if (story) setReadyId(story.id);
+  }, [story]);
+  useEffect(() => {
+    if (!story) return;
+    const timer = setTimeout(() => setReadyId(story.id), 6000);
+    return () => clearTimeout(timer);
+  }, [story]);
   const mine = id === me?.id;
   const video = story?.media.mime.startsWith("video/") ?? false;
   /*
@@ -491,6 +505,7 @@ export default function StoryViewer() {
           height={h}
           paused={userPaused}
           onStall={setLoadingClip}
+          onShown={markReady}
           muted={Boolean(story.videoMuted)}
           cover={DEV_FEATURES}
           key={`${story.id}-${round}`}
@@ -502,6 +517,7 @@ export default function StoryViewer() {
           width={w}
           height={h}
           cover={DEV_FEATURES}
+          onReady={markReady}
         />
       )}
       </FramedMedia>
@@ -512,7 +528,9 @@ export default function StoryViewer() {
       ) : null}
 
       {/* نصوصُها فوقها بموضعها ومقاسها — لا محروقةً في الصورة. */}
-      <StoryTexts texts={story.texts} width={screen.width} height={screen.height} />
+      {/* وتظهر بعد أن تُرسم القصّةُ نفسُها لا قبلها (القاعدة ٤٩٩): كانت نصوصٌ وملصقاتٌ تطفو على
+          السواد ثمّ تصل الصورةُ تحتها. */}
+      {ready ? <StoryTexts texts={story.texts} width={screen.width} height={screen.height} /> : null}
 
       {/* نصفان: يمينٌ يُعيدها من أوّلها ويسارٌ يتقدّم، والضغطُ المطوّل يوقف ولا ينتقل.
           والوقفةُ من الضغط المطوّل وحده: كانت تبدأ مع أوّل لمسة، فكلُّ نقرةٍ توقف
@@ -535,7 +553,7 @@ export default function StoryViewer() {
       />
 
       {/* الملصقاتُ فوق النصفين: الموقعُ يفتح الخرائط والموسيقى تكتم — وما بينها للتنقّل. */}
-      <StoryStickers
+      {ready ? <StoryStickers
         stickers={story.stickers}
         width={screen.width}
         height={screen.height}
@@ -544,7 +562,7 @@ export default function StoryViewer() {
         muted={muted}
         onPlace={(place) => void openMaps({ lat: place.lat, lng: place.lng, placeName: place.name, placeCity: place.city })}
         onMusic={() => setMuted((value) => !value)}
-      />
+      /> : null}
 
       <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, zIndex: 2, paddingTop: insets.top }}>
         <View pointerEvents="box-none" style={{ padding: 12 }}>
@@ -742,11 +760,27 @@ export default function StoryViewer() {
                 {DEV_FEATURES ? <OwnerComments target={{ kind: "story", id: story.id }} /> : null}
                 {(viewers.data?.viewers ?? []).map((person) => (
                   <View key={person.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5 }}>
-                    <View>
-                      <Avatar name={person.name} size={34} mediaId={person.avatarMediaId} frame={person.frame} charm={person.charm} />
+                    {/* كالرأسيّة (القاعدة ٤٩٩): بلا تشارم، والوجهُ فوق يمين الصورة — كان يسارَها أسفلَ
+                        فيقع فوق التشارم. */}
+                    <View style={{ paddingTop: 6, paddingRight: 6 }}>
+                      <Avatar name={person.name} size={34} mediaId={person.avatarMediaId} frame={person.frame} />
                       {person.reaction ? (
-                        <View style={{ position: "absolute", bottom: -4, left: -4 }}>
-                          <ReactionGlyph kind={person.reaction} size={18} />
+                        <View
+                          style={{
+                            position: "absolute",
+                            top: -1,
+                            right: -1,
+                            width: 21,
+                            height: 21,
+                            borderRadius: 11,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            backgroundColor: colors.card,
+                            borderWidth: 1,
+                            borderColor: colors.line,
+                          }}
+                        >
+                          <ReactionGlyph kind={person.reaction} size={16} />
                         </View>
                       ) : null}
                     </View>

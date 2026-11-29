@@ -2,15 +2,15 @@ import { Spinner } from "../components/spinner";
 import { useContentWidth } from "../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { useKeyboardInset } from "../lib/keyboard";
-import { View, Pressable, ScrollView, Image, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { Alert, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
 import { PhotoFrameEditor } from "../components/photo-frame";
 import { Text, TextInput } from "../components/type";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Picker from "expo-image-picker";
 import * as Location from "../lib/location";
 import { useQueryClient } from "@tanstack/react-query";
-import { ScreenHeader } from "../components/screen-header";
+import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
 import { CloseIcon, LockIcon, PinIcon, PlusIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
@@ -124,7 +124,14 @@ export default function Compose() {
   // الصورةُ تُضبط في مربّعٍ يُرى كلُّه: على الآيباد والآيفون المُدار لا يتجاوز ٥٦٠ ولا ارتفاعَ
   // الشاشة — مربّعٌ أطولُ منها يتنازع وتمريرَها (القاعدة ٤٦٨).
   const { height: screenHeight } = useWindowDimensions();
-  const screenWidth = Math.min(useContentWidth(), 600, Math.max(280, screenHeight - 100));
+  const insets = useSafeAreaInsets();
+  /*
+    نافذةٌ لا صفحة (القاعدة ٤٩٩) — كنافذتَي المود والسؤال: تطفو فوق ما فُتحت منه، بعرضٍ أقصاه
+    ٥٦٠ في الوسط، وارتفاعُها ما بقي من الشاشة. وما في داخلها يُحسب من عرضها لا من عرض الشاشة.
+  */
+  const windowWidth = Math.min(useContentWidth() - 20, 560);
+  const windowHeight = screenHeight - insets.top - Math.max(insets.bottom, 12) - 24;
+  const screenWidth = Math.min(windowWidth, 600, Math.max(280, screenHeight - 100));
   // مقطعُ لحظة آثار+ بنسبته كما سيُرى (القاعدة ٤٧٤)، وغيرُه مربّع.
   const clipHeight = (screenWidth - 40) / ((plus && clip ? fullRatio(clip.width, clip.height) : null) ?? 1);
   const [asking, setAsking] = useState(false);
@@ -444,7 +451,9 @@ export default function Compose() {
 
       await client.invalidateQueries({ queryKey: ["feed"] });
       await client.invalidateQueries({ queryKey: ["me"] });
-      router.replace("/");
+      // النافذةُ تُغلق إلى ما فُتحت منه؛ وما فُتح بلا ما تحته (مشاركةٌ أقلعت التطبيق) إلى اللحظات.
+      if (router.canGoBack()) router.back();
+      else router.replace("/");
 
       /*
         لحظةٌ نُشرت: هنا يُسأل عن التقييم إن اكتملت شروطه (`lib/rate.ts`)
@@ -457,6 +466,20 @@ export default function Compose() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /*
+    الإغلاقُ يسأل إن كان فيها ما يضيع (القاعدة ٤٩٩): كلامٌ أو صورةٌ أو مقطعٌ أو رابطٌ أو استطلاع.
+  */
+  const typed = !!(text.trim() || musicUrl.trim() || picture || extras.length || clip || poll);
+  function close() {
+    if (busy) return;
+    const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+    if (!typed) return leave();
+    Alert.alert("بخروجك ستفقد اللحظة", "ما نشرت اللي كتبته أو اخترته.", [
+      { text: "رجوع", style: "cancel" },
+      { text: "موافق", style: "destructive", onPress: leave },
+    ]);
   }
 
   const summary = (ids: string[], empty: string) =>
@@ -478,16 +501,49 @@ export default function Compose() {
   });
 
   return (
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
-      {/* الرأس كبقية الشاشات: العلامة ثم فاصل ثم «لحظة» — لا اسم نوعٍ عارٍ. */}
-      <ScreenHeader title="لحظة" back="/" />
+    <View style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}>
+      {/* الضغطُ خارجها يُغلقها — بلا حجابٍ داكن كنافذة المود (القاعدة ٢٤٧). */}
+      <Pressable accessibilityLabel="إغلاق" style={StyleSheet.absoluteFill} onPress={close} />
+      <View
+        style={{
+          width: windowWidth,
+          height: keyboard ? windowHeight - Math.max(0, keyboard - Math.max(insets.bottom, 12)) : windowHeight,
+          marginBottom: keyboard ? keyboard + 8 : Math.max(insets.bottom, 12),
+          borderRadius: 30,
+          backgroundColor: colors.groundSolid,
+          shadowColor: "#000",
+          shadowOpacity: 0.28,
+          shadowRadius: 24,
+          shadowOffset: { width: 0, height: 10 },
+          elevation: 16,
+        }}
+      >
+      <View style={{ flex: 1, borderRadius: 30, overflow: "hidden" }}>
+      <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.groundLine, alignSelf: "center", marginTop: 10 }} />
+      {/* الرأس: العلامةُ ثمّ «لحظة» — لا اسمَ نوعٍ عارياً (القاعدة ٦٥) — و«×» يُغلق. */}
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 18, paddingTop: 8, paddingBottom: 10 }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <AthrMark size={28} />
+          <View style={{ width: 1, height: 20, backgroundColor: colors.groundLine }} />
+          <Text face="display" style={{ color: colors.groundInk, fontSize: 18, fontWeight: "800" }}>لحظة</Text>
+        </View>
+        <Pressable
+          accessibilityLabel="إغلاق"
+          onPress={close}
+          hitSlop={8}
+          style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.chip }}
+        >
+          <CloseIcon size={16} color={colors.ink} />
+        </Pressable>
+      </View>
+      <View style={{ height: 1, backgroundColor: colors.groundLine, marginHorizontal: 18 }} />
 
       {/*
         يصعد كلُّه بارتفاع الكيبورد نفسه (القاعدة ١٨٦) لا بـ`KeyboardAvoidingView`
         تحت رأسٍ مرسوم — كان يُخطئ بقدر الرأس فيُغطّى الحقل. والحقلُ المُركَّز
         يُمرَّر إليه ساعةَ يظهر الكيبورد: تحت صورة اللحظة يقع خلفه.
       */}
-      <View style={{ flex: 1, paddingBottom: keyboard }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
           ref={scroller}
           scrollEnabled={!framing}
@@ -960,7 +1016,9 @@ export default function Compose() {
         }}
         onLibrary={() => void pickImage()}
       />
-    </SafeAreaView>
+      </View>
+      </View>
+    </View>
   );
 }
 

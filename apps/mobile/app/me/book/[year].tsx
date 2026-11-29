@@ -1,5 +1,6 @@
 import { Spinner } from "../../../components/spinner";
 import { VideoBadge } from "../../../components/moment-video";
+import { MoodArt } from "../../../components/moment-card";
 import { createContext, useContext, useState } from "react";
 import { StudioPanel } from "../book-studio";
 import { View, FlatList, Pressable, Alert, useWindowDimensions } from "react-native";
@@ -291,7 +292,11 @@ function DayMoment({ moment, n, last, onOpen }: { moment: BookMoment; n: number;
   // الراوي (القاعدة ٢٥٩): ما فعله يُروى، وكلامُه هو يبقى كما كتبه. وخادمٌ قديمٌ بلا
   // جملةٍ يُرسم بسطره كما كان.
   const told = Boolean(moment.story);
-  const line = told
+  // المودُ بطاقتُه لا سطرُه (القاعدة ٤٩٩).
+  const mood = moment.kind === "MOOD" ? moment.mood : null;
+  const line = mood
+    ? ""
+    : told
     ? moment.kind === "PHOTO" || moment.kind === "THOUGHT"
       ? (moment.text ?? "")
       : ""
@@ -324,6 +329,7 @@ function DayMoment({ moment, n, last, onOpen }: { moment: BookMoment; n: number;
             {moment.videoId ? <VideoBadge /> : null}
           </View>
         ) : null}
+        {mood ? <MoodArt mood={mood} text={moment.text ?? null} style={{ borderRadius: 10, marginBottom: 8 }} /> : null}
         {line ? (
           moment.mediaId ? (
             <Text style={{ color: P.ink, fontSize: 14, lineHeight: 25 }}>{line}</Text>

@@ -34,7 +34,8 @@ const select = {
   photoX: true,
   photoY: true,
   // المودُ (القاعدة ٤٨٤): اسمُه وإيموجيه في الأرشيف والكتاب.
-  mood: { select: { emoji: true, name: true } },
+  // ولونُه وصورتُه: المعرضُ والكتابُ يرسمانه بطاقةً لا نصّاً (القاعدة ٤٩٩).
+  mood: { select: { emoji: true, name: true, color: true, mediaId: true } },
   createdAt: true,
 } as const;
 

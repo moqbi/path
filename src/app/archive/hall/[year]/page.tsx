@@ -38,6 +38,7 @@ type Row = {
   morePhotos?: string[];
   morePhotoPos?: { x: number; y: number }[];
   echo?: HallPiece["echo"];
+  mood?: HallPiece["mood"];
 };
 type Page = { moments: (Omit<Row, "createdAt"> & { createdAt: string })[]; nextCursor?: string; limited: boolean; hidden: number; hallSkin?: string | null; hallImages?: HallImages | null };
 
@@ -109,6 +110,7 @@ export default async function HallPage({ params }: { params: Promise<{ year: str
         morePhotos: moment.morePhotos ?? [],
         morePhotoPos: moment.morePhotoPos ?? [],
         echo: moment.echo ?? null,
+        mood: moment.mood ?? null,
         month: at.month,
         when: at.when,
         time: at.time,

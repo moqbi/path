@@ -30,6 +30,7 @@ export function StoryVideo({
   muted = false,
   cover = false,
   onStall,
+  onShown,
 }: {
   /** معرّف الملف على الخادم، أو عنوانه على الجهاز حين `local`. */
   source: string;
@@ -47,6 +48,8 @@ export function StoryVideo({
    * كان العدُّ يمضي والشاشةُ سوداء فيضيع أوّلُ المقطع وصوتُه.
    */
   onStall?: (stalled: boolean) => void;
+  /** رُسم أوّلُ إطار (أو تعذّر) — نصوصُ القصّة وملصقاتُها تنتظره (القاعدة ٤٩٩). */
+  onShown?: () => void;
 }) {
   const [token, setToken] = useState(currentAccess);
   const [playing, setPlaying] = useState(!paused);
@@ -86,6 +89,8 @@ export function StoryVideo({
   const shown = useRef(false);
   const stall = useRef(onStall);
   stall.current = onStall;
+  const shownCb = useRef(onShown);
+  shownCb.current = onShown;
   useEffect(() => {
     shown.current = false;
     stall.current?.(true);
@@ -95,6 +100,7 @@ export function StoryVideo({
     if (status === "error") {
       setFailed(true);
       stall.current?.(false);
+      shownCb.current?.();
       return;
     }
     if (!shown.current) return;
@@ -122,6 +128,7 @@ export function StoryVideo({
         onFirstFrameRender={() => {
           shown.current = true;
           stall.current?.(false);
+          shownCb.current?.();
         }}
       />
 

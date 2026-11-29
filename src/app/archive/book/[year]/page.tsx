@@ -12,6 +12,7 @@ import { BOOK_SECTION_LABEL, bookBlocks, type BookCoverChoice, type BookSection 
 import { bookPalette, bookPatternSvg } from "@/lib/book-skin";
 import type { OwnedCover } from "@/lib/archive";
 import { VideoBadge } from "@/components/moment-video";
+import { MoodArt } from "@/components/mood-art";
 
 type Moment = Awaited<ReturnType<typeof book>>["moments"][number];
 
@@ -194,6 +195,10 @@ export default async function BookPage({ params }: { params: Promise<{ year: str
                                 {/* الكتابُ لا يُشغّل: غلافُ المقطع وعلامتُه (القاعدة ٤٣٤). */}
                                 {moment.videoId ? <VideoBadge /> : null}
                               </div>
+                            ) : null}
+                            {/* المودُ بطاقتُه (القاعدة ٤٩٩). */}
+                            {moment.kind === "MOOD" && moment.mood ? (
+                              <MoodArt mood={moment.mood} text={moment.text} className="mb-2 rounded-[10px]" />
                             ) : null}
                             {own ? (
                               <p className={moment.mediaId ? "text-[14px] leading-[1.8]" : "display text-[18px] font-bold leading-[1.55]"}>{own}</p>

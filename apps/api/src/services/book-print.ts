@@ -216,6 +216,15 @@ h2 { font-size: 26px; font-weight: 800; margin-top: 3mm; }
 .text.big { font-family: "Tajawal", sans-serif; font-size: 18px; font-weight: 700; line-height: 1.55; }
 .photo { height: auto; border-radius: 10px; margin: 0 auto 2.5mm; display: block;
   box-shadow: 0 1px 0 #E4DCC8, 0 6px 16px rgba(14,26,36,.08); }
+.mood { position: relative; width: 100%; aspect-ratio: 1.25; border-radius: 10px; overflow: hidden; margin: 0 auto 2.5mm;
+  box-shadow: 0 1px 0 #E4DCC8, 0 6px 16px rgba(14,26,36,.08); }
+.mood img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mood .shade { position: absolute; inset: 0; background: linear-gradient(rgba(14,26,36,.12), rgba(14,26,36,.4) 45%, rgba(14,26,36,.85)); }
+.mood .in { position: absolute; inset: auto 0 0 0; padding: 16px; color: #fff; }
+.mood .e { font-size: 44px; line-height: 1.15; }
+.mood .l { font-size: 11px; font-weight: 600; opacity: .85; }
+.mood .n { font-family: "Tajawal", sans-serif; font-size: 22px; font-weight: 800; }
+.mood .t { font-size: 13px; line-height: 1.7; margin-top: 1mm; }
 .vid { display: flex; align-items: center; justify-content: center; gap: 1.5mm; margin: -1mm auto 2.5mm;
   font-size: 10.5px; font-weight: 700; color: #6a5420; }
 .vid i { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; background: #0E1A24; color: #F6B93B;
@@ -426,17 +435,35 @@ build();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(build);
 })();`;
 
+/**
+ * المودُ بطاقتُه كما في الخطّ (القاعدة ٤٩٩): صورتُه أو لونُه، وفوقها الإيموجي والاسمُ والعبارة —
+ * كانت سطراً في الرواية وحده.
+ */
+function moodCard(
+  moment: { kind: string; text?: string | null; mood?: { emoji: string; name: string; color?: string | null; mediaId?: string | null } | null },
+  art: Map<string, Thumb>,
+): string {
+  if (moment.kind !== "MOOD" || !moment.mood) return "";
+  const mood = moment.mood;
+  const color = /^#[0-9a-fA-F]{6}$/.test(mood.color ?? "") ? mood.color : "#F6B93B";
+  const img = mood.mediaId ? art.get(mood.mediaId) : undefined;
+  return `<div class="mood" style="background:${color}">${img ? `<img src="${img.src}">` : ""}<div class="shade"></div><div class="in"><div class="e">${esc(mood.emoji)}</div><div class="l">مودي اليوم</div><div class="n">${esc(mood.name)}</div>${moment.text ? `<div class="t">${esc(moment.text)}</div>` : ""}</div></div>`;
+}
+
 /** الكتابُ صفحةَ HTML واحدة، والجوّالُ يطبعها. */
 export async function bookHtml(userId: string, year: number): Promise<{ html: string; name: string }> {
   const data = await book(userId, year);
   const s = data.stats;
   const photoIds = data.moments.filter((m) => m.mediaId).map((m) => m.mediaId!).slice(0, MAX_PHOTOS);
-  const [photos, avatar, art, paperArt, endArt] = await Promise.all([
+  // صورُ المود بطاقاتُه (القاعدة ٤٩٩) — من الحدّ نفسه.
+  const moodIds = [...new Set(data.moments.map((m) => m.mood?.mediaId).filter((id): id is string => !!id))].slice(0, MAX_PHOTOS);
+  const [photos, avatar, art, paperArt, endArt, moodArt] = await Promise.all([
     thumbs(photoIds, 900),
     data.avatarMediaId ? thumb(data.avatarMediaId, 240) : Promise.resolve(null),
     data.coverSkin?.mediaId ? thumb(data.coverSkin.mediaId, 1100) : Promise.resolve(null),
     data.coverSkin?.paperMediaId ? thumb(data.coverSkin.paperMediaId, 1100) : Promise.resolve(null),
     data.coverSkin?.endMediaId ? thumb(data.coverSkin.endMediaId, 1100) : Promise.resolve(null),
+    thumbs(moodIds, 900),
   ]);
 
   const run = `آثار مومنتس · ${ar(year)}`;
@@ -534,6 +561,7 @@ export async function bookHtml(userId: string, year: number): Promise<{ html: st
             <div class="body">
               <div class="meta">${clock(moment.createdAt)}${where}</div>
               ${moment.story ? `<div class="story">${esc(moment.story)}</div>` : ""}
+              ${moodCard(moment, moodArt)}
               ${photo ? `<img class="photo" src="${photo.src}" width="${photo.w}" height="${photo.h}" style="${photoStyle(photo)}">` : ""}
               ${photo && moment.videoId ? `<div class="vid"><i>▶</i>مقطع فيديو — يُشاهَد في التطبيق</div>` : ""}
               ${own ? `<div class="text${photo ? "" : " big"}">${esc(own)}</div>` : ""}

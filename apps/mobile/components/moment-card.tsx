@@ -749,13 +749,14 @@ export function MoodArt({
   text,
   style,
 }: {
-  mood: NonNullable<Moment["mood"]>;
+  // المعرضُ والكتابُ يمرّران ما في الأرشيف — لونُه وصورتُه قد يغيبان من خادمٍ قديم (القاعدة ٤٩٩).
+  mood: { emoji: string; name: string; color?: string | null; mediaId?: string | null };
   text: string | null;
   /** معاينةُ نافذة النشر: بحوافٍّ مستديرة ونسبةٍ أعرض. */
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ width: "100%", aspectRatio: 1.25, maxHeight: 380, backgroundColor: mood.color, overflow: "hidden" }, style]}>
+    <View style={[{ width: "100%", aspectRatio: 1.25, maxHeight: 380, backgroundColor: mood.color ?? colors.clay, overflow: "hidden" }, style]}>
       {mood.mediaId ? (
         <MediaImage mediaId={mood.mediaId} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       ) : null}

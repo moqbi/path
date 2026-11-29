@@ -1,3 +1,4 @@
+import { currentPath, shake } from "./shake";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useWindowDimensions } from "react-native";
@@ -120,6 +121,13 @@ export const usePane = create<PaneState>((set, get) => ({
  * يُكتب مكانَ `router.push` في القوائم التي تحمل لوحة وما يُرسم فيها.
  */
 export function go(router: ReturnType<typeof useRouter>, path: string): void {
+  // ما هو ظاهرٌ الآن لا يُفتح فوق نفسه: هزّةٌ لا صفحةٌ جديدة (القاعدة ٤٩٩).
+  const { host, trail } = usePane.getState();
+  const showing = host && PANE_PATH.test(path) ? (trail[host] ?? []).at(-1) : currentPath();
+  if (showing === path) {
+    shake();
+    return;
+  }
   if (usePane.getState().open(path)) return;
   router.push(path as never);
 }
