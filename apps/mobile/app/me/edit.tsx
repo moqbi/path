@@ -1,9 +1,9 @@
 import { Spinner } from "../../components/spinner";
 import { useEffect, useRef, useState } from "react";
-import { View, Pressable, ScrollView, PanResponder, KeyboardAvoidingView, Platform, Image } from "react-native";
+import { Alert, View, Pressable, ScrollView, PanResponder, KeyboardAvoidingView, Platform, Image } from "react-native";
 import { Text, TextInput } from "../../components/type";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useRouter } from "expo-router";
+import { Stack, usePreventRemove, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Picker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
@@ -59,6 +59,52 @@ export default function EditProfile() {
   // فحصُ المعرّف واقتراحُه وهو يُكتب (القاعدة ٣٧٧).
   const handleCheck = useHandleCheck(handle, me?.handle);
 
+  /*
+    الغلافُ مسودّةٌ حتى «احفظ» (القاعدة ٤٩٩): كان اختيارُ صورةٍ أو ضبطُ موضعها يُكتب في
+    الحال، فمن خرج بـ«×» ظانّاً أنّه تراجع وجد الغلافَ قد تبدّل. الصورةُ تُرفع لتُرى —
+    وما لم يُحفظ يكنسه `sweepOrphans` بعد يوم (القاعدة ٤٢٥) — ولا تُلبَس إلا بالحفظ.
+  */
+  const savedCover = {
+    mediaId: me?.coverMediaId ?? null,
+    framing: { x: me?.coverX ?? 50, y: me?.coverY ?? 50, zoom: me?.coverZoom ?? 100 },
+  };
+  const [coverDraft, setCoverDraft] = useState(savedCover);
+  const coverImageChanged = coverDraft.mediaId !== savedCover.mediaId;
+  const coverChanged =
+    coverImageChanged ||
+    (coverDraft.mediaId !== null &&
+      (Math.round(coverDraft.framing.x) !== Math.round(savedCover.framing.x) ||
+        Math.round(coverDraft.framing.y) !== Math.round(savedCover.framing.y) ||
+        Math.round(coverDraft.framing.zoom) !== Math.round(savedCover.framing.zoom)));
+
+  const dirty =
+    !!me &&
+    (coverChanged ||
+      name.trim() !== (me.name ?? "") ||
+      handle.trim() !== (me.handle ?? "") ||
+      bio.trim() !== (me.bio ?? "") ||
+      city.trim() !== (me.city ?? "") ||
+      (gender ?? null) !== (me.gender ?? null));
+
+  /*
+    الخروجُ بلا حفظٍ يُسأل (القاعدة ٤٩٩): «×» والرجوعُ بالسحب وزرُّ أندرويد كلُّها تمرّ
+    بـ`usePreventRemove`. وسحبُ آبل الأصليّ لا يُوقفه نداءٌ في جافاسكربت، فيُطفأ ما دام في
+    الشاشة ما لم يُحفظ. والحفظُ الناجح يخرج بلا سؤال (`release`).
+  */
+  const release = usePreventRemove(dirty, ({ repeat }) => {
+    Alert.alert("بخروجك ستفقد التغييرات", "ما حفظت التعديلات اللي سويتها على ملفك.", [
+      { text: "رجوع", style: "cancel" },
+      {
+        text: "موافق",
+        style: "destructive",
+        onPress: () => {
+          release();
+          repeat();
+        },
+      },
+    ]);
+  });
+
   if (!me) return null;
 
   async function save() {
@@ -66,6 +112,23 @@ export default function EditProfile() {
     setSaving(true);
     setError(null);
     try {
+      if (coverChanged) {
+        if (coverImageChanged) {
+          if (coverDraft.mediaId) {
+            await api("/v1/me/cover/image", { method: "PUT", body: JSON.stringify({ mediaId: coverDraft.mediaId }) });
+          } else {
+            await api("/v1/me/cover", { method: "DELETE" });
+          }
+        }
+        if (coverDraft.mediaId) {
+          const { x, y, zoom } = coverDraft.framing;
+          await api("/v1/me/cover", {
+            method: "PUT",
+            body: JSON.stringify({ x: Math.round(x), y: Math.round(y), zoom: Math.round(zoom) }),
+          });
+        }
+        tourSignal("cover");
+      }
       await api("/v1/me", {
         method: "PATCH",
         // الحقول الثلاثة نصوصٌ لا `null`: الخادم يقرأ الفارغ فراغاً
@@ -84,6 +147,7 @@ export default function EditProfile() {
       // الجولةُ تنتظر الحفظ لتمضي إلى بطاقة الترحيب (القاعدة ٣٢٦).
       tourSignal("profile.saved");
       // النافذة تُغلق نفسها بعد الحفظ — لا تحويلَ من الإجراء.
+      release();
       router.back();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "تعذّر الحفظ");
@@ -100,7 +164,7 @@ export default function EditProfile() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <Stack.Screen options={{ gestureEnabled: !framingCover }} />
+        <Stack.Screen options={{ gestureEnabled: !framingCover && !dirty }} />
         <ScrollView
           scrollEnabled={!framingCover}
           contentContainerStyle={{ paddingBottom: 40, direction: "rtl" }}
@@ -112,15 +176,12 @@ export default function EditProfile() {
             يُقرأ تشوّهاً — والغلافُ يقول نفسه.
           */}
           <CoverEditor
-            mediaId={me.coverMediaId}
+            mediaId={coverDraft.mediaId}
             spec={me.background?.spec ?? null}
-            initial={{ x: me.coverX ?? 50, y: me.coverY, zoom: me.coverZoom ?? 100 }}
+            initial={coverDraft.framing}
             onAdjusting={setFramingCover}
-            onChanged={async () => {
-              tourSignal("cover");
-              await refresh();
-              await client.invalidateQueries({ queryKey: keys.me });
-            }}
+            onImage={(mediaId) => setCoverDraft({ mediaId, framing: { x: 50, y: 50, zoom: 100 } })}
+            onFraming={(framing) => setCoverDraft((draft) => ({ ...draft, framing }))}
           />
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 20, paddingTop: 16 }}>
@@ -379,13 +440,17 @@ function CoverEditor({
   mediaId,
   spec,
   initial,
-  onChanged,
+  onImage,
+  onFraming,
   onAdjusting,
 }: {
   mediaId: string | null;
   spec: string | null;
   initial: Framing;
-  onChanged: () => Promise<void>;
+  /** صورةٌ اختيرت أو أُزيلت — مسودّةٌ حتى «احفظ» في الصفحة. */
+  onImage: (mediaId: string | null) => void;
+  /** موضعٌ اعتُمد — مسودّةٌ كذلك. */
+  onFraming: (framing: Framing) => void;
   /** الصفحةُ تُطفئ تمريرها وسحبَ حافّتها ما دام الغلافُ يُضبط. */
   onAdjusting?: (on: boolean) => void;
 }) {
@@ -493,8 +558,7 @@ function CoverEditor({
     setBusy(true);
     try {
       const uploaded = await uploadFile(asset.uri, asset.mimeType ?? "image/jpeg", "COVER", asset);
-      await api("/v1/me/cover/image", { method: "PUT", body: JSON.stringify({ mediaId: uploaded }) });
-      await onChanged();
+      onImage(uploaded);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "تعذّر رفع الغلاف");
     } finally {
@@ -502,32 +566,13 @@ function CoverEditor({
     }
   }
 
-  async function savePosition() {
+  function savePosition() {
     setAdjusting(false);
-    setBusy(true);
-    try {
-      const { x, y, zoom } = live.current;
-      await api("/v1/me/cover", {
-        method: "PUT",
-        body: JSON.stringify({ x: Math.round(x), y: Math.round(y), zoom: Math.round(zoom) }),
-      });
-      await onChanged();
-    } catch (problem) {
-      // الفشلُ يُقال لا يُبتلع: «تمّ» على ما لم يُحفظ هو ما شكاه المالك.
-      setError(problem instanceof Error ? problem.message : "تعذّر حفظ الموضع");
-    } finally {
-      setBusy(false);
-    }
+    onFraming({ ...live.current });
   }
 
-  async function remove() {
-    setBusy(true);
-    try {
-      await api("/v1/me/cover", { method: "DELETE" });
-      await onChanged();
-    } finally {
-      setBusy(false);
-    }
+  function remove() {
+    onImage(null);
   }
 
   return (
@@ -574,7 +619,7 @@ function CoverEditor({
             {/* أسفل اليسار: الوسط تحجبه صورة العرض فلا يُضغط. */}
             <View style={{ position: "absolute", bottom: 12, left: 12, flexDirection: "row", gap: 8 }}>
               <Chip onPress={savePosition} bright icon={<CheckIcon size={14} color={colors.onBrand} />}>
-                احفظ الموضع
+                اعتمد الموضع
               </Chip>
               <Chip
                 onPress={() => {

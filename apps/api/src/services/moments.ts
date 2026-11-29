@@ -450,31 +450,32 @@ const REACTION_EMOJI: Record<string, string> = {
  * عمّ التنبيه (القاعدة ٤٩٨): «على لحظة كذا» سطراً قصيراً — نصُّها إن كان لها نصّ، وإلّا نوعُها
  * وما يعرّفها (الأغنية، المكان، المدينة، المود). يُقرأ في السطر الأوسط فيُعرف أيُّ لحظةٍ هي.
  */
-async function momentGist(momentId: string): Promise<string | undefined> {
+async function momentGist(momentId: string): Promise<{ text?: string; image?: string | null }> {
   try {
     const m = await prisma.moment.findUnique({
       where: { id: momentId },
       select: {
         kind: true, text: true, placeName: true, placeCity: true, musicTitle: true,
-        videoId: true, mediaId: true, mood: { select: { name: true, emoji: true } },
+        videoId: true, mediaId: true, mood: { select: { name: true, emoji: true, mediaId: true } },
       },
     });
-    if (!m) return undefined;
+    if (!m) return {};
     const quote = (value: string) => {
       const flat = value.replace(/\s+/g, " ").trim();
       return `«${flat.length > 48 ? `${flat.slice(0, 47)}…` : flat}»`;
     };
-    if (m.kind === "MOOD" && m.mood) return `مودك: ${m.mood.emoji} ${m.mood.name}`;
-    if (m.kind === "QUESTION" && m.text) return `سؤالك ${quote(m.text)}`;
-    if (m.text?.trim()) return `لحظتك ${quote(m.text)}`;
-    if (m.kind === "MUSIC" && m.musicTitle) return `أغنيتك ${quote(m.musicTitle)}`;
-    if (m.kind === "PLACE" && m.placeName) return `لحظتك في ${m.placeName}`;
-    if (m.kind === "CITY" && m.placeCity) return `وصولك إلى ${m.placeCity}`;
-    if (m.videoId) return "الفيديو اللي نشرته";
-    if (m.mediaId) return "الصورة اللي نشرتها";
-    return undefined;
+    // بطاقةُ المود صورتُه (القاعدة ٤٩٩) — اللحظةُ نفسُها بلا صورة.
+    if (m.kind === "MOOD" && m.mood) return { text: `مودك: ${m.mood.emoji} ${m.mood.name}`, image: m.mood.mediaId };
+    if (m.kind === "QUESTION" && m.text) return { text: `سؤالك ${quote(m.text)}`, image: m.mediaId };
+    if (m.text?.trim()) return { text: `لحظتك ${quote(m.text)}`, image: m.mediaId };
+    if (m.kind === "MUSIC" && m.musicTitle) return { text: `أغنيتك ${quote(m.musicTitle)}`, image: m.mediaId };
+    if (m.kind === "PLACE" && m.placeName) return { text: `لحظتك في ${m.placeName}`, image: m.mediaId };
+    if (m.kind === "CITY" && m.placeCity) return { text: `وصولك إلى ${m.placeCity}`, image: m.mediaId };
+    if (m.videoId) return { text: "الفيديو اللي نشرته", image: m.mediaId };
+    if (m.mediaId) return { text: "الصورة اللي نشرتها", image: m.mediaId };
+    return { image: m.mediaId };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
@@ -546,9 +547,9 @@ export async function react(
       userId: moment.authorId,
       kind: "REACTION",
       title: `${who?.name ?? "صديقك"} تفاعل مع لحظتك ${face}`.trim(),
-      body: gist ? `على ${gist}` : "اضغط لتراها",
+      body: gist.text ? `على ${gist.text}` : "اضغط لتراها",
       path: `/m/${momentId}`,
-      image: moment.mediaId,
+      image: gist.image ?? moment.mediaId,
     });
   }
 
@@ -731,11 +732,13 @@ export async function addComment(userId: string, momentId: string, body: string,
       userId: moment.authorId,
       kind: "COMMENT",
       title: `${comment.user.name} علّق على لحظتك`,
-      subtitle: await momentGist(momentId).then((gist) => (gist ? `على ${gist}` : undefined)),
+      ...(await momentGist(momentId).then((gist) => ({
+        subtitle: gist.text ? `على ${gist.text}` : undefined,
+        // الملصقُ صورتُه، وإلّا صورةُ اللحظة أو بطاقةُ مودها (القاعدة ٣٨٨ و٤٩٩).
+        image: comment.sticker?.mediaId ?? gist.image ?? moment.mediaId,
+      }))),
       body: comment.body.slice(0, 160),
       path: `/m/${momentId}`,
-      // الملصقُ صورتُه، وإلّا صورةُ اللحظة (القاعدة ٣٨٨).
-      image: comment.sticker?.mediaId ?? moment.mediaId,
     });
   }
   // ومن أُشير إليه يصله تنبيهٌ بالتعليق — وصاحبُ اللحظة وصله تنبيهُ التعليق أعلاه فلا يُقرع مرّتين.

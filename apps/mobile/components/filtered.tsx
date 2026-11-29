@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import {
   Canvas, ColorMatrix, Group, Image as SkiaImage, RadialGradient, Rect, Skia, useVideo, vec, type SkImage,
@@ -95,6 +95,7 @@ export function Filtered({
   height,
   local = false,
   cover = false,
+  onReady,
 }: {
   mediaId: string;
   filter: string | null | undefined;
@@ -104,11 +105,18 @@ export function Filtered({
   local?: boolean;
   /** يملأ اللوحة ويقصّ ما زاد — القصّةُ بملء الشاشة (القاعدة ٢٩٦). */
   cover?: boolean;
+  /** رُسمت الصورة — القصّةُ لا تُظهر نصوصَها وملصقاتِها قبلها (القاعدة ٤٩٩). */
+  onReady?: () => void;
 }) {
   const image = useAuthedImage(filter ? mediaId : null, local);
+  const ready = useRef(onReady);
+  ready.current = onReady;
+  useEffect(() => {
+    if (filter && image) ready.current?.();
+  }, [filter, image]);
 
   if (!filter) {
-    return <MediaImage mediaId={mediaId} resizeMode={cover ? "cover" : "contain"} style={{ width, height }} />;
+    return <MediaImage mediaId={mediaId} resizeMode={cover ? "cover" : "contain"} style={{ width, height }} onSize={() => ready.current?.()} />;
   }
 
   return (

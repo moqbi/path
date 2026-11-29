@@ -70,7 +70,7 @@ const select = {
   videoId: true,
   photoX: true,
   photoY: true,
-  mood: { select: { emoji: true, name: true } },
+  mood: { select: { emoji: true, name: true, color: true, mediaId: true } },
   createdAt: true,
 } as const;
 

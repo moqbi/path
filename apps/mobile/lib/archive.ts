@@ -21,7 +21,7 @@ export type ArchiveMoment = {
   morePhotoPos?: { x: number; y: number }[];
   echo?: HallEcho;
   /** المود (القاعدة ٤٨٤) — خادمٌ قديم لا يرسله. */
-  mood?: { emoji: string; name: string } | null;
+  mood?: { emoji: string; name: string; color?: string | null; mediaId?: string | null } | null;
 };
 
 /** صدى اللحظة في القاعة: كم تفاعلاً وتعليقاً، وأحدثُ من تفاعل بوجهه. */

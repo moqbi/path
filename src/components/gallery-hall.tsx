@@ -14,6 +14,7 @@ import { HALL_SKIN, hallSkinOf, type HallSkin } from "@/lib/gallery-skin";
 import { ReactionGlyph } from "@/components/reactions";
 import { Avatar } from "@/components/ui";
 import { VideoBadge } from "@/components/moment-video";
+import { MoodArt } from "@/components/mood-art";
 
 /** لوحةٌ في القاعة — يُحسب ما يُكتب عليها في الخادم بتوقيت الرياض فلا يختلف عند الترطيب. */
 export type HallPiece = {
@@ -33,6 +34,8 @@ export type HallPiece = {
   morePhotos: string[];
   morePhotoPos: { x: number; y: number }[];
   /** صدى اللحظة: كم تفاعلاً وتعليقاً، وأحدثُ من تفاعل بوجهه. */
+  /** المودُ يُرسم بطاقتَه لا نصّاً في إطار (القاعدة ٤٩٩). */
+  mood?: { emoji: string; name: string; color?: string | null; mediaId?: string | null } | null;
   echo: { reactions: number; comments: number; faces: { kind: string; emoji: string | null; name: string; avatarMediaId: string | null }[] } | null;
   month: number;
   when: string;
@@ -1092,6 +1095,16 @@ function Piece({ skin, piece, spin }: { skin: HallSkin; piece: HallPiece; spin: 
             ) : null}
           </span>
           <span className="absolute h-2 w-2 rounded-full" style={{ background: skin.wall }} />
+        </div>
+      </div>
+    );
+  }
+  if (piece.kind === "MOOD" && piece.mood) {
+    // بنسبتها الأفقيّة كما في الخطّ وبلا إطار، في وسط مكان اللوحة (القاعدة ٤٩٩).
+    return (
+      <div className="flex h-full w-full items-center justify-center">
+        <div className="w-full overflow-hidden rounded-[14px]" style={{ boxShadow: SHADOW }}>
+          <MoodArt mood={piece.mood} text={piece.text} />
         </div>
       </div>
     );

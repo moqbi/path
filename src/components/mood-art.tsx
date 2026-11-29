@@ -10,14 +10,14 @@ export function MoodArt({
   className = "",
   style,
 }: {
-  mood: { emoji: string; name: string; color: string; mediaId: string | null };
+  mood: { emoji: string; name: string; color?: string | null; mediaId?: string | null };
   text: string | null;
   /** معاينةُ نافذة النشر: بحوافٍّ ونسبةٍ أعرض. */
   className?: string;
   style?: React.CSSProperties;
 }) {
   return (
-    <div className={`relative max-h-[380px] w-full overflow-hidden ${className}`} style={{ aspectRatio: 1.25, background: mood.color, ...style }}>
+    <div className={`relative max-h-[380px] w-full overflow-hidden ${className}`} style={{ aspectRatio: 1.25, background: mood.color ?? "var(--color-clay)", ...style }}>
       {mood.mediaId ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`${BASE}/api/media/${mood.mediaId}`} alt="" className="absolute inset-0 h-full w-full object-cover" />

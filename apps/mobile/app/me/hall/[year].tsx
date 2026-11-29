@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { useContentWidth, useEdges } from "../../../lib/pane";
 import { ORIENTATIONS } from "../../../lib/stage";
 import { VideoBadge } from "../../../components/moment-video";
+import { MoodArt } from "../../../components/moment-card";
 import { Animated, Easing, Image, Modal, PanResponder, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -1641,6 +1642,22 @@ function Piece({
           </View>
           <View style={{ position: "absolute", width: 8, height: 8, borderRadius: 4, backgroundColor: skin.wall }} />
         </Animated.View>
+      </View>
+    );
+  }
+
+  /*
+    المودُ بطاقتُه كما في الخطّ لا نصٌّ في إطار (القاعدة ٤٩٩): بنسبتها الأفقيّة نفسها (١٫٢٥) وبلا
+    إطار، في وسط مكان اللوحة — وعرضُها من الأضيق بين عرض اللوحة وارتفاعها، فتسع اللوحةَ القصيرة
+    في الآيفون المُدار والآيباد والقابل للطيّ مفتوحاً.
+  */
+  if (moment.kind === "MOOD" && moment.mood) {
+    const cardW = Math.min(w, h * 1.25);
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: cardW, borderRadius: 14, backgroundColor: moment.mood.color ?? skin.photo.frame, ...SHADOW }}>
+          <MoodArt mood={moment.mood} text={moment.text ?? null} style={{ borderRadius: 14, maxHeight: undefined }} />
+        </View>
       </View>
     );
   }

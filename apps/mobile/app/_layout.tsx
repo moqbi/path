@@ -1,8 +1,9 @@
 import { Spinner } from "../components/spinner";
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { AppState, Appearance, I18nManager, Platform, View, StyleSheet, useWindowDimensions } from "react-native";
+import { Animated, AppState, Appearance, I18nManager, Platform, View, StyleSheet, useWindowDimensions } from "react-native";
 import { MediaImage } from "../components/media-image";
-import { enableLegacyHeaderAppearance, Stack, useRouter, useSegments } from "expo-router";
+import { enableLegacyHeaderAppearance, Stack, usePathname, useRouter, useSegments } from "expo-router";
+import { setCurrentPath, shakeX } from "../lib/shake";
 import * as Notifications from "expo-notifications";
 import { onPush, type PushData } from "../lib/push-open";
 import { enablePush } from "../lib/push";
@@ -385,10 +386,24 @@ function Gate() {
       {/* النوتُ الجديدة تصعد من الأسفل فوق ما قبلها (القاعدة ٢٦٩). */}
       {/* الاهتماماتُ تظهر بذوبانٍ بعد الدخول (القاعدة ٣٧٤). */}
       <Stack.Screen name="interests" options={{ animation: "fade" }} />
+      {/*
+        النشرُ نافذةٌ تطفو فوق ما فُتحت منه لا صفحة (القاعدة ٤٩٩) — كالمود والسؤال. ولا سحبَ
+        يُغلقها: الإغلاقُ بـ«×» أو بالضغط خارجها، ويسأل إن كان فيها ما يضيع.
+      */}
+      <Stack.Screen
+        name="compose"
+        options={{
+          presentation: "transparentModal",
+          animation: "fade",
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: "transparent", direction: "rtl" },
+        }}
+      />
       <Stack.Screen name="note/new" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
       {/* والقصّةُ الجديدة كاميرا بملء الشاشة تصعد كذلك (القاعدة ٢٧٠). */}
       <Stack.Screen name="stories/new" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
     </Stack>
+    <PathWatch />
     {/* نافذةُ الصورة هنا لا في البطاقة: لا جدَّ لها يلتقط سحبتها. */}
     <PhotoViewer />
     <VideoViewer />
@@ -475,6 +490,13 @@ export default function RootLayout() {
   );
 }
 
+/** يكتب المسارَ الظاهر لـ`go()` فلا تُفتح الشاشةُ فوق نفسها (القاعدة ٤٩٩). */
+function PathWatch() {
+  const path = usePathname();
+  useEffect(() => setCurrentPath(path), [path]);
+  return null;
+}
+
 function App() {
   return (
     <SafeAreaProvider>
@@ -490,9 +512,12 @@ function App() {
             return false;
           }}
         >
-          <SideSafe>
-            <Gate />
-          </SideSafe>
+          {/* الهزّةُ تُحرّك ما على الشاشة كلَّه (القاعدة ٤٩٩). */}
+          <Animated.View style={{ flex: 1, transform: [{ translateX: shakeX }] }}>
+            <SideSafe>
+              <Gate />
+            </SideSafe>
+          </Animated.View>
         </View>
       </QueryClientProvider>
     </SafeAreaProvider>
@@ -545,6 +570,7 @@ const FULL_BLEED = new Set([
   "login",
   "interests",
   "note/new",
+  "compose",
   "recap/[year]",
   "stories/[id]",
   "stories/new",

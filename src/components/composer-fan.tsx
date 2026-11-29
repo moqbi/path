@@ -142,7 +142,9 @@ export function ComposerFan({ mode = "bar" }: { mode?: "bar" | "rail" }) {
         السفليّة ثمّ نصفُ ارتفاعه ٦٢، ناقصاً نصفَ مربّع الزرّ ٥٦)، ويختفي على
         سطح المكتب مع الشريط. وفي شريط سطح المكتب: في مكانه من الصفّ.
       */}
-      <div className={mode === "bar" ? "glassbar-fan shell-fixed z-30 flex justify-center" : "relative"} ref={mode === "rail" ? box : undefined}>
+      {/* فوق الغطاء في الوضعين (القاعدة ٤٩٩): في شريط سطح المكتب كان بلا طبقة فيعلوه الغطاءُ
+          (z-20) فتُعتَم الشاشةُ كلُّها والأصنافُ معها ولا تُضغط. */}
+      <div className={mode === "bar" ? "glassbar-fan shell-fixed z-30 flex justify-center" : "relative z-30"} ref={mode === "rail" ? box : undefined}>
         <div
           ref={mode === "bar" ? box : undefined}
           className="relative h-14 w-14"
