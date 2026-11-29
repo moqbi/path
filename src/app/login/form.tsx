@@ -199,6 +199,13 @@ export function LoginForm({ deleted = false, verify = "" }: { deleted?: boolean;
                     className="ls-field"
                   />
                 ) : null}
+                {newcomer ? (
+                  /* تاريخ الميلاد (القاعدة ٥٠١): إلزاميّ، ولا يظهر لأحد. */
+                  <label className="flex flex-col gap-1 text-[12px]" style={{ color: "#b9b2a8" }}>
+                    تاريخ ميلادك — للتأكد من أهليتك، ولا يظهر لأحد
+                    <input name="birthDate" type="date" required className="ls-field" max={new Date().toISOString().slice(0, 10)} />
+                  </label>
+                ) : null}
                 <input name="email" type="email" autoComplete="email" required placeholder="البريد" className="ls-field" />
                 <input
                   name="password"

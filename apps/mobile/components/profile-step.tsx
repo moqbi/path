@@ -1,3 +1,4 @@
+import { BirthFields } from "./birth-fields";
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -30,12 +31,22 @@ const FIELD = {
  * الاهتمامات، ثمّ «متابعة» إليها. الاسمُ مكتوبٌ سلفاً (من التسجيل أو المزوّد)، والصورةُ
  * والمعرّفُ اختياريّان — «تخطّي» في الرأس يمضي إلى الاهتمامات بلا حفظ.
  */
+/**
+ * تاريخُ الميلاد إلزاميٌّ للحساب الجديد (القاعدة ٥٠١): البريدُ يكتبه في التسجيل، ومن دخل بمزوّدٍ
+ * يكتبه هنا ولا يتخطّاه. والحساباتُ القائمة قبل الميزة يُطلب منها حين تدخل «اكتشف العالم».
+ */
+const BIRTH_FROM = Date.parse("2026-11-29T00:00:00Z");
+export function birthRequired(me: { hasBirth?: boolean; createdAt?: string }): boolean {
+  return me.hasBirth === false && Boolean(me.createdAt) && Date.parse(me.createdAt!) >= BIRTH_FROM;
+}
+
 export function ProfileStep({ onDone }: { onDone: () => void }) {
   const me = useSession((s) => s.me);
   const insets = useSafeAreaInsets();
   const refresh = useSession((s) => s.refresh);
   const [name, setName] = useState(me?.name ?? "");
   const [handle, setHandle] = useState(me?.handle ?? "");
+  const [birth, setBirth] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [pictureError, setPictureError] = useState<string | null>(null);
@@ -53,13 +64,18 @@ export function ProfileStep({ onDone }: { onDone: () => void }) {
 
   const clean = handle.trim().replace(/^@/, "").toLowerCase();
   const handleBad = clean.length > 0 && !HANDLE.test(clean);
-  const ready = name.trim().length > 0 && !handleBad && check.status !== "bad";
+  const askBirth = me.hasBirth === false;
+  const needBirth = birthRequired(me);
+  const ready = name.trim().length > 0 && !handleBad && check.status !== "bad" && (!needBirth || Boolean(birth));
 
   const save = async () => {
     if (busy || !ready) return;
     setBusy(true);
     setProblem(null);
     try {
+      if (askBirth && birth) {
+        await api("/v1/me/birth", { method: "PUT", body: JSON.stringify({ date: birth }) });
+      }
       // `bio` يُرسَل كما هو: الخادمُ يقرأ غيابَه فراغاً فيمحوه. والمدينةُ والجنسُ يُتركان.
       await api("/v1/me", {
         method: "PATCH",
@@ -162,6 +178,9 @@ export function ProfileStep({ onDone }: { onDone: () => void }) {
               </View>
             ) : null}
           </View>
+          {askBirth ? (
+            <BirthFields onChange={setBirth} fieldStyle={FIELD} labelColor="rgba(255,255,255,.65)" placeholderColor="rgba(255,255,255,.35)" />
+          ) : null}
         </View>
       </ScrollView>
 

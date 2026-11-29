@@ -95,7 +95,7 @@ export async function signUp(
   // كلُّ تسجيلٍ رسالةُ تأكيدٍ تخرج إلى عنوانٍ يكتبه الزائر.
   if (!hit(`signup:ip:${await clientIp()}`, 5, 60 * 60_000)) return { error: TOO_MANY };
   // الداعي من رابط الدعوة لا من حقل (القاعدة ٢٤٣).
-  return requestSignup({ ...parsed.data, inviterNo: await cookieInviter() });
+  return requestSignup({ ...parsed.data, inviterNo: await cookieInviter(), birthDate: String(formData.get("birthDate") ?? "") });
 }
 
 /** تجزئةٌ لا تطابق شيئاً: يُفحص بها حين لا حساب، فيبقى وقتُ الردّ واحداً. */

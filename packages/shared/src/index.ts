@@ -6,3 +6,4 @@ export * from "./interests";
 export * from "./book";
 export * from "./book-skin";
 export * from "./fit";
+export * from "./age";

@@ -283,6 +283,27 @@ model User {
   /// متى اختارها أو تخطّاها: فارغٌ = تُعرض شاشتُها بعد الدخول.
   interestsAt DateTime?
 
+  /// «اكتشف العالم» والعمر (القاعدة ٥٠١): تاريخُ الميلاد يُكتب مرّةً ولا يظهر لأحد،
+  /// والعمرُ يُحسب منه على الخادم بيوم الرياض. وتصحيحُه من اللوحة وحدها.
+  birthDate        DateTime? @db.Date
+  /// مصدرُ العمر: `SELF` (تصريحه في التسجيل) أو `APPLE` (Declared Age Range) أو `ADMIN`.
+  ageSource        String?
+  /// نطاقُ آبل حين يُعرف — حدّاه لا تاريخ.
+  appleAgeLow      Int?
+  appleAgeHigh     Int?
+  ageCheckedAt     DateTime?
+  /// مراجعةُ عمرٍ معلّقة: تُغلق الاكتشافَ كلَّه حتى يحسمها المشرف.
+  ageReview        Boolean   @default(false)
+  /// الظهورُ في الاكتشاف بموافقةٍ مستقلّة، مطفأٌ افتراضاً.
+  discoverOn       Boolean   @default(false)
+  discoverAt       DateTime?
+  /// من اللوحة: يُخفى من النتائج (`discoverHidden`)، أو يُمنع من الميزة كلّها (`discoverBanned`).
+  discoverHidden   Boolean   @default(false)
+  discoverBanned   Boolean   @default(false)
+  /// رفعٌ وإنزالٌ من اللوحة: موجبٌ أعلى، وسالبٌ أسفل.
+  discoverBoost    Int       @default(0)
+  discoverConsents DiscoverConsent[]
+
   /// تجهيزُ «كتاب سنتك» لكلّ سنة (القاعدة ٣٧٨).
   bookPrefs BookPrefs[]
 
@@ -586,6 +607,8 @@ model Friendship {
   /// متابعةٌ لا صداقة (القاعدة ٢٦٣): مَن أضاف الحسابَ المفتوح يتابعه — يرى ما
   /// يكتبه للدائرة كلّها — ولا يدخل هو دائرةَ ذلك الحساب، ولا تُحسب في سقف أحد.
   follow      Boolean          @default(false)
+  /// من أين جاء الطلب: `DISCOVER` لـ«اكتشف العالم» — منه يُعدّ حدُّه اليوميّ.
+  source      String?
 
   requester User @relation("Requester", fields: [requesterId], references: [id], onDelete: Cascade)
   addressee User @relation("Addressee", fields: [addresseeId], references: [id], onDelete: Cascade)
@@ -1701,6 +1724,8 @@ model PendingSignup {
   expiresAt    DateTime
   /// رقمُ عضويّةِ من دعاه (القاعدة ٢٤٣) — يُربط حين يُولَد الحساب.
   inviterNo    Int?
+  /// تاريخُ الميلاد (القاعدة ٥٠١) — يُنقل إلى الحساب حين يُولَد.
+  birthDate    DateTime? @db.Date
   createdAt    DateTime @default(now())
 
   @@index([expiresAt])
@@ -1940,4 +1965,20 @@ model BlogImage {
   post    BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId])
+}
+
+/// سجلُّ موافقات «اكتشف العالم» (القاعدة ٥٠١): كلُّ منحٍ وسحبٍ صفٌّ بنصّ الموافقة ونسختِه
+/// ووقتِه وطريقِه — الموافقةُ تُثبَت لا تُفترض.
+model DiscoverConsent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `GRANT` أو `WITHDRAW` أو `REVOKED` (من النظام حين تسقط الأهليّة).
+  action    String
+  version   String
+  text      String
+  via       String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

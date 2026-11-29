@@ -62,6 +62,7 @@ import { BroadcastsSection } from "./broadcasts";
 import { OccasionsSection } from "./occasions";
 import { InterestsSection } from "./interests";
 import { MoodsSection } from "./moods";
+import { WorldSection } from "./world";
 import { BlogSection } from "./blog";
 import { AnalyticsSection } from "./analytics";
 import { HomeSection } from "./home";
@@ -513,6 +514,12 @@ const REPORT_REASON: Record<string, string> = {
   SEXUAL: "محتوى جنسي",
   VIOLENCE: "عنف",
   SELF_HARM: "إيذاء النفس",
+  IMPERSONATION: "انتحال شخصية",
+  UNDERAGE: "دون السن",
+  HARASSMENT: "مضايقة أو تحرش",
+  BAD_PHOTO: "صورة مخالفة",
+  BAD_BIO: "نبذة مخالفة",
+  SUSPICIOUS: "نشاط مشبوه",
   OTHER: "شيء آخر",
 };
 
@@ -709,6 +716,11 @@ const LOG_ACTION: Record<string, string> = {
   HANDLE_REMOVED: "أزال معرّفاً",
   BIO_REMOVED: "مسح نبذة",
   DM_DISCLOSED: "فتح محادثةً خاصّة للكشف النظاميّ",
+  WORLD_HIDDEN: "أخفى حساباً من اكتشف العالم",
+  WORLD_SHOWN: "أعاد حساباً إلى اكتشف العالم",
+  WORLD_BANNED: "منع حساباً من اكتشف العالم",
+  WORLD_UNBANNED: "رفع منع اكتشف العالم",
+  AGE_REVIEWED: "راجع عمر حساب",
 };
 
 /*
@@ -730,6 +742,7 @@ const SECTIONS = [
   { key: "inbox", label: "الصندوق", store: false, reports: true, group: "people", icon: "inbox" },
   { key: "users", label: "الحسابات", store: false, group: "people", icon: "users" },
   { key: "tags", label: "الوسوم", store: false, group: "people", icon: "tag" },
+  { key: "world", label: "اكتشف العالم", store: false, group: "people", icon: "globe" },
   { key: "team", label: "الصلاحيات", store: false, owner: true, group: "people", icon: "shield" },
   { key: "vacant", label: "العضويات المحذوفة", store: false, owner: true, group: "people", icon: "badge" },
   { key: "store", label: "المتجر", store: true, group: "content", icon: "store" },
@@ -2637,6 +2650,7 @@ export default async function AdminPage({
         {section === "broadcasts" ? <BroadcastsSection /> : null}
         {section === "occasions" ? <OccasionsSection /> : null}
         {section === "moods" ? <MoodsSection /> : null}
+        {section === "world" ? <WorldSection /> : null}
         {section === "blog" ? (
           <BlogSection userId={user.id} all={scope === "ALL"} open={open} />
         ) : null}

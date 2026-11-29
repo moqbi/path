@@ -6,6 +6,7 @@ import { letterHtml, sendMail } from "@/lib/mail";
 import { hashPassword } from "@/lib/auth";
 import { UNVERIFIED_MINUTES } from "@/lib/verify";
 import { followSupport } from "@/lib/support-account";
+import { MIN_AGE, ageOn, parseBirth } from "@/lib/age";
 
 /**
  * التسجيلُ بالبريد: **طلبٌ ينتظر، لا حسابٌ يُنشأ**.
@@ -31,7 +32,13 @@ export async function requestSignup(input: {
   email: string;
   password: string;
   inviterNo?: number;
+  birthDate?: string;
 }): Promise<SignupResult> {
+  // تاريخُ الميلاد (القاعدة ٥٠١): إلزاميٌّ في الويب، ودون الثالثة عشرة لا يُنشأ حساب ولا يُحفظ شيء.
+  const birth = input.birthDate ? parseBirth(input.birthDate) : null;
+  if (!birth) return { error: "اكتب تاريخ ميلادك" };
+  if (ageOn(birth) < MIN_AGE)
+    return { error: "وفق سياسة الاستخدام في آثار، يشترط أن يكون عمر المستخدم ١٣ سنة على الأقل لاستخدام التطبيق." };
   const taken = await prisma.user.findUnique({
     where: { email: input.email },
     select: { id: true },
@@ -47,6 +54,7 @@ export async function requestSignup(input: {
     tokenHash: digest(token),
     expiresAt: new Date(Date.now() + UNVERIFIED_MINUTES * 60_000),
     inviterNo: input.inviterNo ?? null,
+    birthDate: birth,
   };
 
   /*
@@ -118,6 +126,7 @@ export async function activateSignup(
         name: row.name,
         passwordHash: row.passwordHash,
         emailVerifiedAt: new Date(),
+        ...(row.birthDate ? { birthDate: row.birthDate, ageSource: "SELF", ageCheckedAt: new Date() } : {}),
         // أوّلُ لحظةٍ في الحساب: «انضم فلان إلى آثار مومنتس».
         moments: { create: { kind: "JOINED" } },
       },

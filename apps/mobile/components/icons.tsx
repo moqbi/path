@@ -503,3 +503,22 @@ export const CrownIcon = ({ size = 16, color = "currentColor", hollow = false }:
     <Path d="M5.5 20.5h13" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
   </Svg>
 );
+
+/** «اكتشف العالم» (القاعدة ٥٠١): كرةٌ بخطّي طولٍ وعرض. */
+export const GlobeIcon = ({ size = 20, color = "currentColor" }: Props) => (
+  <Svg {...stroke(size, color)}>
+    <Circle cx="12" cy="12" r="9" />
+    <Path d="M3 12h18" />
+    <Path d="M12 3c2.5 2.5 3.8 5.6 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z" />
+  </Svg>
+);
+
+/** إعداداتُ الظهور: ثلاثةُ مقابض على ثلاثة أسطر. */
+export const SlidersIcon = ({ size = 20, color = "currentColor" }: Props) => (
+  <Svg {...stroke(size, color)}>
+    <Path d="M4 6h16M4 12h16M4 18h16" />
+    <Circle cx="9" cy="6" r="2.2" />
+    <Circle cx="15" cy="12" r="2.2" />
+    <Circle cx="8" cy="18" r="2.2" />
+  </Svg>
+);

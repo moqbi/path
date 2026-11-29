@@ -73,6 +73,15 @@ export default function PrivacyPage() {
               <Link href="/contact" className="underline">atharmts.com/contact</Link>.
             </li>
             <li>
+              <strong>Date of birth and Discover the World:</strong> we ask for your date of birth at sign-up to
+              confirm eligibility (13+ for ATHAR, 18+ for Discover the World). It is never shown to anyone; your age is
+              computed on our servers. If you choose to appear in Discover the World (a separate, optional consent we
+              record with its text, version and time), eligible adult accounts can see your profile photo, cover,
+              name and bio only — your profile stays closed. You can withdraw at any time in Privacy settings. Where
+              available we may use your device&rsquo;s age-range service (such as Apple&rsquo;s Declared Age Range),
+              which returns an age range, not a birth date, used only for eligibility and never sold or shared.
+            </li>
+            <li>
               <strong>Disclosure:</strong> we may disclose personal data — including private message history
               while it is still stored (chats are deleted after 30 days) — only to judicial authorities under a
               valid order, to competent government authorities when required by law, or to prevent imminent harm
@@ -99,6 +108,7 @@ export default function PrivacyPage() {
             { id: "privacy-5", title: "كم تبقى" },
             { id: "privacy-6", title: "حقوقك" },
             { id: "privacy-7", title: "الأطفال" },
+            { id: "privacy-world", title: "اكتشف العالم وعمرك" },
             { id: "privacy-disclosure", title: "متى نكشف بياناتك" },
             { id: "privacy-8", title: "تغيير هذه السياسة" },
           ]}
@@ -278,7 +288,31 @@ export default function PrivacyPage() {
           </p>
         </DocSection>
 
-        <DocSection id="privacy-disclosure" index={8} title="متى نكشف بياناتك">
+        <DocSection id="privacy-world" index={8} title="اكتشف العالم وعمرك">
+          <ul>
+            <li>
+              <strong>تاريخ ميلادك</strong>: نطلبه عند التسجيل لنتأكّد من أهليتك — آثار لمن بلغ ١٣ سنة،
+              و«اكتشف العالم» لمن بلغ ١٨ سنة. يُحفظ مع حسابك ولا يظهر لأحد ولا في أي بطاقة، ويُحسب منه عمرك على
+              خوادمنا. ومن صرّح بعمرٍ دون ١٣ لا يُحفظ تاريخه، ويُراجَع حسابه.
+            </li>
+            <li>
+              <strong>ما يُعرض حين تختار الظهور</strong>: صورة العرض، وصورة الغلاف، والاسم، والنبذة — للحسابات
+              البالغة المؤهّلة وحدها، ولغرض التعارف. لا عمرك ولا تاريخ ميلادك ولا موقعك ولا أصدقاؤك ولا لحظاتك.
+              وملفك يبقى مغلقاً.
+            </li>
+            <li>
+              <strong>الظهور اختياريّ</strong> بموافقةٍ مستقلّة عن شروط الاستخدام وعن آثار+، ونحفظ نصّ الموافقة
+              ونسختها ووقتها لنثبتها. وتسحبها متى شئت من الخصوصية فيزول حسابك من النتائج في الحال، ولا يمسّ ذلك
+              أصدقاءك ولا محادثاتك ولا لحظاتك.
+            </li>
+            <li>
+              وقد نتحقّق من فئتك العمرية بوسيلةٍ يوفّرها نظام جهازك حين تتاح (مثل Declared Age Range من آبل):
+              نطاقٌ عمريّ لا تاريخ، ولا نستعمله لغير الأهليّة، ولا نبيعه ولا نشاركه.
+            </li>
+          </ul>
+        </DocSection>
+
+        <DocSection id="privacy-disclosure" index={9} title="متى نكشف بياناتك">
           <p>
             لا نبيع بياناتك ولا نشاركها مع معلنين. وقد نضطرّ إلى كشف بياناتٍ شخصية —
             ومنها سجلُّ رسائلك الخاصة ما دام محفوظاً — لجهاتٍ خارجية في حالاتٍ محدّدة
@@ -305,7 +339,7 @@ export default function PrivacyPage() {
           </p>
         </DocSection>
 
-        <DocSection id="privacy-8" index={9} title="تغيير هذه السياسة">
+        <DocSection id="privacy-8" index={10} title="تغيير هذه السياسة">
           <p>
             إن تغيّرت، كتبنا تاريخاً جديداً أعلى الصفحة. وما يمسّ بياناتك مسّاً
             جوهرياً نخبرك به داخل التطبيق لا في صمت.

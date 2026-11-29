@@ -210,6 +210,26 @@ export default function Settings() {
                 setHidden(next);
               }}
             />
+            {/* «اكتشف العالم» (القاعدة ٥٠١): التفعيلُ بنافذة الموافقة في شاشته، والإيقافُ هنا في الحال. */}
+            {me.worldAccess === "ok" ? (
+              <>
+                <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />
+                <Toggle
+                  title="الظهور في «اكتشف العالم»"
+                  note={me.discoverOn ? "يرى البالغون المؤهّلون صورتك وغلافك واسمك ونبذتك — وملفك يبقى مغلقاً" : "لا يظهر حسابك لأحدٍ هناك"}
+                  value={Boolean(me.discoverOn)}
+                  onChange={(next) => {
+                    if (next) {
+                      router.push("/world" as never);
+                      return;
+                    }
+                    void api("/v1/world/consent", { method: "POST", body: JSON.stringify({ on: false, via: "settings" }) })
+                      .then(() => refresh())
+                      .catch(() => {});
+                  }}
+                />
+              </>
+            ) : null}
             {me.visitorsOpen ? (
               <>
                 <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />

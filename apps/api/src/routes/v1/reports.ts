@@ -11,7 +11,7 @@ import { pushBoth } from "../../lib/hub";
 const reportInput = z.object({
   target: z.enum(["MOMENT", "STORY", "MESSAGE", "COMMENT", "USER"]),
   targetId: cuid,
-  reason: z.enum(["SPAM", "HATE", "SEXUAL", "VIOLENCE", "SELF_HARM", "OTHER"]),
+  reason: z.enum(["SPAM", "HATE", "SEXUAL", "VIOLENCE", "SELF_HARM", "OTHER", "IMPERSONATION", "UNDERAGE", "HARASSMENT", "BAD_PHOTO", "BAD_BIO", "SUSPICIOUS"]),
   note: z.string().trim().max(500).optional(),
 });
 

@@ -32,6 +32,8 @@ export const registerInput = z.object({
   name: z.string().trim().min(2, "اكتب اسمك").max(40),
   /** رقمُ عضويّةِ من دعاه (القاعدة ٢٤٣) — اختياريّ. */
   inviterNo: z.coerce.number().int().positive().max(100_000_000).optional(),
+  /** تاريخُ الميلاد «YYYY-MM-DD» (القاعدة ٥٠١) — اختياريٌّ لنسخٍ قديمة لا ترسله. */
+  birthDate: z.string().max(10).optional(),
 });
 
 export const loginInput = z.object({ email, password });

@@ -18,7 +18,7 @@ import { MomentCard, SPINE_W, SpineThread } from "../../components/moment-card";
 import { COVER_HEIGHT, CoverLayer } from "../../components/cover";
 import { Avatar } from "../../components/avatar";
 import { AthrMark } from "../../components/brand";
-import { BellIcon, ClockIcon, HomeIcon, PrivateIcon, RefreshIcon, SearchIcon, SparkIcon, StarIcon, WithIcon } from "../../components/icons";
+import { BellIcon, ClockIcon, GlobeIcon, HomeIcon, PrivateIcon, RefreshIcon, SearchIcon, SparkIcon, StarIcon, WithIcon } from "../../components/icons";
 import { openSearch } from "../../components/search-sheet";
 import { ComposerFan } from "../../components/composer-fan";
 import { Spot } from "../../components/spot";
@@ -337,6 +337,18 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
               style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.08)" }}
             >
               <SearchIcon size={19} color={colors.chromeInk} />
+            </Pressable>
+          ) : null}
+
+          {/* «اكتشف العالم» بين البحث والإشعارات (القاعدة ٥٠١) — للبالغين وحدهم، والخادمُ يحكم. */}
+          {me?.worldAccess && me.worldAccess !== "minor" ? (
+            <Pressable
+              onPress={() => router.push("/world" as never)}
+              hitSlop={6}
+              accessibilityLabel="اكتشف العالم"
+              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.08)" }}
+            >
+              <GlobeIcon size={20} color={colors.chromeInk} />
             </Pressable>
           ) : null}
 

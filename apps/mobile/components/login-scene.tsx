@@ -88,7 +88,7 @@ export const ORBIT_BOX = RADIUS * 2 + SAT + 8;
  * ثانية، وكلُّ رسمٍ يدور عكسها فيبقى قائماً. وعند الفتح الأوّل تخرج من
  * المركز متتابعةً كقوس الزائد.
  */
-export function Orbit({ enter }: { enter: boolean }) {
+export function Orbit({ enter, center }: { enter: boolean; center?: React.ReactNode }) {
   const still = useStill();
   const spin = useRef(new Animated.Value(0)).current;
   const breathe = useRef(new Animated.Value(0)).current;
@@ -206,7 +206,7 @@ export function Orbit({ enter }: { enter: boolean }) {
           transform: [{ scale: markScale }, { rotate: markTurn }],
         }}
       >
-        <AthrMark size={MARK} />
+        {center ?? <AthrMark size={MARK} />}
       </Animated.View>
     </View>
   );

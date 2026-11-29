@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import * as world from "../../services/world";
 import { z } from "zod";
 import {
   coverInput,
@@ -60,6 +61,11 @@ export const profileRoutes = new Hono()
     "/interests",
     zValidator("json", z.object({ ids: z.array(z.string().max(40)).max(40).default([]), skip: z.boolean().optional() })),
     async (c) => c.json(await profile.saveInterests(me(c), c.req.valid("json"))),
+  )
+
+  /** تاريخُ الميلاد (القاعدة ٥٠١): مرّةً واحدة، وتصحيحُه من اللوحة. */
+  .put("/birth", rateLimitUser(10, 3600), zValidator("json", z.object({ date: z.string().max(10) })), async (c) =>
+    c.json(await world.setBirth(me(c), c.req.valid("json").date)),
   )
 
   /** البريد وحده خلف كلمة المرور: تغييرُه نقلٌ للحساب. */

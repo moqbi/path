@@ -4,7 +4,7 @@ import { prisma } from "@athar/db";
 import { consume, sendReset, sendVerify } from "./email-tokens";
 import { letterHtml, sendMail } from "./mail";
 import { exchangeTikTok, readIdentity, upsertIdentity } from "./oauth";
-import { TOKEN, UNVERIFIED_MINUTES, appUrl } from "@athar/shared";
+import { MIN_AGE, TOKEN, UNVERIFIED_MINUTES, ageOn, appUrl, parseBirth } from "@athar/shared";
 import { hashToken, newFamily, readRefresh, signAccess, signRefresh } from "../lib/tokens";
 import { badRequest, forbidden, unauthorized } from "../lib/errors";
 import { suspensionOf, untilText } from "../middleware/auth";
@@ -94,7 +94,12 @@ async function issue(
  *
  * **ولا توكنَ يُردّ هنا**: لا حساب بعدُ فلا جلسة.
  */
-export async function register(input: { email: string; password: string; name: string; inviterNo?: number }) {
+export async function register(input: { email: string; password: string; name: string; inviterNo?: number; birthDate?: string }) {
+  // تاريخُ الميلاد (القاعدة ٥٠١): دون الثالثة عشرة لا يُنشأ حساب، ولا يُحفظ شيء.
+  const birth = input.birthDate ? parseBirth(input.birthDate) : null;
+  if (input.birthDate && !birth) throw badRequest("تاريخ الميلاد غير صحيح");
+  if (birth && ageOn(birth) < MIN_AGE)
+    throw badRequest("وفق سياسة الاستخدام في آثار، يشترط أن يكون عمر المستخدم ١٣ سنة على الأقل لاستخدام التطبيق.");
   const taken = await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } });
   if (taken) throw badRequest("هذا البريد مسجّل — سجّل الدخول به");
 
@@ -105,6 +110,7 @@ export async function register(input: { email: string; password: string; name: s
     tokenHash: createHash("sha256").update(token).digest("hex"),
     expiresAt: new Date(Date.now() + UNVERIFIED_MINUTES * 60_000),
     inviterNo: input.inviterNo ?? null,
+    birthDate: birth,
   };
 
   // وطلبٌ ثانٍ بالبريد نفسه يحلّ محلّ الأوّل: من لم تصله الرسالة يعيد،

@@ -27,6 +27,17 @@ const REASONS: { key: string; label: string }[] = [
   { key: "OTHER", label: "شيء آخر" },
 ];
 
+/** أسبابُ الإبلاغ عن حساب (القاعدة ٥٠١) — من «اكتشف العالم» ومن الملفّ. */
+const USER_REASONS: { key: string; label: string }[] = [
+  { key: "IMPERSONATION", label: "ينتحل شخصية شخص آخر" },
+  { key: "UNDERAGE", label: "مشتبه بأنه دون السن المسموح" },
+  { key: "HARASSMENT", label: "مضايقة أو تحرش" },
+  { key: "BAD_PHOTO", label: "صورة شخصية مخالفة" },
+  { key: "BAD_BIO", label: "نبذة تعريفية مخالفة" },
+  { key: "SUSPICIOUS", label: "نشاط مشبوه" },
+  { key: "OTHER", label: "سبب آخر" },
+];
+
 export function ReportButton({
   target,
   targetId,
@@ -131,7 +142,7 @@ export function ReportSheet({
         ) : (
           <>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              {REASONS.map((one) => {
+              {(target === "USER" ? USER_REASONS : REASONS).map((one) => {
                 const on = reason === one.key;
                 return (
                   <Pressable

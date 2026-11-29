@@ -15,7 +15,11 @@ import { canSeeMoment } from "./visibility";
  */
 export type Target = "MOMENT" | "STORY" | "MESSAGE" | "COMMENT" | "USER";
 
-const REASONS = ["SPAM", "HATE", "SEXUAL", "VIOLENCE", "SELF_HARM", "OTHER"] as const;
+// وأسبابُ الحساب من «اكتشف العالم» (القاعدة ٥٠١): انتحال، ودون السنّ، وتحرّش، وصورة، ونبذة، ونشاطٌ مشبوه.
+const REASONS = [
+  "SPAM", "HATE", "SEXUAL", "VIOLENCE", "SELF_HARM", "OTHER",
+  "IMPERSONATION", "UNDERAGE", "HARASSMENT", "BAD_PHOTO", "BAD_BIO", "SUSPICIOUS",
+] as const;
 export type Reason = (typeof REASONS)[number];
 
 /** صاحب المحتوى ومتنه وقت البلاغ — المحتوى قد يُحذف قبل أن يُقرأ. */
