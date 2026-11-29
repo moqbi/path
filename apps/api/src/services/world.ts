@@ -9,6 +9,7 @@ import {
   type DiscoverAccess,
 } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
+import { guard } from "../lib/moderation";
 import { blockedWith, circleIds } from "./visibility";
 import { requestFriend } from "./circle";
 
@@ -68,11 +69,12 @@ async function requireAccess(userId: string) {
 export async function state(userId: string) {
   const row = await prisma.user.findUnique({
     where: { id: userId },
-    select: { ...AGE_SELECT, discoverOn: true, discoverHidden: true },
+    select: { ...AGE_SELECT, discoverOn: true, discoverHidden: true, isPlus: true, plusUntil: true },
   });
   if (!row) throw notFound("لا يوجد هذا الحساب");
   return {
     access: accessFrom(row),
+    plus: plusNow(row),
     on: row.discoverOn,
     hidden: row.discoverHidden,
     hasBirth: Boolean(row.birthDate),
@@ -141,50 +143,124 @@ function shownWhere(now: Date) {
 
 const PAGE = 20;
 
+/** اشتراكٌ ساري الآن — ما مضى `plusUntil` منتهٍ ولو لم يمرّ الكنس. */
+function plusNow(row: { isPlus: boolean; plusUntil: Date | null }, now = new Date()): boolean {
+  return Boolean(row.isPlus && (!row.plusUntil || row.plusUntil > now));
+}
+
+async function requirePlus(userId: string, what: string) {
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true, plusUntil: true } });
+  if (!row || !plusNow(row)) throw forbidden(`${what} لمشتركي آثار+`);
+}
+
+const CARD_SELECT = {
+  id: true,
+  name: true,
+  bio: true,
+  avatarMediaId: true,
+  coverMediaId: true,
+  coverX: true,
+  coverY: true,
+  coverZoom: true,
+  isPlus: true,
+  plusUntil: true,
+  tag: { select: { name: true, bg: true, fg: true } },
+} as const;
+
+/** البطاقاتُ بترتيب معرّفاتها، ومعها حالُ الطلب والحفظ لصاحب الطلب. */
+async function cards(userId: string, ids: string[]) {
+  if (ids.length === 0) return [];
+  const [people, pending, saves] = await Promise.all([
+    prisma.user.findMany({ where: { id: { in: ids } }, select: CARD_SELECT }),
+    prisma.friendship.findMany({
+      where: { status: "PENDING", requesterId: userId, addresseeId: { in: ids } },
+      select: { addresseeId: true },
+    }),
+    prisma.discoverSave.findMany({ where: { userId, targetId: { in: ids } }, select: { targetId: true } }),
+  ]);
+  const sent = new Set(pending.map((p) => p.addresseeId));
+  const saved = new Set(saves.map((p) => p.targetId));
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const now = new Date();
+  return ids.flatMap((id) => {
+    const person = byId.get(id);
+    if (!person) return [];
+    const { isPlus, plusUntil, ...rest } = person;
+    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), sent: sent.has(id), saved: saved.has(id) }];
+  });
+}
+
 /**
  * الصفحةُ: الرفعُ من اللوحة أوّلاً، ثمّ ترتيبٌ مخلوطٌ ثابتٌ ليومه ولبذرته — فلا يتكرّر الحسابُ في
  * الصفحات، و«حدّث» يبدّل البذرةَ فيُري غيرهم. ولا موقعَ في الترتيب.
+ * **ومشتركُ آثار+ فرصُه أكبر لا ترتيبُه مضمون** (القاعدة ٥٠٢): رقمُه العشوائيّ يُضرب في ٠٫٦،
+ * فيقع في أوّل الصفحات أكثر — ولا يتجاوز الرفعَ ولا شرطَ الظهور.
+ * **والتصفيةُ بالاهتمامات لمشتركي آثار+**: من يشاركه واحداً منها على الأقلّ، والأكثرُ اشتراكاً أوّلاً.
  */
-export async function list(userId: string, offset: number, seed: string) {
+export async function list(userId: string, offset: number, seed: string, interests: string[] = []) {
   await requireAccess(userId);
+  const filter = [...new Set(interests)].slice(0, 25);
+  if (filter.length) await requirePlus(userId, "التصفية بالاهتمامات");
   const [blocked, friends] = await Promise.all([blockedWith(userId), circleIds(userId)]);
   const skip = [userId, ...blocked, ...friends];
   const now = new Date();
   const key = `${userId}:${seed}:${now.toISOString().slice(0, 10)}`;
+  const roll = Prisma.sql`(('x' || substr(md5(u.id || ${key}), 1, 8))::bit(32)::bigint / 4294967296.0)
+    * CASE WHEN u."isPlus" = true AND (u."plusUntil" IS NULL OR u."plusUntil" > ${now}) THEN 0.6 ELSE 1 END`;
 
-  const rows = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT u.id FROM "User" u
-    WHERE ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
-    ORDER BY u."discoverBoost" DESC, md5(u.id || ${key})
-    OFFSET ${offset} LIMIT ${PAGE + 1}`;
+  const rows = filter.length
+    ? await prisma.$queryRaw<{ id: string }[]>`
+        SELECT u.id FROM "User" u
+        WHERE ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
+          AND u."interests" && ${filter}::text[]
+        ORDER BY u."discoverBoost" DESC,
+          cardinality(ARRAY(SELECT unnest(u."interests") INTERSECT SELECT unnest(${filter}::text[]))) DESC,
+          ${roll}
+        OFFSET ${offset} LIMIT ${PAGE + 1}`
+    : await prisma.$queryRaw<{ id: string }[]>`
+        SELECT u.id FROM "User" u
+        WHERE ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
+        ORDER BY u."discoverBoost" DESC, ${roll}
+        OFFSET ${offset} LIMIT ${PAGE + 1}`;
   const ids = rows.slice(0, PAGE).map((r) => r.id);
+  return { people: await cards(userId, ids), next: rows.length > PAGE ? offset + PAGE : null };
+}
 
-  const people = await prisma.user.findMany({
-    where: { id: { in: ids } },
-    select: {
-      id: true,
-      name: true,
-      bio: true,
-      avatarMediaId: true,
-      coverMediaId: true,
-      coverX: true,
-      coverY: true,
-      coverZoom: true,
-    },
+/**
+ * المحفوظون (القاعدة ٥٠٢): لمشتركي آثار+، الأحدثُ حفظاً أوّلاً. **ومن سحب موافقتَه أو لم يعد
+ * مؤهّلاً لا يُعرض** — الحفظُ لا يتجاوز الظهور — ولا المحجوبُ ولا من صار صديقاً.
+ */
+export async function saved(userId: string) {
+  await requireAccess(userId);
+  await requirePlus(userId, "الحسابات المحفوظة");
+  const [blocked, friends] = await Promise.all([blockedWith(userId), circleIds(userId)]);
+  const skip = [userId, ...blocked, ...friends];
+  const now = new Date();
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT u.id FROM "DiscoverSave" s JOIN "User" u ON u.id = s."targetId"
+    WHERE s."userId" = ${userId} AND ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
+    ORDER BY s."createdAt" DESC LIMIT 200`;
+  return { people: await cards(userId, rows.map((r) => r.id)), next: null };
+}
+
+/** حفظُ حسابٍ ظاهرٍ أو نزعُه — لمشتركي آثار+. والنزعُ متاحٌ ولو انتهى الاشتراك. */
+export async function save(userId: string, targetId: string, on: boolean) {
+  if (!on) {
+    await prisma.discoverSave.deleteMany({ where: { userId, targetId } });
+    return { saved: false };
+  }
+  await requireAccess(userId);
+  await requirePlus(userId, "حفظ الحسابات");
+  const shown = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT u.id FROM "User" u WHERE u.id = ${targetId} AND ${shownWhere(new Date())}`;
+  if (shown.length === 0 || targetId === userId) throw notFound("لا يوجد هذا الحساب");
+  if ((await blockedWith(userId)).includes(targetId)) throw notFound("لا يوجد هذا الحساب");
+  await prisma.discoverSave.upsert({
+    where: { userId_targetId: { userId, targetId } },
+    create: { userId, targetId },
+    update: {},
   });
-  const pending = await prisma.friendship.findMany({
-    where: { status: "PENDING", requesterId: userId, addresseeId: { in: ids } },
-    select: { addresseeId: true },
-  });
-  const sent = new Set(pending.map((p) => p.addresseeId));
-  const byId = new Map(people.map((p) => [p.id, p]));
-  return {
-    people: ids.flatMap((id) => {
-      const person = byId.get(id);
-      return person ? [{ ...person, sent: sent.has(id) }] : [];
-    }),
-    next: rows.length > PAGE ? offset + PAGE : null,
-  };
+  return { saved: true };
 }
 
 /** حدُّ الطلبات اليوميّ من «اكتشف العالم» — من اللوحة («discover.limit.free» و«discover.limit.plus»). */
@@ -202,8 +278,14 @@ function riyadhDayStart(now = new Date()): Date {
   return new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()) - 3 * 3600_000);
 }
 
-/** الإضافةُ من البطاقة: الطرفان مؤهّلان، والآخرُ ما زال ظاهراً، وفي الحدّ اليوميّ. */
-export async function add(userId: string, targetId: string) {
+export const NOTE_MAX = 120;
+
+/**
+ * الإضافةُ من البطاقة: الطرفان مؤهّلان، والآخرُ ما زال ظاهراً، وفي الحدّ اليوميّ.
+ * **ورسالةُ التعارف لمشتركي آثار+** (القاعدة ٥٠٢): ١٢٠ حرفاً تمرّ بقائمة الكلمات، وتُكتب على
+ * الطلب نفسه فيقرؤها صاحبُه في طلبات الصداقة.
+ */
+export async function add(userId: string, targetId: string, note?: string) {
   await requireAccess(userId);
   const now = new Date();
   const shown = await prisma.$queryRaw<{ id: string }[]>`
@@ -211,7 +293,10 @@ export async function add(userId: string, targetId: string) {
   if (shown.length === 0) throw notFound("لا يوجد هذا الحساب");
 
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true, plusUntil: true } });
-  const plus = Boolean(me?.isPlus && (!me.plusUntil || me.plusUntil > now));
+  const plus = Boolean(me && plusNow(me, now));
+  const text = note?.trim().slice(0, NOTE_MAX) || null;
+  if (text && !plus) throw forbidden("رسالة التعارف لمشتركي آثار+");
+  if (text) await guard(text);
   const [limit, used] = await Promise.all([
     dailyLimit(plus),
     prisma.friendship.count({
@@ -221,5 +306,12 @@ export async function add(userId: string, targetId: string) {
   if (used >= limit) {
     throw forbidden(plus ? "بلغت حدّ طلبات اليوم — جرّب غداً" : "بلغت حدّ طلبات اليوم — مشتركو آثار+ لهم حدٌّ أعلى");
   }
-  return requestFriend(userId, targetId, "DISCOVER");
+  const result = await requestFriend(userId, targetId, "DISCOVER");
+  if (text && result.status === "PENDING") {
+    await prisma.friendship.updateMany({
+      where: { requesterId: userId, addresseeId: targetId, status: "PENDING" },
+      data: { note: text },
+    });
+  }
+  return result;
 }

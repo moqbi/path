@@ -263,9 +263,17 @@ export function Circle() {
                       frame={request.requester.frame}
                       charm={request.requester.charm}
                     />
-                    <Text numberOfLines={1} style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>
-                      {request.requester.name}
-                    </Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>
+                        {request.requester.name}
+                      </Text>
+                      {/* رسالةُ التعارف من «اكتشف العالم» (القاعدة ٥٠٢). */}
+                      {request.note ? (
+                        <Text numberOfLines={3} style={{ color: colors.ink2, fontSize: 12.5, marginTop: 2, lineHeight: 19 }}>
+                          «{request.note}»
+                        </Text>
+                      ) : null}
+                    </View>
                   </Pressable>
                   <Pressable
                     onPress={() => answer.mutate({ id: request.id, accept: true })}

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { cancelPlus, subscribe } from "@/app/actions";
-import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, SparkIcon, PrivateIcon, StickerIcon, StoreIcon, VerifiedIcon, WithIcon } from "@/components/icons";
+import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, SparkIcon, PrivateIcon, StickerIcon, StoreIcon, VerifiedIcon, WithIcon, GlobeIcon } from "@/components/icons";
 import { canTryStickers } from "@/lib/stickers";
 import { TagPill } from "@/components/ui";
 import { SUPPORTER_TAG } from "@/lib/supporter";
@@ -57,6 +57,12 @@ const PERKS = [
     title: "دوائر منفصلة",
     body: "العائلة، الشلة، الشغل — كل وحدة بخصوصيتها",
     icon: <CircleIcon size={18} />,
+  },
+  {
+    // «اكتشف العالم» (القاعدة ٥٠٢) — في التطبيق.
+    title: "اكتشف العالم بلا حدود",
+    body: "بطاقتك بإطار ذهبي وتاج وفرص ظهور أكبر · تصفية بالاهتمامات · حفظ الحسابات · رسالة تعارف مع الطلب · طلبات يومية أكثر",
+    icon: <GlobeIcon size={18} />,
   },
   {
     // وضعُ التخفّي (القاعدة ٢٥١).

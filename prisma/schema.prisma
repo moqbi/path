@@ -303,6 +303,8 @@ model User {
   /// رفعٌ وإنزالٌ من اللوحة: موجبٌ أعلى، وسالبٌ أسفل.
   discoverBoost    Int       @default(0)
   discoverConsents DiscoverConsent[]
+  discoverSaves    DiscoverSave[]   @relation("DiscoverSaver")
+  discoverSavedBy  DiscoverSave[]   @relation("DiscoverSaved")
 
   /// تجهيزُ «كتاب سنتك» لكلّ سنة (القاعدة ٣٧٨).
   bookPrefs BookPrefs[]
@@ -609,6 +611,8 @@ model Friendship {
   follow      Boolean          @default(false)
   /// من أين جاء الطلب: `DISCOVER` لـ«اكتشف العالم» — منه يُعدّ حدُّه اليوميّ.
   source      String?
+  /// رسالةُ تعارفٍ مع طلبٍ من «اكتشف العالم» — لمشتركي آثار+ (القاعدة ٥٠٢).
+  note        String?
 
   requester User @relation("Requester", fields: [requesterId], references: [id], onDelete: Cascade)
   addressee User @relation("Addressee", fields: [addresseeId], references: [id], onDelete: Cascade)
@@ -1981,4 +1985,16 @@ model DiscoverConsent {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// حسابٌ حفظه مشتركُ آثار+ من «اكتشف العالم» ليرجع إليه (القاعدة ٥٠٢). لصاحبه وحده.
+model DiscoverSave {
+  userId    String
+  user      User     @relation("DiscoverSaver", fields: [userId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    User     @relation("DiscoverSaved", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, targetId])
+  @@index([targetId])
 }

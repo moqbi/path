@@ -207,7 +207,7 @@ export const useCircle = () =>
           /** حسابُ الإدارة أو من له اللوحة كلّها — لا يُحظر (القاعدة ٣١٨). خادمٌ قديم لا يرسله. */
           staff?: boolean;
         })[];
-        requests: { id: string; createdAt: string; requester: Person & { memberNo: number } }[];
+        requests: { id: string; createdAt: string; note?: string | null; requester: Person & { memberNo: number } }[];
         groups: { id: string; name: string; count: number }[];
         cap: number;
         left: number;

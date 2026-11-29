@@ -522,3 +522,10 @@ export const SlidersIcon = ({ size = 20, color = "currentColor" }: Props) => (
     <Circle cx="8" cy="18" r="2.2" />
   </Svg>
 );
+
+/** الحفظُ في «اكتشف العالم» (القاعدة ٥٠٢): شريطٌ مطويّ، يُملأ إن حُفظ. */
+export const BookmarkIcon = ({ size = 20, color = "currentColor", filled = false }: Props & { filled?: boolean }) => (
+  <Svg {...stroke(size, color)}>
+    <Path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-4.2L5.5 20V5a1 1 0 0 1 1-1z" fill={filled ? color : "none"} />
+  </Svg>
+);

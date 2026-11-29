@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Animated, Easing, FlatList, Modal, Pressable, RefreshControl, View } from "react-native";
+import { Animated, Easing, FlatList, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Text } from "../components/type";
+import { Text, TextInput } from "../components/type";
+import { NameTag, type Tag } from "../components/name-tag";
 import { Spinner } from "../components/spinner";
 import { MediaImage } from "../components/media-image";
 import { Avatar } from "../components/avatar";
@@ -11,12 +12,13 @@ import { Orbit, SceneGround } from "../components/login-scene";
 import { BirthFields } from "../components/birth-fields";
 import { ReportSheet } from "../components/report-sheet";
 import { BackChevron } from "../components/screen-header";
-import { CheckIcon, FlagIcon, LockIcon, SlidersIcon, UserIcon, UserPlusIcon } from "../components/icons";
+import { BookmarkIcon, CheckIcon, CrownIcon, FlagIcon, LockIcon, SlidersIcon, SparkIcon, UserIcon, UserPlusIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { go } from "../lib/pane";
 import { useContentWidth } from "../lib/pane";
 import { ORIENTATIONS } from "../lib/stage";
 import { useSession } from "../lib/session";
+import { useInterestCatalog } from "../lib/interests";
 import { colors } from "../theme/tokens";
 
 /**
@@ -27,7 +29,7 @@ import { colors } from "../theme/tokens";
  */
 
 type Access = "ok" | "needBirth" | "minor" | "review" | "suspended" | "banned";
-type State = { access: Access; on: boolean; hidden: boolean; hasBirth: boolean; consent: { version: string; text: string } };
+type State = { access: Access; plus?: boolean; on: boolean; hidden: boolean; hasBirth: boolean; consent: { version: string; text: string } };
 type Person = {
   id: string;
   name: string;
@@ -37,6 +39,9 @@ type Person = {
   coverX: number;
   coverY: number;
   sent: boolean;
+  saved?: boolean;
+  isPlus?: boolean;
+  tag?: Tag;
 };
 
 const AMBER = "#F6B93B";
@@ -46,6 +51,8 @@ const INK = "#16212B";
 const MUTED = "#5E6670";
 const GLASS = "rgba(255,255,255,.08)";
 const GLASS_LINE = "rgba(255,255,255,.14)";
+const GOLD = "#E0B04A";
+const NOTE_MAX = 120;
 
 const BLOCKED: Record<Exclude<Access, "ok" | "needBirth">, { title: string; body: string }> = {
   minor: { title: "«اكتشف العالم» للبالغين", body: "هذه الميزة متاحة لمن بلغ ١٨ سنة فأكثر. وبقية آثار مفتوحة لك كما هي." },
@@ -60,19 +67,31 @@ export default function World() {
   const width = useContentWidth();
   const client = useQueryClient();
   const refreshMe = useSession((s) => s.refresh);
+  const myInterests = useSession((s) => s.me?.interests ?? []);
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 1e6)));
   const [consenting, setConsenting] = useState(false);
   const [managing, setManaging] = useState(false);
   const [reporting, setReporting] = useState<string | null>(null);
+  const [plusAsk, setPlusAsk] = useState<string | null>(null);
+  const [filtering, setFiltering] = useState(false);
+  const [filter, setFilter] = useState<string[]>([]);
+  const [savedView, setSavedView] = useState(false);
 
   const state = useQuery({ queryKey: ["world", "state"], queryFn: () => api<State>("/v1/world/state") });
   const ok = state.data?.access === "ok";
+  const plus = Boolean(state.data?.plus);
 
+  const filterKey = filter.join(",");
   const pages = useInfiniteQuery({
-    queryKey: ["world", "list", seed],
+    queryKey: ["world", "list", seed, savedView ? "saved" : filterKey],
     enabled: ok,
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => api<{ people: Person[]; next: number | null }>(`/v1/world?offset=${pageParam}&seed=${seed}`),
+    queryFn: ({ pageParam }) =>
+      savedView
+        ? api<{ people: Person[]; next: number | null }>("/v1/world/saved")
+        : api<{ people: Person[]; next: number | null }>(
+            `/v1/world?offset=${pageParam}&seed=${seed}${filterKey ? `&interests=${encodeURIComponent(filterKey)}` : ""}`,
+          ),
     getNextPageParam: (last) => last.next ?? undefined,
   });
   const people = useMemo(() => {
@@ -90,42 +109,65 @@ export default function World() {
     },
   });
 
+  // ما لمشتركي آثار+ يُضغط من الجميع، وغيرُ المشترك يُقال له لمن هو وأين يشترك (القاعدة ٥٠٢).
+  const plusOnly = (what: string, run: () => void) => (plus ? run() : setPlusAsk(what));
+
   const gap = 12;
   const side = 16;
   const cardWidth = Math.floor((width - side * 2 - gap) / 2);
+  const shown = state.data?.on;
 
   const header = (
-    <View style={{ alignItems: "center", paddingTop: 4, paddingBottom: 18 }}>
-      <Orbit enter={false} center={<Text style={{ fontSize: 58, lineHeight: 70 }}>🌍</Text>} />
-      <Text style={{ color: "#fff", fontSize: 26, fontWeight: "800", marginTop: 6 }}>اكتشف العالم</Text>
-      <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 14.5, marginTop: 4 }}>تعرّف على أشخاص جدد من حول العالم</Text>
+    <View style={{ alignItems: "center", paddingBottom: 14 }}>
+      <View style={{ height: ORBIT_SMALL, width: ORBIT_SMALL, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ transform: [{ scale: ORBIT_SCALE }] }}>
+          <Orbit enter={false} center={<Text style={{ fontSize: 58, lineHeight: 70 }}>🌍</Text>} />
+        </View>
+      </View>
+      <Text style={{ color: "rgba(255,255,255,.78)", fontSize: 14, marginTop: 2 }}>تعرّف على أشخاص جدد من حول العالم</Text>
       {ok ? (
         <>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}>
+            <LockIcon size={13} color="rgba(255,255,255,.7)" />
+            <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 12 }}>ظهورك اختياري، وملفك الشخصي يظل مغلقاً</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
-            onPress={() => (state.data?.on ? setManaging(true) : setConsenting(true))}
+            onPress={() => (shown ? setManaging(true) : setConsenting(true))}
             style={{
-              marginTop: 18,
+              marginTop: 10,
               flexDirection: "row",
               alignItems: "center",
-              gap: 10,
-              height: 54,
-              paddingHorizontal: 28,
-              borderRadius: 27,
-              backgroundColor: state.data?.on ? GLASS : CREAM,
-              borderWidth: state.data?.on ? 1 : 0,
+              gap: 8,
+              height: 42,
+              paddingHorizontal: 20,
+              borderRadius: 21,
+              backgroundColor: shown ? GLASS : CREAM,
+              borderWidth: shown ? 1 : 0,
               borderColor: GLASS_LINE,
             }}
           >
-            {state.data?.on ? <CheckIcon size={19} color={AMBER} /> : <UserPlusIcon size={20} color={INK} />}
-            <Text style={{ color: state.data?.on ? "#fff" : INK, fontSize: 16, fontWeight: "800" }}>
-              {state.data?.on ? (state.data.hidden ? "ظهورك موقوف من الإدارة" : "ظهورك مفعّل") : "أظهرني في اكتشف"}
+            {shown ? <CheckIcon size={16} color={AMBER} /> : <UserPlusIcon size={17} color={INK} />}
+            <Text style={{ color: shown ? "#fff" : INK, fontSize: 14, fontWeight: "800" }}>
+              {shown ? (state.data?.hidden ? "ظهورك موقوف من الإدارة" : "ظهورك مفعّل") : "أظهرني في اكتشف"}
             </Text>
           </Pressable>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 }}>
-            <LockIcon size={14} color="rgba(255,255,255,.7)" />
-            <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 12.5 }}>ظهورك اختياري، وملفك الشخصي يظل مغلقاً</Text>
-          </View>
+          <PlusStrip plus={plus} onPress={() => router.push("/subscribe" as never)} />
+          {savedView || filter.length ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setSavedView(false);
+                setFilter([]);
+              }}
+              style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}
+            >
+              <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
+                {savedView ? "المحفوظون" : `تصفية بـ${filter.length} اهتمام`}
+              </Text>
+              <Text style={{ color: AMBER, fontSize: 12, fontWeight: "700" }}>· عرض الكل</Text>
+            </Pressable>
+          ) : null}
         </>
       ) : null}
     </View>
@@ -140,9 +182,24 @@ export default function World() {
         </Pressable>
         <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>اكتشف العالم</Text>
         {ok ? (
-          <Pressable accessibilityLabel="إعدادات الظهور" onPress={() => (state.data?.on ? setManaging(true) : setConsenting(true))} hitSlop={10} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-            <SlidersIcon size={22} color="#fff" />
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Pressable
+              accessibilityLabel="المحفوظون"
+              onPress={() => plusOnly("الحسابات المحفوظة", () => setSavedView((was) => !was))}
+              hitSlop={8}
+              style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center" }}
+            >
+              <BookmarkIcon size={21} color={savedView ? AMBER : "#fff"} filled={savedView} />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="تصفية بالاهتمامات"
+              onPress={() => plusOnly("تصفية الاكتشاف بالاهتمامات", () => setFiltering(true))}
+              hitSlop={8}
+              style={{ width: 38, height: 40, alignItems: "center", justifyContent: "center" }}
+            >
+              <SlidersIcon size={21} color={filter.length ? AMBER : "#fff"} />
+            </Pressable>
+          </View>
         ) : (
           <View style={{ width: 40 }} />
         )}
@@ -185,7 +242,11 @@ export default function World() {
               </View>
             ) : (
               <Text style={{ color: "rgba(255,255,255,.7)", textAlign: "center", paddingHorizontal: 30, paddingTop: 20, fontSize: 13.5 }}>
-                لا أحد هنا بعد — كن أوّل من يظهر.
+                {savedView
+                  ? "لم تحفظ أحداً بعد — اقلب البطاقة واضغط «حفظ»."
+                  : filter.length
+                    ? "لا أحد بهذه الاهتمامات الآن — جرّب غيرها."
+                    : "لا أحد هنا بعد — كن أوّل من يظهر."}
               </Text>
             )
           }
@@ -194,8 +255,10 @@ export default function World() {
             <FlipCard
               person={item}
               width={cardWidth}
+              plus={plus}
               onProfile={() => go(router, `/u/${item.id}`)}
               onReport={() => setReporting(item.id)}
+              onPlusOnly={(what) => setPlusAsk(what)}
             />
           )}
         />
@@ -215,8 +278,71 @@ export default function World() {
         onOff={() => consent.mutate(false)}
         onClose={() => setManaging(false)}
       />
+      <PlusOnlyModal
+        what={plusAsk}
+        onClose={() => setPlusAsk(null)}
+        onSubscribe={() => {
+          setPlusAsk(null);
+          router.push("/subscribe" as never);
+        }}
+      />
+      <FilterModal
+        visible={filtering}
+        initial={filter}
+        mine={myInterests}
+        onClose={() => setFiltering(false)}
+        onApply={(next) => {
+          setFiltering(false);
+          setSavedView(false);
+          setFilter(next);
+        }}
+      />
       {reporting ? <ReportSheet target="USER" targetId={reporting} onClose={() => setReporting(null)} /> : null}
     </View>
+  );
+}
+
+/** ٢٠٦ مربّعُ المدار في شاشة الدخول؛ هنا ثلاثةُ أخماسه — الشاشةُ للبطاقات لا للمدار. */
+const ORBIT_SCALE = 0.6;
+const ORBIT_SMALL = Math.round(206 * ORBIT_SCALE);
+
+const PERKS = ["ظهور أكبر", "تصفية بالاهتمامات", "حفظ الحسابات", "رسالة تعارف", "طلبات يومية أكثر"];
+
+/** الشريطُ الذهبيّ (القاعدة ٥٠٢): ما يزيد آثار+ في الاكتشاف، وبابُ الاشتراك لغير المشترك. */
+function PlusStrip({ plus, onPress }: { plus: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={plus}
+      onPress={onPress}
+      style={{
+        marginTop: 12,
+        marginHorizontal: 16,
+        alignSelf: "stretch",
+        borderRadius: 16,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        backgroundColor: "rgba(246,185,59,.14)",
+        borderWidth: 1,
+        borderColor: "rgba(246,185,59,.55)",
+        gap: 6,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <SparkIcon size={15} color={AMBER} />
+        <Text style={{ color: AMBER, fontSize: 13, fontWeight: "800", flex: 1 }}>
+          {plus ? "مزايا آثار+ مفعّلة لك هنا" : "مع آثار+ في اكتشف العالم"}
+        </Text>
+        {plus ? null : <Text style={{ color: AMBER, fontSize: 12, fontWeight: "700" }}>اشترك ›</Text>}
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {PERKS.map((perk) => (
+          <View key={perk} style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: "rgba(246,185,59,.16)" }}>
+            <Text style={{ color: "#FBE3A8", fontSize: 11, fontWeight: "600" }}>{perk}</Text>
+          </View>
+        ))}
+      </View>
+    </Pressable>
   );
 }
 
@@ -267,16 +393,44 @@ function BirthGate({ onDone }: { onDone: (state: State) => void }) {
   );
 }
 
-/** البطاقةُ تنقلب بحركةٍ ثلاثيّة: الوجهُ للتعريف، والظهرُ لأربعة أفعال. */
-function FlipCard({ person, width, onProfile, onReport }: { person: Person; width: number; onProfile: () => void; onReport: () => void }) {
+/**
+ * البطاقةُ تنقلب بحركةٍ ثلاثيّة: الوجهُ للتعريف، والظهرُ للأفعال — والبلاغُ في الظهر وحده.
+ * **ومشتركُ آثار+ بإطارٍ ذهبيّ وتاجٍ** فوق شارته ووسمه بجانب اسمه (القاعدة ٥٠٢).
+ */
+function FlipCard({
+  person,
+  width,
+  plus,
+  onProfile,
+  onReport,
+  onPlusOnly,
+}: {
+  person: Person;
+  width: number;
+  plus: boolean;
+  onProfile: () => void;
+  onReport: () => void;
+  onPlusOnly: (what: string) => void;
+}) {
   const flip = useRef(new Animated.Value(0)).current;
   const [back, setBack] = useState(false);
   const [sent, setSent] = useState(person.sent);
+  const [saved, setSaved] = useState(Boolean(person.saved));
   const [problem, setProblem] = useState<string | null>(null);
+  const [noting, setNoting] = useState(false);
   const add = useMutation({
-    mutationFn: () => api<{ status: string }>(`/v1/world/${person.id}/add`, { method: "POST" }),
-    onSuccess: () => setSent(true),
+    mutationFn: (note?: string) =>
+      api<{ status: string }>(`/v1/world/${person.id}/add`, { method: "POST", body: JSON.stringify(note ? { note } : {}) }),
+    onSuccess: () => {
+      setSent(true);
+      setNoting(false);
+    },
     onError: (error) => setProblem(error instanceof Error ? error.message : "تعذّرت الإضافة"),
+  });
+  const save = useMutation({
+    mutationFn: (on: boolean) => api<{ saved: boolean }>(`/v1/world/${person.id}/save`, { method: "PUT", body: JSON.stringify({ on }) }),
+    onSuccess: (res) => setSaved(res.saved),
+    onError: (error) => setProblem(error instanceof Error ? error.message : "تعذّر الحفظ"),
   });
 
   const turn = useCallback(
@@ -289,9 +443,10 @@ function FlipCard({ person, width, onProfile, onReport }: { person: Person; widt
   const front = useMemo(() => flip.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }), [flip]);
   const rear = useMemo(() => flip.interpolate({ inputRange: [0, 1], outputRange: ["180deg", "360deg"] }), [flip]);
 
-  const height = Math.round(width * 1.18);
-  const cover = Math.round(height * 0.5);
-  const face = Math.round(width * 0.46);
+  const height = Math.round(width * 1.5);
+  const cover = Math.round(width * 0.62);
+  const face = Math.round(width * 0.44);
+  const gold = Boolean(person.isPlus);
   const shell = {
     position: "absolute" as const,
     inset: 0,
@@ -299,8 +454,15 @@ function FlipCard({ person, width, onProfile, onReport }: { person: Person; widt
     overflow: "hidden" as const,
     backfaceVisibility: "hidden" as const,
     backgroundColor: CARD,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,.5)",
+    borderWidth: gold ? 2.5 : 1,
+    borderColor: gold ? GOLD : "rgba(255,255,255,.5)",
+  };
+
+  const onAdd = () => {
+    if (sent || add.isPending) return;
+    setProblem(null);
+    if (plus) setNoting(true);
+    else add.mutate(undefined);
   };
 
   return (
@@ -312,34 +474,33 @@ function FlipCard({ person, width, onProfile, onReport }: { person: Person; widt
               <MediaImage mediaId={person.coverMediaId} position={{ x: person.coverX, y: person.coverY }} style={{ width: "100%", height: "100%" }} />
             ) : null}
           </View>
-          <View style={{ alignItems: "center", marginTop: -face / 2 }}>
-            <View style={{ borderRadius: face, borderWidth: 3, borderColor: CARD }}>
+          <View style={{ alignItems: "center", marginTop: -face / 2, paddingHorizontal: 8 }}>
+            <View style={{ borderRadius: face, borderWidth: 3, borderColor: gold ? GOLD : CARD }}>
               <Avatar name={person.name} size={face} mediaId={person.avatarMediaId} />
             </View>
-            <Text numberOfLines={1} style={{ color: INK, fontSize: 15.5, fontWeight: "800", marginTop: 6, paddingHorizontal: 8 }}>
-              {person.name}
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, marginTop: 6, maxWidth: "100%" }}>
+              <Text numberOfLines={1} style={{ flexShrink: 1, color: INK, fontSize: 15, fontWeight: "800" }}>
+                {person.name}
+              </Text>
+              <NameTag isPlus={person.isPlus} tag={person.tag} size={10} />
+            </View>
             {person.bio ? (
-              <Text numberOfLines={2} style={{ color: MUTED, fontSize: 12, marginTop: 4, paddingHorizontal: 10, textAlign: "center", lineHeight: 18 }}>
+              <Text numberOfLines={4} style={{ color: MUTED, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 }}>
                 {person.bio}
               </Text>
             ) : null}
           </View>
         </Pressable>
-        <Pressable
-          accessibilityLabel="بلاغ"
-          onPress={onReport}
-          hitSlop={6}
-          style={{ position: "absolute", top: 10, left: 10, flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: "rgba(20,28,36,.6)" }}
-        >
-          <FlagIcon size={13} color="#fff" />
-          <Text style={{ color: "#fff", fontSize: 11.5, fontWeight: "700" }}>بلاغ</Text>
-        </Pressable>
+        {gold ? (
+          <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,28,36,.55)" }}>
+            <CrownIcon size={17} color={GOLD} />
+          </View>
+        ) : null}
       </Animated.View>
 
-      <Animated.View pointerEvents={back ? "auto" : "none"} style={[shell, { backgroundColor: "#13222D", borderColor: GLASS_LINE, transform: [{ perspective: 900 }, { rotateY: rear }] }]}>
-        <View style={{ flex: 1, padding: 12, justifyContent: "center", gap: 10 }}>
-          <Text numberOfLines={1} style={{ color: "#fff", fontSize: 15, fontWeight: "800", textAlign: "center", marginBottom: 4 }}>
+      <Animated.View pointerEvents={back ? "auto" : "none"} style={[shell, { backgroundColor: "#13222D", borderColor: gold ? GOLD : GLASS_LINE, transform: [{ perspective: 900 }, { rotateY: rear }] }]}>
+        <View style={{ flex: 1, padding: 10, justifyContent: "center", gap: 8 }}>
+          <Text numberOfLines={1} style={{ color: "#fff", fontSize: 15, fontWeight: "800", textAlign: "center", marginBottom: 2 }}>
             {person.name}
           </Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -349,20 +510,43 @@ function FlipCard({ person, width, onProfile, onReport }: { person: Person; widt
               label={sent ? "أُرسل" : "إضافة"}
               strong={!sent}
               busy={add.isPending}
-              onPress={() => {
-                if (sent || add.isPending) return;
-                setProblem(null);
-                add.mutate();
-              }}
+              onPress={onAdd}
             />
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Action icon={<BackChevron color="#fff" />} label="رجوع" onPress={() => turn(false)} />
+            <Action
+              icon={<BookmarkIcon size={20} color={saved ? AMBER : "#fff"} filled={saved} />}
+              label={saved ? "محفوظ" : "حفظ"}
+              busy={save.isPending}
+              onPress={() => {
+                if (save.isPending) return;
+                setProblem(null);
+                if (!plus && !saved) onPlusOnly("حفظ الحسابات");
+                else save.mutate(!saved);
+              }}
+            />
             <Action icon={<FlagIcon size={19} color="#FF9D84" />} label="بلاغ" onPress={onReport} />
           </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => turn(false)}
+            style={{ height: 40, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}
+          >
+            <BackChevron color="#fff" />
+            <Text style={{ color: "#fff", fontSize: 12.5, fontWeight: "700" }}>رجوع</Text>
+          </Pressable>
           {problem ? <Text style={{ color: "#FF9D84", fontSize: 11, textAlign: "center" }}>{problem}</Text> : null}
         </View>
       </Animated.View>
+
+      <NoteModal
+        visible={noting}
+        name={person.name}
+        busy={add.isPending}
+        error={noting ? problem : null}
+        onClose={() => setNoting(false)}
+        onSend={(note) => add.mutate(note || undefined)}
+      />
     </View>
   );
 }
@@ -373,11 +557,169 @@ function Action({ icon, label, onPress, strong = false, busy = false }: { icon: 
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ flex: 1, height: 70, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: strong ? CREAM : GLASS, borderWidth: strong ? 0 : 1, borderColor: GLASS_LINE }}
+      style={{ flex: 1, height: 62, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: strong ? CREAM : GLASS, borderWidth: strong ? 0 : 1, borderColor: GLASS_LINE }}
     >
       {busy ? <Spinner color={strong ? INK : "#fff"} /> : icon}
       <Text style={{ color: strong ? INK : "#fff", fontSize: 12, fontWeight: "700" }}>{label}</Text>
     </Pressable>
+  );
+}
+
+function Panel({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" supportedOrientations={ORIENTATIONS} onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,12,18,.6)", alignItems: "center", justifyContent: "center", padding: 22 }}>
+        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 420, maxHeight: "82%", borderRadius: 26, backgroundColor: "#FBF8F2", padding: 22, alignItems: "center" }}>
+          {children}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** ما لمشتركي آثار+ وحدهم: نافذةٌ تقول لمن هو، وبابُ الاشتراك (القاعدة ٥٠٢). */
+function PlusOnlyModal({ what, onClose, onSubscribe }: { what: string | null; onClose: () => void; onSubscribe: () => void }) {
+  return (
+    <Panel visible={what !== null} onClose={onClose}>
+      <View style={{ width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center", backgroundColor: "#FCEFD2", borderWidth: 2, borderColor: "#F3DDA6" }}>
+        <SparkIcon size={28} color="#C98A12" />
+      </View>
+      <Text style={{ color: INK, fontSize: 19, fontWeight: "800", marginTop: 12, textAlign: "center" }}>حصرياً لمشتركي آثار+</Text>
+      <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", lineHeight: 23, marginTop: 8 }}>
+        {what ? `«${what}» ميزةٌ لمشتركي آثار+.` : ""} اشترك لتظهر لأشخاص أكثر، وتصفّي الاكتشاف باهتماماتك، وتحفظ من لفت انتباهك، وترفق رسالة تعارف مع طلبك.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onSubscribe}
+        style={{ alignSelf: "stretch", marginTop: 16, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: "#1E2328" }}
+      >
+        <Text style={{ color: AMBER, fontSize: 15.5, fontWeight: "800" }}>زيارة صفحة الاشتراك</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ alignSelf: "stretch", marginTop: 10, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#C9A15A" }}>
+        <Text style={{ color: INK, fontSize: 15.5, fontWeight: "800" }}>ليس الآن</Text>
+      </Pressable>
+    </Panel>
+  );
+}
+
+/** التصفيةُ بالاهتمامات (القاعدة ٥٠٢): قائمةُ اللوحة بتصنيفاتها، و«اهتماماتي» تختار ما اختاره صاحبُها. */
+function FilterModal({
+  visible,
+  initial,
+  mine,
+  onClose,
+  onApply,
+}: {
+  visible: boolean;
+  initial: string[];
+  mine: string[];
+  onClose: () => void;
+  onApply: (ids: string[]) => void;
+}) {
+  const { groups, index } = useInterestCatalog();
+  const [picked, setPicked] = useState<string[]>(initial);
+  const known = mine.filter((id) => index.has(id));
+  const toggle = (id: string) => setPicked((was) => (was.includes(id) ? was.filter((v) => v !== id) : was.length >= 25 ? was : [...was, id]));
+
+  return (
+    <Panel visible={visible} onClose={onClose}>
+      <Text style={{ color: INK, fontSize: 18, fontWeight: "800" }}>تصفية بالاهتمامات</Text>
+      <Text style={{ color: MUTED, fontSize: 12.5, textAlign: "center", marginTop: 4 }}>يظهر من يشاركك واحداً منها على الأقل، والأقرب أولاً</Text>
+      {known.length ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPicked(known.slice(0, 25))}
+          style={{ marginTop: 10, height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "#FCEFD2" }}
+        >
+          <Text style={{ color: "#8A5A00", fontSize: 13, fontWeight: "800" }}>مقاربة لاهتماماتي</Text>
+        </Pressable>
+      ) : null}
+      <ScrollView style={{ alignSelf: "stretch", marginTop: 12 }} contentContainerStyle={{ gap: 12 }}>
+        {groups.map((group) => (
+          <View key={group.id} style={{ gap: 6 }}>
+            <Text style={{ color: INK, fontSize: 13, fontWeight: "800" }}>
+              {group.emoji} {group.label}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {group.items.map((item) => {
+                const on = picked.includes(item.id);
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    onPress={() => toggle(item.id)}
+                    style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: on ? "#16212B" : "#EFE9DD" }}
+                  >
+                    <Text style={{ color: on ? AMBER : INK, fontSize: 12.5, fontWeight: on ? "800" : "600" }}>{item.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+      <View style={{ flexDirection: "row", gap: 8, alignSelf: "stretch", marginTop: 14 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onApply(picked)}
+          style={{ flex: 1, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: "#1E2328" }}
+        >
+          <Text style={{ color: AMBER, fontSize: 15, fontWeight: "800" }}>{picked.length ? "طبّق التصفية" : "عرض الكل"}</Text>
+        </Pressable>
+        {picked.length ? (
+          <Pressable accessibilityRole="button" onPress={() => setPicked([])} style={{ height: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#C9A15A" }}>
+            <Text style={{ color: INK, fontSize: 14, fontWeight: "800" }}>مسح</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </Panel>
+  );
+}
+
+/** رسالةُ التعارف مع الطلب (القاعدة ٥٠٢) — اختياريّة، و«أرسل بلا رسالة» بابٌ ظاهر. */
+function NoteModal({
+  visible,
+  name,
+  busy,
+  error,
+  onClose,
+  onSend,
+}: {
+  visible: boolean;
+  name: string;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSend: (note: string) => void;
+}) {
+  const [note, setNote] = useState("");
+  return (
+    <Panel visible={visible} onClose={onClose}>
+      <Text style={{ color: INK, fontSize: 18, fontWeight: "800", textAlign: "center" }}>رسالة تعارف إلى {name}</Text>
+      <Text style={{ color: MUTED, fontSize: 12.5, textAlign: "center", marginTop: 4 }}>تصل مع طلب الصداقة — اختيارية</Text>
+      <TextInput
+        value={note}
+        onChangeText={(text) => setNote(text.slice(0, NOTE_MAX))}
+        placeholder="مرحباً! لفتتني نبذتك…"
+        placeholderTextColor="#9A9FA6"
+        multiline
+        maxLength={NOTE_MAX}
+        style={{ alignSelf: "stretch", marginTop: 12, minHeight: 90, borderRadius: 14, padding: 12, fontSize: 14.5, color: INK, backgroundColor: "#EFE9DD", textAlignVertical: "top" }}
+      />
+      <Text style={{ alignSelf: "stretch", color: MUTED, fontSize: 11, marginTop: 4 }}>{NOTE_MAX - note.length}</Text>
+      {error ? <Text style={{ color: colors.live, fontSize: 12.5, marginTop: 6, textAlign: "center" }}>{error}</Text> : null}
+      <Pressable
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={() => onSend(note.trim())}
+        style={{ alignSelf: "stretch", marginTop: 12, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: "#1E2328" }}
+      >
+        {busy ? <Spinner color={AMBER} /> : <Text style={{ color: AMBER, fontSize: 15.5, fontWeight: "800" }}>{note.trim() ? "أرسل الطلب مع الرسالة" : "أرسل الطلب بلا رسالة"}</Text>}
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ alignSelf: "stretch", marginTop: 10, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: MUTED, fontSize: 14.5, fontWeight: "700" }}>إلغاء</Text>
+      </Pressable>
+    </Panel>
   );
 }
 
