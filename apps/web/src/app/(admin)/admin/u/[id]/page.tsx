@@ -177,6 +177,27 @@ export default async function ModeratedProfile({
         },
       }),
     ]);
+  /* المحادثاتُ الخاصّة (القاعدة ٥٠٠): أطرافٌ وأعدادٌ للمالك وحده — لا نصَّ هنا. */
+  const conversations = owner
+    ? (
+        await prisma.conversation.findMany({
+          where: { OR: [{ aId: id }, { bId: id }] },
+          orderBy: { updatedAt: "desc" },
+          take: 100,
+          select: {
+            id: true,
+            aId: true,
+            updatedAt: true,
+            a: { select: { id: true, name: true, memberNo: true } },
+            b: { select: { id: true, name: true, memberNo: true } },
+            _count: { select: { messages: true } },
+          },
+        })
+      )
+        .filter((row) => row._count.messages > 0)
+        .map((row) => ({ id: row.id, updatedAt: row.updatedAt, count: row._count.messages, other: row.aId === id ? row.b : row.a }))
+    : [];
+
   const friends = friendRows
     .map((row) => ({ who: row.requesterId === id ? row.addressee : row.requester, since: row.acceptedAt ?? row.createdAt }))
     .sort((a, b) => a.who.name.localeCompare(b.who.name, "ar"));
@@ -360,6 +381,26 @@ export default async function ModeratedProfile({
             />
           ))}
         </Section>
+
+        {owner ? (
+          <Section
+            title={`المحادثات الخاصة (${ar(conversations.length)})`}
+            open={false}
+            hint="للمالك وحده، وللكشف النظاميّ وحده: طلبٌ قضائيّ أو من جهةٍ حكوميّة مختصّة (القاعدة ٥٠٠). القائمةُ أطرافٌ وأعدادٌ بلا نصّ، وفتحُ محادثةٍ يطلب سببَه ومرجعَه ويُكتب في سجلّ الإشراف. والمحادثاتُ تُكنس بعد ثلاثين يوماً، فما قبلها لا يُستعاد."
+          >
+            {conversations.length === 0 ? <p className="text-[12px] text-muted">لا محادثات.</p> : conversations.map((row) => (
+              <Row
+                key={row.id}
+                label={
+                  <Link href={`/admin/u/${person.id}/dm/${row.id}`} className="text-clay-ink">
+                    <bdi>{row.other.name}</bdi> · {ar(row.other.memberNo)} · {ar(row.count)} رسالة
+                  </Link>
+                }
+                value={when(row.updatedAt)}
+              />
+            ))}
+          </Section>
+        ) : null}
 
         <Section title="الأجهزة والجلسات" hint="الجلسة دخولٌ على جهاز. «انتهت» = خرج بيده أو أُبطلت. والتنبيهات تصل إلى الأجهزة المسجّلة وحدها.">
           <p className="mb-1 text-[12px] font-semibold">أجهزة التنبيهات</p>

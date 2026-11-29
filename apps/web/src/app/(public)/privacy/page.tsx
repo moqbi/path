@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           iPhone وAndroid، وعلى الموقع atharmts.com وتطبيق الويب فيه.
         </p>
 
-        <EnglishSummary title="ATHAR Moments — Privacy Policy (English summary)" updated="October 2026">
+        <EnglishSummary title="ATHAR Moments — Privacy Policy (English summary)" updated="November 2026">
           <p>
             This Privacy Policy applies to the <strong>ATHAR Moments</strong> app (&ldquo;ATHAR&rdquo;,
             &ldquo;we&rdquo;) for iPhone and Android, and to the website atharmts.com. ATHAR Moments is a
@@ -73,6 +73,14 @@ export default function PrivacyPage() {
               <Link href="/contact" className="underline">atharmts.com/contact</Link>.
             </li>
             <li>
+              <strong>Disclosure:</strong> we may disclose personal data — including private message history
+              while it is still stored (chats are deleted after 30 days) — only to judicial authorities under a
+              valid order, to competent government authorities when required by law, or to prevent imminent harm
+              to someone&rsquo;s life or safety. Only what the request requires is disclosed. Private chats are
+              accessed for this purpose only by the app owner, after recording the reason and the request
+              reference in a log kept under their name.
+            </li>
+            <li>
               <strong>Children:</strong> ATHAR Moments is not for children under 13.
             </li>
             <li>
@@ -82,7 +90,7 @@ export default function PrivacyPage() {
         </EnglishSummary>
 
         <DocIndex
-          updated="أكتوبر ٢٠٢٦"
+          updated="نوفمبر ٢٠٢٦"
           sections={[
             { id: "privacy-1", title: "ما نجمعه" },
             { id: "privacy-2", title: "لماذا نجمعه" },
@@ -91,6 +99,7 @@ export default function PrivacyPage() {
             { id: "privacy-5", title: "كم تبقى" },
             { id: "privacy-6", title: "حقوقك" },
             { id: "privacy-7", title: "الأطفال" },
+            { id: "privacy-disclosure", title: "متى نكشف بياناتك" },
             { id: "privacy-8", title: "تغيير هذه السياسة" },
           ]}
         />
@@ -230,7 +239,8 @@ export default function PrivacyPage() {
             <li>
               البلاغ على رسالةٍ خاصة: تُنسخ معه الرسالةُ وما قبلها وما بعدها (حتى
               عشرٍ من كلّ جهة) من المحادثة نفسها، ليحكم المشرف على ما قيل فعلاً.
-              لا يطّلع المشرفون على المحادثات الخاصة إلا بهذا الطريق.
+              ولا يطّلع المشرفون على المحادثات الخاصة إلا بهذا الطريق، أو للكشف
+              النظاميّ المذكور في «متى نكشف بياناتك».
             </li>
             <li>عنوان الشبكة ومعرّف الجهاز: تسعون يوماً من آخر استعمال، ثم تُحذف.</li>
           </ul>
@@ -268,7 +278,34 @@ export default function PrivacyPage() {
           </p>
         </DocSection>
 
-        <DocSection id="privacy-8" index={8} title="تغيير هذه السياسة">
+        <DocSection id="privacy-disclosure" index={8} title="متى نكشف بياناتك">
+          <p>
+            لا نبيع بياناتك ولا نشاركها مع معلنين. وقد نضطرّ إلى كشف بياناتٍ شخصية —
+            ومنها سجلُّ رسائلك الخاصة ما دام محفوظاً — لجهاتٍ خارجية في حالاتٍ محدّدة
+            ومشروعة وحدها:
+          </p>
+          <ul>
+            <li>
+              <strong>الجهات القضائية</strong>: تنفيذاً لأمرٍ أو طلبٍ قضائيّ نافذ.
+            </li>
+            <li>
+              <strong>الجهات الحكومية المختصة</strong>: حين يُطلب منّا ذلك نظاماً، في
+              المملكة العربية السعودية أو حيث يسري علينا النظام.
+            </li>
+            <li>
+              <strong>حماية الحياة والسلامة</strong>: حين يكون في الكشف دفعُ خطرٍ وشيك
+              على حياة شخصٍ أو سلامته.
+            </li>
+          </ul>
+          <p>
+            ولا يُكشف إلا ما يلزم الطلبَ نفسه. ولا يطّلع على المحادثات الخاصة لهذا
+            الغرض إلا مالكُ التطبيق، بعد أن يسجّل سببَ الاطّلاع ومرجعَ الطلب في سجلٍّ
+            يُحفظ باسمه. وما كُنس بعد ثلاثين يوماً لا يُستعاد ولا يُكشف — لأنّه لم يعد
+            عندنا.
+          </p>
+        </DocSection>
+
+        <DocSection id="privacy-8" index={9} title="تغيير هذه السياسة">
           <p>
             إن تغيّرت، كتبنا تاريخاً جديداً أعلى الصفحة. وما يمسّ بياناتك مسّاً
             جوهرياً نخبرك به داخل التطبيق لا في صمت.

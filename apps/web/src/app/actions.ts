@@ -14,6 +14,7 @@ import { cloudReady, deleteObjects, probeBucket } from "@/lib/storage";
 import { forgetWords } from "@/lib/moderation";
 import { clear, clientIp, hit, TOO_MANY } from "@/lib/rate-limit";
 import { SUSPEND_HOURS } from "@/lib/suspend";
+import { DISCLOSURE_PURPOSES } from "@/lib/disclosure";
 import { isPlusDays, PLUS_LABEL } from "@/lib/plus";
 import { SITE_TEXT, type SiteKey } from "@/lib/site";
 import { SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf } from "@athar/shared";
@@ -732,6 +733,31 @@ export async function setOpenAccount(userId: string, open: boolean): Promise<voi
   await requireAdmin();
   await prisma.user.update({ where: { id: userId }, data: { isOpen: open } });
   revalidateTags();
+}
+
+/**
+ * فتحُ محادثةٍ خاصّة للكشف النظاميّ (القاعدة ٥٠٠): للمالك وحده، بسببٍ من قائمةٍ مغلقة
+ * ومرجعٍ مكتوب (رقمُ الطلب أو الخطاب)، ويُكتب في سجلّ الإشراف قبل أن يُقرأ شيء. والصفحةُ
+ * تقرأ صفَّ السجلّ نفسه إذناً بنصف ساعة — فلا تُفتح بلا سطرٍ يدلّ على من فتحها ولماذا.
+ */
+export async function openConversationRecord(userId: string, conversationId: string, formData: FormData): Promise<void> {
+  const admin = await requireOwner();
+  const purpose = String(formData.get("purpose") ?? "");
+  const reference = String(formData.get("reference") ?? "").trim().slice(0, 200);
+  if (!(DISCLOSURE_PURPOSES as readonly string[]).includes(purpose)) throw new Error("اختر سبب الكشف");
+  if (reference.length < 3) throw new Error("اكتب مرجع الطلب");
+
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: conversationId, OR: [{ aId: userId }, { bId: userId }] },
+    select: { id: true },
+  });
+  if (!conversation) throw new Error("المحادثة غير موجودة");
+
+  const log = await prisma.moderationLog.create({
+    data: { adminId: admin.id, ownerId: userId, action: "DM_DISCLOSED", targetId: conversationId, snippet: `${purpose} — ${reference}` },
+    select: { id: true },
+  });
+  redirect(`/admin/u/${userId}/dm/${conversationId}?grant=${log.id}`);
 }
 
 function revalidateTags() {
