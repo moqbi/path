@@ -3133,6 +3133,59 @@ export async function moveWorld(userId: string, delta: 1 | -1 | 0): Promise<void
 }
 
 /**
+ * حسمُ طلب تصحيح تاريخ الميلاد (القاعدة ٥٠٣): القبولُ يكتب التاريخَ المطلوب ويرفع المراجعة، والرفضُ
+ * يُقال لصاحبه بسببه. والسببُ شرطٌ في الحالين ويُكتب في السجلّ بلا التاريخ. ومن صار دون ١٨ يخرج من
+ * الاكتشاف في الحال، ومن صار دون ١٣ تبقى مراجعتُه معلّقة.
+ */
+export async function decideAgeCorrection(id: string, approve: boolean, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 200);
+  if (reason.length < 3) return { error: "اكتب السبب" };
+  const row = await prisma.ageCorrection.findUnique({ where: { id }, select: { userId: true, state: true, requested: true } });
+  if (!row || row.state !== "PENDING") return { error: "الطلب غير موجود أو حُسم" };
+
+  const age = ageOn(row.requested);
+  const child = age < 13;
+  const minor = age < 18;
+  const decided = await prisma.ageCorrection.updateMany({
+    where: { id, state: "PENDING" },
+    data: { state: approve ? "APPROVED" : "REJECTED", reason, decidedById: admin.id, decidedAt: new Date() },
+  });
+  if (!decided.count) return { error: "حُسم الطلب من غيرك" };
+
+  await prisma.$transaction([
+    ...(approve
+      ? [
+          prisma.user.update({
+            where: { id: row.userId },
+            data: {
+              birthDate: row.requested,
+              ageSource: "ADMIN",
+              ageCheckedAt: new Date(),
+              ageReview: child,
+              ...(minor ? { discoverOn: false } : {}),
+            },
+          }),
+          ...(minor
+            ? [prisma.discoverConsent.create({ data: { userId: row.userId, action: "REVOKED", version: DISCOVER_CONSENT_VERSION, text: "سقطت الأهليّة بتصحيح العمر", via: "admin" } })]
+            : []),
+        ]
+      : []),
+    prisma.moderationLog.create({
+      data: {
+        adminId: admin.id,
+        ownerId: row.userId,
+        action: "AGE_REVIEWED",
+        targetId: row.userId,
+        snippet: `${approve ? "قبول" : "رفض"} طلب تصحيح تاريخ الميلاد${approve && child ? " · دون ١٣ — المراجعة باقية" : ""} — ${reason}`,
+      },
+    }),
+  ]);
+  revalidatePath("/admin", "layout");
+  return { ok: approve ? "قُبل الطلب" : "رُفض الطلب" };
+}
+
+/**
  * مراجعةُ العمر: تصحيحُ تاريخ الميلاد أو حسمُ مراجعةٍ معلّقة — للمالك وممنوح اللوحة كلّها، ومعه
  * سببُه في السجلّ بلا التاريخ نفسه (لا يُنسخ التاريخُ إلى سجلٍّ يقرؤه غيرُ المخوّل).
  */

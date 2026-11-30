@@ -103,7 +103,7 @@ export async function HomeSection() {
   const week = new Date(now - 7 * DAY);
   const lastWeek = new Date(now - 14 * DAY);
 
-  const [daily, momentsToday, momentsYesterday, plusNow, coinsWeek, coinsBefore, reports, tickets] =
+  const [daily, momentsToday, momentsYesterday, plusNow, coinsWeek, coinsBefore, reports, tickets, corrections] =
     await Promise.all([
       prisma.dailyActive.groupBy({ by: ["day"], where: { day: { gte: since } }, _count: { _all: true } }),
       prisma.moment.count({ where: { createdAt: { gte: todayStart }, kind: { in: [...OWN_KINDS] } } }),
@@ -155,6 +155,12 @@ export async function HomeSection() {
           user: { select: { name: true, memberNo: true } },
         },
       }),
+      prisma.ageCorrection.findMany({
+        where: { state: "PENDING" },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        select: { id: true, note: true, createdAt: true, user: { select: { name: true } } },
+      }),
     ]);
 
   const byDay = new Map(daily.map((row) => [row.day.toISOString().slice(0, 10), row._count._all]));
@@ -199,6 +205,16 @@ export async function HomeSection() {
         at: ticket.createdAt,
       };
     }),
+    ...corrections.map((row) => ({
+      key: row.id,
+      sev: "md" as Need["sev"],
+      who: row.user.name,
+      what: "تصحيح تاريخ الميلاد",
+      line: row.note,
+      href: "/admin?s=world",
+      act: "احسم",
+      at: row.createdAt,
+    })),
   ].sort((a, b) => SEV_RANK[a.sev] - SEV_RANK[b.sev] || b.at.getTime() - a.at.getTime());
 
   const shown = needs.slice(0, 12);

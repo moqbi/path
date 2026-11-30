@@ -34,6 +34,7 @@ import { seat as groupSeat, sendToGroup } from "@/lib/groups";
 import { dropMedia, migrateToCloud, storeClip, storeUpload } from "@/lib/media";
 import { announceAvatar } from "@/lib/avatar-moment";
 import { cloudReady, probeBucket } from "@/lib/storage";
+import { ageOn } from "@/lib/age";
 import { expandMusicUrl, pickMusicUrl, resolveTrack } from "@/lib/music-link";
 import { guard } from "@/lib/moderation";
 import { assertSticker, buyStickerPack as buyPack, canTryStickers, STICKER_TEXT, stickerPacks as readStickerPacks, type StickerPack } from "@/lib/stickers";
@@ -1205,10 +1206,24 @@ export async function acceptFriend(friendshipId: string): Promise<void> {
 
   const friendship = await prisma.friendship.findUnique({
     where: { id: friendshipId },
-    select: { id: true, requesterId: true, addresseeId: true, status: true },
+    select: { id: true, requesterId: true, addresseeId: true, status: true, source: true },
   });
   if (!friendship || friendship.addresseeId !== user.id) throw new Error("غير مصرح");
   if (friendship.status === "ACCEPTED") return;
+
+  // طلبُ «اكتشف العالم» يُقبل والطرفان مؤهّلان الآن (القاعدة ٥٠٣) — كبابِ الخادم.
+  if (friendship.source === "DISCOVER") {
+    const rows = await prisma.user.findMany({
+      where: { id: { in: [friendship.requesterId, friendship.addresseeId] } },
+      select: { birthDate: true, appleAgeHigh: true, ageReview: true, discoverBanned: true, suspendedUntil: true },
+    });
+    const now = new Date();
+    const fit = rows.length === 2 && rows.every((row) =>
+      !(row.suspendedUntil && row.suspendedUntil > now) && !row.discoverBanned && !row.ageReview && row.birthDate &&
+      !(row.appleAgeHigh != null && row.appleAgeHigh < 18) && ageOn(row.birthDate, now) >= 18,
+    );
+    if (!fit) throw new Error("لا يمكن قبول هذا الطلب الآن");
+  }
 
   await assertRoomForBoth(friendship.requesterId, friendship.addresseeId);
   await befriend(friendshipId);
