@@ -300,10 +300,12 @@ model User {
   /// من اللوحة: يُخفى من النتائج (`discoverHidden`)، أو يُمنع من الميزة كلّها (`discoverBanned`).
   discoverHidden   Boolean   @default(false)
   discoverBanned   Boolean   @default(false)
-  /// رفعٌ وإنزالٌ من اللوحة: موجبٌ أعلى، وسالبٌ أسفل.
+  /// التثبيتُ من اللوحة (القاعدة ٥١٣): فوق الصفر أعلى النتائج للجميع، وعلى بطاقته «مثبّت».
   discoverBoost    Int       @default(0)
-  /// دفعةُ الظهور من اللوحة ٠–٣ (القاعدة ٥٠٦): كلُّ درجةٍ نشاطُ يومٍ كامل في الترتيب.
+  /// درجةُ الرفع من اللوحة ٠–٢٠ (القاعدتان ٥٠٦ و٥١٣): كلُّ ضغطةٍ درجة، وكلُّ درجةٍ نشاطُ يومٍ كامل في الترتيب.
   discoverLift     Int       @default(0)
+  /// يومُ بلغ حدَّ طلبات «اكتشف العالم» (القاعدة ٥١٣): بعد منتصف ليل الرياض يُقرع له «تقدر ترسل طلبات من جديد» ويُمحى.
+  discoverCapAt    DateTime?
   discoverConsents DiscoverConsent[]
   discoverSaves    DiscoverSave[]   @relation("DiscoverSaver")
   discoverSavedBy  DiscoverSave[]   @relation("DiscoverSaved")
