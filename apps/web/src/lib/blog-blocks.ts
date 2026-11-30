@@ -78,7 +78,7 @@ export function parseInline(source: string): Inline[] {
     else if (match[2]) out.push({ k: "i", v: match[2] });
     else if (match[3] && match[4]) {
       const href = match[4];
-      if (/^https?:\/\//i.test(href) || /^\/(?!\/)/.test(href)) out.push({ k: "a", v: match[3], href });
+      if (/^https?:\/\//i.test(href) || /^\/(?![\/\\])/.test(href)) out.push({ k: "a", v: match[3], href });
       else out.push({ k: "text", v: match[0] });
     }
     last = at + match[0].length;

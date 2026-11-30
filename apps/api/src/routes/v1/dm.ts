@@ -44,7 +44,8 @@ export const dmRoutes = new Hono()
     async (c) => c.json(maskPresence(await dm.thread(me(c), c.req.valid("param").id, c.req.valid("query")))),
   )
 
-  .post("/:id/messages", zValidator("param", byId), zValidator("json", sendInput), async (c) => {
+  // الموقوفُ يقرأ ولا يكتب (القاعدة ١١٦) — كان هذا البابُ وحده بلا الشرط.
+  .post("/:id/messages", requireActive, zValidator("param", byId), zValidator("json", sendInput), async (c) => {
     const sent = await dm.send(me(c), c.req.valid("param").id, c.req.valid("json"));
     pushBoth(me(c), sent.to, "message", {
       conversationId: sent.conversationId,

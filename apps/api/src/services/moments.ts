@@ -137,7 +137,8 @@ async function ownMedia(userId: string, mediaId: string) {
   // معتمدٌ لا مرفوعٌ فقط: ما لم تُفحص بايتاته لا يُربط بلحظة. وصورةٌ لا مقطع —
   // المقطعُ بابُه `videoId` (القاعدة ٤٣٤).
   const media = await prisma.media.findFirst({
-    where: { id: mediaId, ownerId: userId, ready: true, mime: { startsWith: "image/" } },
+    // وغيرُ موصول: ملفٌّ واحدٌ في لحظتين تحذفه الأولى بحذفها فتنكسر الثانية (القاعدة ١٠٤).
+    where: { id: mediaId, ownerId: userId, ready: true, mime: { startsWith: "image/" }, moment: null, momentPhoto: null },
     select: { id: true },
   });
   if (!media) throw notFound("الملف غير موجود");
