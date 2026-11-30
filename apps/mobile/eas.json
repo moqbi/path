@@ -14,7 +14,11 @@
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "186550074028-ndj4lmrokmnv02snc6luvbdfes68pm45.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "186550074028-c8sechd2sqdoa849lbstjs82smlvlr0i.apps.googleusercontent.com",
         "EXPO_PUBLIC_SNAP_CLIENT_ID": "b3e81a2e-e14e-47c9-98f6-f82da9a433d2",
-        "EXPO_PUBLIC_RC_TEST_KEY": "test_bPkuVnVXLCekZPeJHkZQtHucNQi"
+        "EXPO_PUBLIC_RC_TEST_KEY": "test_bPkuVnVXLCekZPeJHkZQtHucNQi",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://4fbbbc2c7fea7b837869f312e0abdad0@o4512074751868928.ingest.us.sentry.io/4512084691124224",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_AtFkSutwW6eDWndufayx3pDchXqe79PVLmXJb3kj2Kgt",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
+        "SENTRY_ALLOW_FAILURE": "true"
       },
       "android": {
         "buildType": "apk"
@@ -39,7 +43,11 @@
         "EXPO_PUBLIC_SITE_URL": "https://atharmts.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "186550074028-pve7oubeech3slm7i02jgf48l9cboo3v.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "186550074028-ndj4lmrokmnv02snc6luvbdfes68pm45.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "186550074028-c8sechd2sqdoa849lbstjs82smlvlr0i.apps.googleusercontent.com"
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "186550074028-c8sechd2sqdoa849lbstjs82smlvlr0i.apps.googleusercontent.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://4fbbbc2c7fea7b837869f312e0abdad0@o4512074751868928.ingest.us.sentry.io/4512084691124224",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_AtFkSutwW6eDWndufayx3pDchXqe79PVLmXJb3kj2Kgt",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
+        "SENTRY_ALLOW_FAILURE": "true"
       },
       "android": {
         "buildType": "apk"
@@ -56,7 +64,11 @@
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "186550074028-c8sechd2sqdoa849lbstjs82smlvlr0i.apps.googleusercontent.com",
         "EXPO_PUBLIC_RC_IOS_KEY": "appl_kvEJJEfYfvzLeTiuyRCivnbNhJJ",
         "EXPO_APPLE_TEAM_ID": "6DMT258VYF",
-        "EXPO_APPLE_TEAM_TYPE": "COMPANY_OR_ORGANIZATION"
+        "EXPO_APPLE_TEAM_TYPE": "COMPANY_OR_ORGANIZATION",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://4fbbbc2c7fea7b837869f312e0abdad0@o4512074751868928.ingest.us.sentry.io/4512084691124224",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_AtFkSutwW6eDWndufayx3pDchXqe79PVLmXJb3kj2Kgt",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
+        "SENTRY_ALLOW_FAILURE": "true"
       },
       "channel": "production"
     },
