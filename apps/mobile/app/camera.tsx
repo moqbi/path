@@ -1,10 +1,9 @@
 import { Spinner } from "../components/spinner";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Pressable, Image } from "react-native";
 import { Text } from "../components/type";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
 import Svg, { Circle, Path } from "react-native-svg";
 import { STORY_SECONDS } from "@athar/shared";
 import { CloseIcon } from "../components/icons";
@@ -14,7 +13,7 @@ import { StoryVideo } from "../components/story-video";
 import { useStage } from "../lib/stage";
 import { RotateHint } from "../components/rotate-hint";
 import { colors } from "../theme/tokens";
-import { FocusMark, GridLines, GridMark, LensChips, useCameraTools } from "../components/camera-tools";
+import { CameraStage, GridMark, HdrMark, LensChips, PermissionAsk, useCameraRig } from "../components/camera-tools";
 
 /**
  * الكاميرا داخل التطبيق لا كاميرا النظام.
@@ -35,22 +34,7 @@ export default function Camera() {
   const mode: Mode = params.mode === "video" ? "video" : "picture";
   const limit = Number(params.seconds) > 0 ? Number(params.seconds) : STORY_SECONDS;
 
-  const [permission, askCamera] = useCameraPermissions();
-  const [mic, askMic] = useMicrophonePermissions();
-
-  const camera = useRef<CameraView | null>(null);
-  const [facing, setFacing] = useState<"back" | "front">("back");
-  const [flash, setFlash] = useState<"auto" | "on" | "off">("auto");
-  const flipCamera = () => {
-    if (recordingRef.current) return;
-    setFacing((one) => (one === "back" ? "front" : "back"));
-  };
-  const tools = useCameraTools(facing, flipCamera);
-  const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const recordingRef = useRef(false);
-  recordingRef.current = recording;
-  const [elapsed, setElapsed] = useState(0);
+  const rig = useCameraRig({ mode, limit });
   const [shot, setShot] = useState<null | {
     uri: string;
     mime: string;
@@ -60,23 +44,21 @@ export default function Camera() {
     seconds: number;
   }>(null);
 
-  /*
-    المؤقّت يعدّ ما دام التسجيل جارياً، ويقف بنفسه عند الحدّ.
-    و`recordAsync` يقف وحده بـ`maxDuration`، لكن الرقم على الشاشة لا
-    يعرف ذلك — فيُحسب هنا ليرى المصوّر كم بقي له.
-  */
+  // الصوتُ جزءٌ من المقطع: يُطلب إذنُه حين تُفتح كاميرا الفيديو لا عند أوّل ضغطة.
   useEffect(() => {
-    if (!recording) return;
-    const tick = setInterval(() => setElapsed((n) => n + 1), 1000);
-    return () => clearInterval(tick);
-  }, [recording]);
+    if (mode === "video" && rig.micPermission.canRequestPermission) void rig.micPermission.requestPermission();
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const screen = useStage();
 
   // آيفون مُدار لا يتّسع للغالق والمعاينة (القاعدة ٤٦٨).
   if (screen.cramped) return <RotateHint onClose={() => router.back()} />;
 
-  if (!permission) {
+  if (!rig.permission.hasPermission) {
+    return <PermissionAsk rig={rig} what="لحظتك" backLabel="رجوع" onBack={() => router.back()} />;
+  }
+
+  if (!rig.device) {
     return (
       <View style={{ flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "center" }}>
         <Spinner color="#fff" />
@@ -84,86 +66,9 @@ export default function Camera() {
     );
   }
 
-  if (!permission.granted) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#000", padding: 28, justifyContent: "center" }}>
-        <Text style={{ color: "#fff", fontSize: 17, fontWeight: "700", textAlign: "center", marginBottom: 10 }}>
-          الكاميرا مقفلة
-        </Text>
-        <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 13, lineHeight: 24, textAlign: "center", marginBottom: 22 }}>
-          نحتاج إذن الكاميرا لتصوير لحظتك. ولا نفتحها إلا وأنت في هذه الشاشة.
-        </Text>
-        <Pressable
-          onPress={() => void askCamera()}
-          style={{ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.clay }}
-        >
-          <Text style={{ color: colors.onBrand, fontSize: 15, fontWeight: "700" }}>اسمح بالكاميرا</Text>
-        </Pressable>
-        <Pressable onPress={() => router.back()} style={{ height: 46, alignItems: "center", justifyContent: "center", marginTop: 6 }}>
-          <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 13 }}>رجوع</Text>
-        </Pressable>
-      </SafeAreaView>
-    );
-  }
-
-  async function shoot() {
-    if (busy || !camera.current) return;
-    setBusy(true);
-    try {
-      const picture = await camera.current.takePictureAsync({ quality: 0.85 });
-      if (picture) {
-        setShot({
-          uri: picture.uri,
-          mime: "image/jpeg",
-          width: picture.width,
-          height: picture.height,
-          video: false,
-          seconds: 0,
-        });
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function roll() {
-    if (!camera.current) return;
-
-    if (recording) {
-      camera.current.stopRecording();
-      return;
-    }
-
-    // الصوت جزءٌ من الفيديو: بلا إذن الميكروفون يخرج صامتاً.
-    if (!mic?.granted) {
-      const asked = await askMic();
-      if (!asked.granted) return;
-    }
-
-    setRecording(true);
-    setElapsed(0);
-    /*
-      المدّة من الساعة لا من `elapsed`: الدالّة أُغلقت على قيمته ساعةَ
-      بدأ التسجيل — صفرٌ دائماً — فكان كلُّ مقطعٍ «٠ ثانية» ويردّه
-      الخادم بـ«seconds: too small». والساعة لا تُغلَق على شيء.
-    */
-    const began = Date.now();
-    try {
-      const clip = await camera.current.recordAsync({ maxDuration: limit });
-      if (clip?.uri) {
-        const seconds = Math.max(1, Math.min(limit, Math.round((Date.now() - began) / 1000)));
-        setShot({
-          uri: clip.uri,
-          mime: "video/mp4",
-          width: 0,
-          height: 0,
-          video: true,
-          seconds,
-        });
-      }
-    } finally {
-      setRecording(false);
-    }
+  async function press() {
+    const next = mode === "video" ? await rig.roll() : await rig.shoot();
+    if (next) setShot(next);
   }
 
   /* المعاينة: لا تُرسَل لقطةٌ لم يرها صاحبها (كقاعدة القصة ٩٦). */
@@ -205,29 +110,11 @@ export default function Camera() {
     );
   }
 
-  const left = Math.max(0, limit - elapsed);
+  const left = Math.max(0, limit - rig.elapsed);
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
-      <CameraView
-        ref={camera}
-        style={{ flex: 1 }}
-        facing={facing}
-        flash={flash}
-        mode={mode}
-        {...tools.cameraProps}
-        enableTorch={mode === "video" && flash === "on"}
-        videoQuality="1080p"
-      />
-      <GridLines on={tools.grid} />
-
-      {/*
-        طبقةُ الإيماءات فوق الكاميرا وتحت الأزرار: إصبعان يقرّبان، وضغطةٌ تُعيد التركيز،
-        وضغطتان تبدّلان الكاميرا (القاعدة ٤٨٨).
-      */}
-      <View {...tools.gestures.panHandlers} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-        <FocusMark focus={tools.focus} />
-      </View>
+      <CameraStage rig={rig} />
 
       {/* الإغلاق والفلاش في الأعلى، والتصوير والتبديل في الأسفل. */}
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
@@ -236,7 +123,7 @@ export default function Camera() {
             <CloseIcon size={20} color="#fff" />
           </Pressable>
 
-          {mode === "video" && recording ? (
+          {mode === "video" && rig.recording ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.live }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#fff" }} />
               <Text style={{ color: "#fff", fontSize: 12.5, fontWeight: "700" }}>{ar(left)}</Text>
@@ -244,16 +131,21 @@ export default function Camera() {
           ) : null}
 
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Pressable accessibilityLabel="الشبكة" onPress={tools.toggleGrid} hitSlop={8} style={disc}>
-              <GridMark on={tools.grid} />
+            {rig.hdr != null ? (
+              <Pressable accessibilityLabel="HDR" onPress={rig.toggleHdr} hitSlop={8} style={disc}>
+                <HdrMark on={rig.hdr} />
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityLabel="الشبكة" onPress={rig.toggleGrid} hitSlop={8} style={disc}>
+              <GridMark on={rig.grid} />
             </Pressable>
             <Pressable
               accessibilityLabel="الفلاش"
-              onPress={() => setFlash((one) => (one === "auto" ? "on" : one === "on" ? "off" : "auto"))}
+              onPress={rig.cycleFlash}
               hitSlop={8}
               style={disc}
             >
-              <FlashMark mode={flash} />
+              <FlashMark mode={rig.flash} />
             </Pressable>
           </View>
         </View>
@@ -262,7 +154,7 @@ export default function Camera() {
       <SafeAreaView edges={["bottom"]} style={{ position: "absolute", bottom: 0, left: 0, right: 0 }}>
         {/* العدساتُ فوق الغالق كما في كاميرا الجوّال، وضغطُ الرقم يعيد إلى «١×». */}
         <View style={{ marginBottom: 14 }}>
-          <LensChips chips={tools.chips} />
+          <LensChips chips={rig.chips} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 36, paddingBottom: 26 }}>
           <View style={{ width: 46 }} />
@@ -272,32 +164,32 @@ export default function Camera() {
             الفيديو يصير مربّعاً أحمر وهو يسجّل: الشكل يقول «اضغط لتقف».
           */}
           <Pressable
-            accessibilityLabel={mode === "video" ? (recording ? "أوقف التسجيل" : "سجّل") : "صوّر"}
-            disabled={busy}
+            accessibilityLabel={mode === "video" ? (rig.recording ? "أوقف التسجيل" : "سجّل") : "صوّر"}
+            disabled={rig.busy}
             /*
               بلا مؤثّرٍ هنا: كان `tap()` يُسمِع نغمةَ فتح قوس النشر نفسها،
               فيُسمع الغالق زرَّ الزائد. والنظامُ يُسمع غالقَه بنفسه في آبل،
               وثلاثُ نغماتٍ لثلاثة أفعال (القاعدة ٣٦) لا رابعة مستعارة.
             */
-            onPress={() => void (mode === "video" ? roll() : shoot())}
+            onPress={() => void press()}
             style={{ width: 78, height: 78, borderRadius: 39, borderWidth: 3, borderColor: "rgba(255,255,255,.9)", alignItems: "center", justifyContent: "center" }}
           >
             <View
               style={{
-                width: recording ? 30 : 62,
-                height: recording ? 30 : 62,
-                borderRadius: recording ? 7 : 31,
-                backgroundColor: recording ? colors.live : "#fff",
-                opacity: busy ? 0.5 : 1,
+                width: rig.recording ? 30 : 62,
+                height: rig.recording ? 30 : 62,
+                borderRadius: rig.recording ? 7 : 31,
+                backgroundColor: rig.recording ? colors.live : "#fff",
+                opacity: rig.busy || !rig.ready ? 0.5 : 1,
               }}
             />
           </Pressable>
 
           <Pressable
             accessibilityLabel="بدّل الكاميرا"
-            disabled={recording}
-            onPress={flipCamera}
-            style={[disc, { opacity: recording ? 0.4 : 1 }]}
+            disabled={rig.recording}
+            onPress={rig.flip}
+            style={[disc, { opacity: rig.recording ? 0.4 : 1 }]}
           >
             <FlipMark />
           </Pressable>
