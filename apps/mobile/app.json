@@ -182,7 +182,11 @@
           "backgroundColor": "#0d1c25"
         }
       ],
-      "./plugins/with-orientations"
+      "./plugins/with-orientations",
+      "expo-font",
+      "expo-image",
+      "expo-sharing",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
