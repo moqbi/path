@@ -73,6 +73,14 @@
     "plugins": [
       "expo-router",
       [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "athr-k6",
+          "project": "athar-mobile"
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false

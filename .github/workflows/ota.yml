@@ -29,6 +29,8 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -54,6 +56,19 @@ jobs:
           EXPO_PUBLIC_RC_IOS_KEY: ${{ inputs.channel == 'production' && 'appl_kvEJJEfYfvzLeTiuyRCivnbNhJJ' || '' }}
           EXPO_PUBLIC_SNAP_CLIENT_ID: ${{ inputs.channel == 'development' && 'b3e81a2e-e14e-47c9-98f6-f82da9a433d2' || '' }}
           EXPO_PUBLIC_RC_TEST_KEY: ${{ inputs.channel == 'development' && 'test_bPkuVnVXLCekZPeJHkZQtHucNQi' || '' }}
+          EXPO_PUBLIC_SENTRY_DSN: https://4fbbbc2c7fea7b837869f312e0abdad0@o4512074751868928.ingest.us.sentry.io/4512084691124224
+          EXPO_PUBLIC_POSTHOG_KEY: phc_AtFkSutwW6eDWndufayx3pDchXqe79PVLmXJb3kj2Kgt
+          EXPO_PUBLIC_POSTHOG_HOST: https://us.i.posthog.com
           CHANNEL: ${{ inputs.channel }}
           MESSAGE: ${{ inputs.message }}
         run: eas update --branch "$CHANNEL" --platform all --message "$MESSAGE" --non-interactive
+      # خرائطُ المصدر إلى Sentry فيُقرأ العطلُ بسطره لا برقمٍ في حزمةٍ مضغوطة (القاعدة ٥١٠).
+      # بلا السرّ `SENTRY_AUTH_TOKEN` في إعدادات المستودع تُتجاوز ولا يسقط التحديث.
+      - name: Upload source maps to Sentry
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        working-directory: apps/mobile
+        continue-on-error: true
+        env:
+          SENTRY_ORG: athr-k6
+          SENTRY_PROJECT: athar-mobile
+        run: npx sentry-expo-upload-sourcemaps dist

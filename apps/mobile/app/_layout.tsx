@@ -51,6 +51,10 @@ import { StorePromo } from "../components/store-promo";
 import { BroadcastCard, openBroadcast } from "../components/broadcast-card";
 import { UpdatePrompt } from "../components/update-prompt";
 import { checkHuaweiUpdate } from "../lib/huawei";
+import { identify, initTelemetry, screen, wrapRoot } from "../lib/telemetry";
+
+// الأعطالُ والاستعمال قبل أوّل رسم (القاعدة ٥١٠).
+initTelemetry();
 
 // رؤوسُ المكدّس كما كانت قبل SDK 58 (القاعدة ٤٠١): رأسُ آبل ٢٦ الشفّافُ الجديد يعلو الشاشة
 // وإن كانت رؤوسُنا مرسومةً بأيدينا — فلا يقع شيءٌ تحته ولا يأخذ ضغطةً من أزرارها.
@@ -144,6 +148,16 @@ function Gate() {
     تبديلُ الحساب (القاعدة ٣١٦): ما في الذاكرة من استعلاماتٍ للحساب السابق —
     خطُّه وأصدقاؤه ومحادثاتُه — يُمحى، وإلّا رُسم لحظةً تحت اسم الآخر.
   */
+  // الأداتان على الحساب النشط بمعرّفه وحده، وتتبدّلان معه (القاعدة ٥١٠).
+  useEffect(() => {
+    let current = useSession.getState().me?.id ?? null;
+    identify(current);
+    return useSession.subscribe((state) => {
+      const id = state.me?.id ?? null;
+      if (id !== current) identify((current = id));
+    });
+  }, []);
+
   useEffect(() => {
     let last = useSession.getState().me?.id ?? null;
     // اشتراكٌ في المخزن لا أثرٌ بعد الرسم: يجري لحظةَ يتبدّل الحساب قبل أن يُرسم
@@ -434,7 +448,7 @@ function Gate() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   /*
     خطوط العلامة قبل أوّل حرف.
 
@@ -494,6 +508,10 @@ export default function RootLayout() {
 function PathWatch() {
   const path = usePathname();
   useEffect(() => setCurrentPath(path), [path]);
+  // الشاشةُ باسمها في الشجرة لا بمعرّفاتها (القاعدة ٥١٠).
+  const segments = useSegments();
+  const name = segments.join("/");
+  useEffect(() => screen(name), [name]);
   return null;
 }
 
@@ -592,3 +610,5 @@ function EdgeScreen({ route, children }: { route: { name: string }; children: Re
   );
 }
 const NO_SIDES = { left: 0, right: 0 };
+
+export default wrapRoot(RootLayout);

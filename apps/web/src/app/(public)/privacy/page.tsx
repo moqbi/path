@@ -67,6 +67,13 @@ export default function PrivacyPage() {
               them or your account.
             </li>
             <li>
+              <strong>Crash reports and usage analytics:</strong> the app sends crash and error reports to
+              Sentry (where it failed, device model and OS, app version) and which screens are opened to
+              PostHog, to fix what breaks and learn what is used. Both are linked to your account ID only —
+              never your name, email, the text of your moments or messages, photos or location — with no
+              screen recording. Never sold or used for advertising; both services host data in the United States.
+            </li>
+            <li>
               <strong>Your rights:</strong> delete your account at any time in the app or at{" "}
               <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link> (immediate
               and permanent); edit your profile in the app; request a copy of your data via{" "}
@@ -221,6 +228,13 @@ export default function PrivacyPage() {
               الملفات (الصور والأصوات والفيديو) في تخزينٍ سحابيّ متوافق مع S3،
               ودلوُه مغلقٌ لا يُقرأ برابطٍ مباشر: كلُّ ملفٍّ يمرّ بخادمنا الذي
               يفحص صلاحيتك أولاً.
+            </li>
+            <li>
+              <strong>تقارير الأعطال وإحصاءات الاستعمال</strong>: يرسل التطبيقُ إلى Sentry تقريرَ كلّ
+              عطلٍ أو خطأ (أين وقع، ونوعُ الجهاز ونظامُه، ونسخةُ التطبيق)، وإلى PostHog أيَّ الشاشات
+              تُفتح ومتى يُفتح التطبيق — لنُصلح ما يتعطّل ونعرف ما يُستعمل. ويُربطان بمعرّف حسابك
+              وحده: <strong>لا اسمَك ولا بريدَك ولا نصَّ لحظاتك ورسائلك ولا صورَك ولا موقعَك</strong>،
+              ولا تسجيلَ للشاشة. ولا نبيعها ولا نستعملها للإعلان، وخوادمُ الخدمتين في الولايات المتحدة.
             </li>
           </ul>
           <p>
