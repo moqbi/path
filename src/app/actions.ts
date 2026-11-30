@@ -1262,12 +1262,20 @@ export async function ignoreFriend(friendshipId: string): Promise<void> {
   const user = await requireUser();
   const friendship = await prisma.friendship.findUnique({
     where: { id: friendshipId },
-    select: { addresseeId: true, status: true },
+    select: { addresseeId: true, requesterId: true, status: true, source: true },
   });
   if (!friendship || friendship.addresseeId !== user.id) throw new Error("غير مصرح");
   if (friendship.status === "ACCEPTED") throw new Error("الصداقة مقبولة");
 
   await prisma.friendship.delete({ where: { id: friendshipId } });
+  // كبابِ الخادم: رفضُ طلب الاكتشاف يُحفظ ثلاثين يوماً (القاعدة ٥٠٤).
+  if (friendship.source === "DISCOVER") {
+    await prisma.discoverDecline.upsert({
+      where: { requesterId_addresseeId: { requesterId: friendship.requesterId, addresseeId: user.id } },
+      create: { requesterId: friendship.requesterId, addresseeId: user.id },
+      update: { createdAt: new Date() },
+    });
+  }
   revalidatePath("/circle");
 }
 

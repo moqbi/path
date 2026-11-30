@@ -436,12 +436,20 @@ async function followOpen(userId: string, friendshipId: string) {
 export async function ignoreFriend(userId: string, friendshipId: string) {
   const friendship = await prisma.friendship.findUnique({
     where: { id: friendshipId },
-    select: { addresseeId: true, status: true },
+    select: { addresseeId: true, requesterId: true, status: true, source: true },
   });
   if (!friendship || friendship.addresseeId !== userId) throw notFound("لا يوجد هذا الطلب");
   if (friendship.status === "ACCEPTED") throw badRequest("الصداقة مقبولة");
 
   await prisma.friendship.delete({ where: { id: friendshipId } });
+  // رفضُ طلبٍ من الاكتشاف يُحفظ: لا يرسل صاحبُه ثانيةً ثلاثين يوماً (القاعدة ٥٠٤).
+  if (friendship.source === "DISCOVER") {
+    await prisma.discoverDecline.upsert({
+      where: { requesterId_addresseeId: { requesterId: friendship.requesterId, addresseeId: userId } },
+      create: { requesterId: friendship.requesterId, addresseeId: userId },
+      update: { createdAt: new Date() },
+    });
+  }
   return { ok: true };
 }
 
