@@ -23,6 +23,9 @@
         ]
       },
       "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      },
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyAccessedAPITypes": [

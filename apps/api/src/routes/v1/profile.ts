@@ -68,6 +68,21 @@ export const profileRoutes = new Hono()
     c.json(await world.setBirth(me(c), c.req.valid("json").date)),
   )
 
+  /** نطاقُ العمر من آبل (القاعدة ٥١١) — يُغلق ولا يفتح. */
+  .put(
+    "/age-range",
+    rateLimitUser(10, 3600),
+    zValidator(
+      "json",
+      z.object({
+        low: z.number().int().min(0).max(130).nullable(),
+        high: z.number().int().min(0).max(130).nullable(),
+        declaration: z.string().max(20).default("unknown"),
+      }),
+    ),
+    async (c) => c.json(await world.setAppleRange(me(c), c.req.valid("json"))),
+  )
+
   /** طلبُ تصحيح تاريخ الميلاد (القاعدة ٥٠٣) — يحسمه المشرف. */
   .post(
     "/birth/correction",

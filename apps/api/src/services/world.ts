@@ -108,6 +108,64 @@ export async function setBirth(userId: string, value: string) {
   return state(userId);
 }
 
+/**
+ * نطاقُ آبل (Declared Age Range — القاعدة ٥١١): حدّان يشاركهما صاحبُ الحساب من نافذة النظام.
+ *
+ * **لا توقيعَ عليه يُفحص**، فالجهازُ قد يرسل ما يشاء — والقاعدةُ أنّه لا يفتح شيئاً: نطاقٌ بالغٌ لا
+ * يُغني عن تاريخ الميلاد، والقاصرُ يُغلق. **ونطاقٌ قاصرٌ لا يُرفع بتقريرٍ لاحق**: من قالت آبل
+ * إنّه دون ١٨ ثمّ وصل «١٨ فأكثر» يُعلَّم للمراجعة ولا يُكتب فوقه — وإلّا رفعه بطلبٍ بيده.
+ * ودون ١٣ يُعلَّم للمراجعة كتاريخ الميلاد (القاعدة ٥٠١).
+ */
+export async function setAppleRange(
+  userId: string,
+  input: { low: number | null; high: number | null; declaration: string },
+) {
+  const { low, high } = input;
+  if (low == null && high == null) throw badRequest("نطاق العمر غير صحيح");
+  if (low != null && high != null && low > high) throw badRequest("نطاق العمر غير صحيح");
+
+  const row = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { appleAgeHigh: true, appleAgeLow: true, discoverOn: true, ageReview: true },
+  });
+  if (!row) throw notFound("لا يوجد هذا الحساب");
+
+  const minor = high != null && high < ADULT_AGE;
+  const child = high != null && high < MIN_AGE;
+  const wasMinor = row.appleAgeHigh != null && row.appleAgeHigh < ADULT_AGE;
+  const raised = wasMinor && !minor;
+
+  const data: Prisma.UserUpdateInput = { ageCheckedAt: new Date() };
+  if (raised) {
+    data.ageReview = true;
+  } else {
+    data.appleAgeLow = low;
+    data.appleAgeHigh = high;
+    data.ageSource = "APPLE";
+    if (child) data.ageReview = true;
+  }
+  const close = (minor || raised || child) && row.discoverOn;
+  if (close) data.discoverOn = false;
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data }),
+    ...(close
+      ? [
+          prisma.discoverConsent.create({
+            data: {
+              userId,
+              action: "REVOKED",
+              version: DISCOVER_CONSENT_VERSION,
+              text: "سقطت الأهليّة: نطاق العمر من آبل",
+              via: "apple",
+            },
+          }),
+        ]
+      : []),
+  ]);
+  return state(userId);
+}
+
 const CORRECTION_NOTE_MIN = 5;
 const CORRECTION_NOTE_MAX = 300;
 /** بعد رفض طلبٍ لا يُقدَّم غيرُه قبل أسبوع — لا يُجرَّب تاريخٌ بعد تاريخ. */
