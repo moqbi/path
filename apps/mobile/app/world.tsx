@@ -20,6 +20,7 @@ import { useContentWidth } from "../lib/pane";
 import { ORIENTATIONS } from "../lib/stage";
 import { useSession } from "../lib/session";
 import { useInterestCatalog } from "../lib/interests";
+import { askAgeRange } from "../lib/age-range";
 import { colors } from "../theme/tokens";
 
 /**
@@ -96,6 +97,21 @@ export default function World() {
     refetchOnMount: "always",
   });
   const sessionPlus = useSession((s) => Boolean(s.me?.isPlus));
+  const meId = useSession((s) => s.me?.id ?? null);
+
+  // نطاقُ العمر من آبل (القاعدة ٥١١): مرّةً كلَّ ستّة أشهر، بعد أن تُقرأ الحال — والخادمُ
+  // يُغلق به ولا يفتح. ولا يُسأل من أُغلق الاكتشافُ عليه بغير العمر.
+  const access = state.data?.access;
+  useEffect(() => {
+    if (!meId || !access || access === "suspended" || access === "banned" || access === "review") return;
+    let live = true;
+    askAgeRange(meId).then((wrote) => {
+      if (wrote && live) void client.invalidateQueries({ queryKey: ["world"] });
+    });
+    return () => {
+      live = false;
+    };
+  }, [meId, access === undefined, client]); // eslint-disable-line react-hooks/exhaustive-deps
   const ok = state.data?.access === "ok";
   // الخادمُ يحكم في كلّ باب؛ والشاشةُ تقرأ حالَه، وخادمٌ لا يرسل `plus` يُقرأ من الجلسة.
   const plus = state.data?.plus ?? sessionPlus;
