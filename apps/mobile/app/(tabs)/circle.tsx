@@ -267,7 +267,7 @@ export function Circle() {
                       <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>
                         {request.requester.name}
                       </Text>
-                      {/* رسالةُ التعارف من «اكتشف العالم» (القاعدة ٥٠٢). */}
+                      {/* رسالةُ التعريف من «اكتشف العالم» (القاعدة ٥٠٢). */}
                       {request.note ? (
                         <Text numberOfLines={3} style={{ color: colors.ink2, fontSize: 12.5, marginTop: 2, lineHeight: 19 }}>
                           «{request.note}»

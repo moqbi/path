@@ -385,7 +385,7 @@ export const NOTE_MAX = 120;
 
 /**
  * الإضافةُ من البطاقة: الطرفان مؤهّلان، والآخرُ ما زال ظاهراً، وفي الحدّ اليوميّ.
- * **ورسالةُ التعارف لمشتركي آثار+** (القاعدة ٥٠٢): ١٢٠ حرفاً تمرّ بقائمة الكلمات، وتُكتب على
+ * **ورسالةُ التعريف لمشتركي آثار+** (القاعدة ٥٠٢): ١٢٠ حرفاً تمرّ بقائمة الكلمات، وتُكتب على
  * الطلب نفسه فيقرؤها صاحبُه في طلبات الصداقة.
  */
 export async function add(userId: string, targetId: string, note?: string) {
@@ -399,7 +399,7 @@ export async function add(userId: string, targetId: string, note?: string) {
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true, plusUntil: true } });
   const plus = Boolean(me && plusNow(me, now));
   const text = note?.trim().slice(0, NOTE_MAX) || null;
-  if (text && !plus) throw forbidden("رسالة التعارف لمشتركي آثار+");
+  if (text && !plus) throw forbidden("رسالة التعريف لمشتركي آثار+");
   if (text) await guard(text);
   const [limit, used] = await Promise.all([
     dailyLimit(plus),

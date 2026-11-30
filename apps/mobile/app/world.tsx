@@ -676,7 +676,7 @@ function PlusOnlyModal({ what, onClose, onSubscribe }: { what: string | null; on
       </View>
       <Text style={{ color: INK, fontSize: 19, fontWeight: "800", marginTop: 12, textAlign: "center" }}>حصرياً لمشتركي آثار+</Text>
       <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", lineHeight: 23, marginTop: 8 }}>
-        {what ? `«${what}» ميزةٌ لمشتركي آثار+.` : ""} اشترك لتظهر لأشخاص أكثر، وتصفّي الاكتشاف باهتماماتك، وتحفظ من لفت انتباهك، وترفق رسالة تعارف مع طلبك.
+        {what ? `«${what}» ميزةٌ لمشتركي آثار+.` : ""} اشترك لتظهر لأشخاص أكثر، وتصفّي الاكتشاف باهتماماتك، وتحفظ من لفت انتباهك، وترفق رسالة تعريف مع طلبك.
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -766,7 +766,7 @@ function FilterModal({
   );
 }
 
-/** رسالةُ التعارف مع الطلب (القاعدة ٥٠٢) — اختياريّة، و«أرسل بلا رسالة» بابٌ ظاهر. */
+/** رسالةُ التعريف مع الطلب (القاعدة ٥٠٢) — اختياريّة، و«أرسل بلا رسالة» بابٌ ظاهر. */
 function NoteModal({
   visible,
   name,
@@ -785,7 +785,7 @@ function NoteModal({
   const [note, setNote] = useState("");
   return (
     <Panel visible={visible} onClose={onClose}>
-      <Text style={{ color: INK, fontSize: 18, fontWeight: "800", textAlign: "center" }}>رسالة تعارف إلى {name}</Text>
+      <Text style={{ color: INK, fontSize: 18, fontWeight: "800", textAlign: "center" }}>رسالة تعريف إلى {name}</Text>
       <Text style={{ color: MUTED, fontSize: 12.5, textAlign: "center", marginTop: 4 }}>تصل مع طلب الصداقة — اختيارية</Text>
       <TextInput
         value={note}
