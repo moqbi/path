@@ -10,6 +10,7 @@ import { MediaImage } from "../components/media-image";
 import { Avatar } from "../components/avatar";
 import { Orbit, SceneGround } from "../components/login-scene";
 import { BirthFields } from "../components/birth-fields";
+import { PlusBanner, WorldGlobe } from "../components/world-globe";
 import { ReportSheet } from "../components/report-sheet";
 import { BackChevron } from "../components/screen-header";
 import { BookmarkIcon, CheckIcon, CrownIcon, FlagIcon, LockIcon, SlidersIcon, SparkIcon, UserIcon, UserPlusIcon } from "../components/icons";
@@ -140,42 +141,52 @@ export default function World() {
   const cardWidth = Math.floor((width - side * 2 - gap) / 2);
   const shown = state.data?.on;
 
+  /**
+   * الرأسُ (القاعدة ٥٠٤ — الاقتراح C): العنوانُ والسطران في طرف البداية والكرةُ تدور في الطرف الآخر،
+   * ثمّ «أظهرني» بعرض الرأس، ثمّ الشريطُ الذهبيّ.
+   */
   const header = (
-    <View style={{ alignItems: "center", paddingBottom: 14 }}>
-      <View style={{ height: ORBIT_SMALL, width: ORBIT_SMALL, alignItems: "center", justifyContent: "center" }}>
-        <View style={{ transform: [{ scale: ORBIT_SCALE }] }}>
-          <Orbit enter={false} center={<Text style={{ fontSize: 58, lineHeight: 70 }}>🌍</Text>} />
+    <View style={{ paddingHorizontal: side, paddingBottom: 14 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: "#fff", fontSize: 24, fontWeight: "800", lineHeight: 32 }}>اكتشف العالم</Text>
+          <Text style={{ color: "rgba(255,255,255,.78)", fontSize: 13.5, marginTop: 4, lineHeight: 21 }}>
+            تعرّف على أشخاص جدد من حول العالم
+          </Text>
+          {ok ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
+              <LockIcon size={12} color="rgba(255,255,255,.6)" />
+              <Text style={{ color: "rgba(255,255,255,.6)", fontSize: 11.5, flex: 1 }}>ظهورك اختياري، وملفك يظل مغلقاً</Text>
+            </View>
+          ) : null}
         </View>
+        <WorldGlobe size={104} />
       </View>
-      <Text style={{ color: "rgba(255,255,255,.78)", fontSize: 14, marginTop: 2 }}>تعرّف على أشخاص جدد من حول العالم</Text>
       {ok ? (
         <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}>
-            <LockIcon size={13} color="rgba(255,255,255,.7)" />
-            <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 12 }}>ظهورك اختياري، وملفك الشخصي يظل مغلقاً</Text>
-          </View>
           <Pressable
             accessibilityRole="button"
             onPress={() => (shown ? setManaging(true) : setConsenting(true))}
             style={{
-              marginTop: 10,
+              marginTop: 16,
+              alignSelf: "stretch",
               flexDirection: "row",
               alignItems: "center",
+              justifyContent: "center",
               gap: 8,
-              height: 42,
-              paddingHorizontal: 20,
-              borderRadius: 21,
+              height: 48,
+              borderRadius: 24,
               backgroundColor: shown ? GLASS : CREAM,
               borderWidth: shown ? 1 : 0,
               borderColor: GLASS_LINE,
             }}
           >
-            {shown ? <CheckIcon size={16} color={AMBER} /> : <UserPlusIcon size={17} color={INK} />}
-            <Text style={{ color: shown ? "#fff" : INK, fontSize: 14, fontWeight: "800" }}>
-              {shown ? (state.data?.hidden ? "ظهورك موقوف من الإدارة" : "ظهورك مفعّل") : "أظهرني في اكتشف"}
+            {shown ? <CheckIcon size={16} color={AMBER} /> : <UserPlusIcon size={18} color={INK} />}
+            <Text style={{ color: shown ? "#fff" : INK, fontSize: 15, fontWeight: "800" }}>
+              {shown ? (state.data?.hidden ? "ظهورك موقوف من الإدارة" : "ظهورك مفعّل") : "أظهرني في اكتشف العالم"}
             </Text>
           </Pressable>
-          <PlusStrip plus={plus} onPress={() => router.push("/subscribe" as never)} />
+          <PlusBanner plus={plus} onPress={() => router.push("/subscribe" as never)} />
           {savedView || filter.length ? (
             <Pressable
               accessibilityRole="button"
@@ -183,7 +194,7 @@ export default function World() {
                 setSavedView(false);
                 setFilter([]);
               }}
-              style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}
+              style={{ marginTop: 10, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}
             >
               <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
                 {savedView ? "المحفوظون" : `تصفية بـ${filter.length} اهتمام`}
@@ -203,7 +214,7 @@ export default function World() {
         <Pressable accessibilityLabel="رجوع" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={10} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
           <BackChevron color="#fff" />
         </Pressable>
-        <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>اكتشف العالم</Text>
+        <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>{ok ? "" : "اكتشف العالم"}</Text>
         {ok ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <Pressable
@@ -333,49 +344,6 @@ export default function World() {
 }
 
 /** ٢٠٦ مربّعُ المدار في شاشة الدخول؛ هنا ثلاثةُ أخماسه — الشاشةُ للبطاقات لا للمدار. */
-const ORBIT_SCALE = 0.6;
-const ORBIT_SMALL = Math.round(206 * ORBIT_SCALE);
-
-const PERKS = ["ظهور أكبر", "تصفية بالاهتمامات", "حفظ الحسابات", "رسالة تعارف", "طلبات يومية أكثر"];
-
-/** الشريطُ الذهبيّ (القاعدة ٥٠٢): ما يزيد آثار+ في الاكتشاف، وبابُ الاشتراك لغير المشترك. */
-function PlusStrip({ plus, onPress }: { plus: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={plus}
-      onPress={onPress}
-      style={{
-        marginTop: 12,
-        marginHorizontal: 16,
-        alignSelf: "stretch",
-        borderRadius: 16,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        backgroundColor: "rgba(246,185,59,.14)",
-        borderWidth: 1,
-        borderColor: "rgba(246,185,59,.55)",
-        gap: 6,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <SparkIcon size={15} color={AMBER} />
-        <Text style={{ color: AMBER, fontSize: 13, fontWeight: "800", flex: 1 }}>
-          {plus ? "مزايا آثار+ مفعّلة لك هنا" : "مع آثار+ في اكتشف العالم"}
-        </Text>
-        {plus ? null : <Text style={{ color: AMBER, fontSize: 12, fontWeight: "700" }}>اشترك ›</Text>}
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {PERKS.map((perk) => (
-          <View key={perk} style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: "rgba(246,185,59,.16)" }}>
-            <Text style={{ color: "#FBE3A8", fontSize: 11, fontWeight: "600" }}>{perk}</Text>
-          </View>
-        ))}
-      </View>
-    </Pressable>
-  );
-}
-
 function Gate({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
     <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 30, paddingTop: 10 }}>

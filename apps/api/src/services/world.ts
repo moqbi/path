@@ -246,23 +246,50 @@ async function cards(userId: string, ids: string[]) {
   });
 }
 
+/** بعد رفض طلبٍ من الاكتشاف لا يُرسل مرسلُه ثانيةً ولا يرى صاحبَه في النتائج هذه المدّة (القاعدة ٥٠٤). */
+const DECLINE_DAYS = 30;
+
+async function declinedBy(userId: string, now = new Date()): Promise<string[]> {
+  const rows = await prisma.discoverDecline.findMany({
+    where: { requesterId: userId, createdAt: { gte: new Date(now.getTime() - DECLINE_DAYS * 86_400_000) } },
+    select: { addresseeId: true },
+  });
+  return rows.map((row) => row.addresseeId);
+}
+
+/** ما يُعدّ نشراً في نقاط النشاط: ما كتبه صاحبُه بيده لا أسطرُ النظام. */
+const OWN_KINDS = ["PHOTO", "PLACE", "THOUGHT", "MUSIC", "MOOD", "QUESTION"];
+
 /**
- * الصفحةُ: الرفعُ من اللوحة أوّلاً، ثمّ ترتيبٌ مخلوطٌ ثابتٌ ليومه ولبذرته — فلا يتكرّر الحسابُ في
- * الصفحات، و«حدّث» يبدّل البذرةَ فيُري غيرهم. ولا موقعَ في الترتيب.
- * **ومشتركُ آثار+ فرصُه أكبر لا ترتيبُه مضمون** (القاعدة ٥٠٢): رقمُه العشوائيّ يُضرب في ٠٫٦،
- * فيقع في أوّل الصفحات أكثر — ولا يتجاوز الرفعَ ولا شرطَ الظهور.
- * **والتصفيةُ بالاهتمامات لمشتركي آثار+**: من يشاركه واحداً منها على الأقلّ، والأكثرُ اشتراكاً أوّلاً.
+ * الصفحةُ (القاعدة ٥٠٤): الرفعُ من اللوحة أوّلاً، ثمّ **نقاطُ النشاط** — الحاضرُ في التطبيق ومن ينشر
+ * ويتفاعل مع أصدقائه يرتفع وحده:
+ * - الحضور: ٣ لمن ظهر اليوم، و٢ في أسبوع، و١ في شهر.
+ * - النشر: ٠٫٣ لكلّ لحظةٍ كتبها في أسبوعين، حتى عشر.
+ * - التفاعل: ٠٫١ لكلّ تفاعلٍ أو تعليقٍ كتبه في أسبوعين، حتى ثلاثين.
+ * والنقاطُ تُضرب في عاملٍ مخلوطٍ ثابتٍ ليومه ولبذرته (٠٫٦–١) فلا تتجمّد القائمةُ على الأنشط وحدهم،
+ * و«حدّث» يبدّل البذرة؛ **ومشتركُ آثار+ في ١٫٤** (القاعدة ٥٠٢) — فرصٌ أكبر لا ترتيبٌ مضمون.
+ * ولا موقعَ في الترتيب. **والتصفيةُ بالاهتمامات لمشتركي آثار+**: الأكثرُ اشتراكاً أوّلاً ثمّ النقاط.
  */
 export async function list(userId: string, offset: number, seed: string, interests: string[] = []) {
   await requireAccess(userId);
   const filter = [...new Set(interests)].slice(0, 25);
   if (filter.length) await requirePlus(userId, "التصفية بالاهتمامات");
-  const [blocked, friends] = await Promise.all([blockedWith(userId), circleIds(userId)]);
-  const skip = [userId, ...blocked, ...friends];
   const now = new Date();
+  const [blocked, friends, declined] = await Promise.all([blockedWith(userId), circleIds(userId), declinedBy(userId, now)]);
+  const skip = [userId, ...blocked, ...friends, ...declined];
   const key = `${userId}:${seed}:${now.toISOString().slice(0, 10)}`;
-  const roll = Prisma.sql`(('x' || substr(md5(u.id || ${key}), 1, 8))::bit(32)::bigint / 4294967296.0)
-    * CASE WHEN u."isPlus" = true AND (u."plusUntil" IS NULL OR u."plusUntil" > ${now}) THEN 0.6 ELSE 1 END`;
+  const day = new Date(now.getTime() - 86_400_000);
+  const week = new Date(now.getTime() - 7 * 86_400_000);
+  const fortnight = new Date(now.getTime() - 14 * 86_400_000);
+  const month = new Date(now.getTime() - 30 * 86_400_000);
+  const rank = Prisma.sql`(1
+      + CASE WHEN u."lastSeenAt" >= ${day} THEN 3 WHEN u."lastSeenAt" >= ${week} THEN 2 WHEN u."lastSeenAt" >= ${month} THEN 1 ELSE 0 END
+      + 0.3 * LEAST(10, (SELECT COUNT(*) FROM "Moment" m WHERE m."authorId" = u.id AND m."createdAt" >= ${fortnight}
+          AND m."kind"::text IN (${Prisma.join(OWN_KINDS)})))
+      + 0.1 * LEAST(30, (SELECT COUNT(*) FROM "Reaction" r WHERE r."userId" = u.id AND r."createdAt" >= ${fortnight})
+          + (SELECT COUNT(*) FROM "Comment" c WHERE c."userId" = u.id AND c."createdAt" >= ${fortnight})))
+    * (0.6 + 0.4 * (('x' || substr(md5(u.id || ${key}), 1, 8))::bit(32)::bigint / 4294967296.0))
+    * CASE WHEN u."isPlus" = true AND (u."plusUntil" IS NULL OR u."plusUntil" > ${now}) THEN 1.4 ELSE 1 END`;
 
   const rows = filter.length
     ? await prisma.$queryRaw<{ id: string }[]>`
@@ -271,12 +298,12 @@ export async function list(userId: string, offset: number, seed: string, interes
           AND u."interests" && ${filter}::text[]
         ORDER BY u."discoverBoost" DESC,
           cardinality(ARRAY(SELECT unnest(u."interests") INTERSECT SELECT unnest(${filter}::text[]))) DESC,
-          ${roll}
+          ${rank} DESC, u.id
         OFFSET ${offset} LIMIT ${PAGE + 1}`
     : await prisma.$queryRaw<{ id: string }[]>`
         SELECT u.id FROM "User" u
         WHERE ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
-        ORDER BY u."discoverBoost" DESC, ${roll}
+        ORDER BY u."discoverBoost" DESC, ${rank} DESC, u.id
         OFFSET ${offset} LIMIT ${PAGE + 1}`;
   const ids = rows.slice(0, PAGE).map((r) => r.id);
   return { people: await cards(userId, ids), next: rows.length > PAGE ? offset + PAGE : null };
@@ -347,6 +374,7 @@ export async function add(userId: string, targetId: string, note?: string) {
   const shown = await prisma.$queryRaw<{ id: string }[]>`
     SELECT u.id FROM "User" u WHERE u.id = ${targetId} AND ${shownWhere(now)}`;
   if (shown.length === 0) throw notFound("لا يوجد هذا الحساب");
+  if ((await declinedBy(userId, now)).includes(targetId)) throw forbidden("لا يمكن إرسال طلب لهذا الحساب الآن");
 
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true, plusUntil: true } });
   const plus = Boolean(me && plusNow(me, now));

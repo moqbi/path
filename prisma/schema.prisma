@@ -306,6 +306,8 @@ model User {
   discoverSaves    DiscoverSave[]   @relation("DiscoverSaver")
   discoverSavedBy  DiscoverSave[]   @relation("DiscoverSaved")
   ageCorrections   AgeCorrection[]  @relation("AgeCorrectionOf")
+  discoverDeclinedBy DiscoverDecline[] @relation("DiscoverDeclineFrom")
+  discoverDeclines   DiscoverDecline[] @relation("DiscoverDeclineTo")
   ageDecisions     AgeCorrection[]  @relation("AgeCorrectionBy")
 
   /// تجهيزُ «كتاب سنتك» لكلّ سنة (القاعدة ٣٧٨).
@@ -2019,4 +2021,17 @@ model AgeCorrection {
 
   @@index([state, createdAt])
   @@index([userId, createdAt])
+}
+
+/// رفضُ طلب صداقةٍ جاء من «اكتشف العالم» (القاعدة ٥٠٤): مرسلُه لا يرسل ثانيةً ولا يرى صاحبَه في
+/// النتائج ثلاثين يوماً — لا إلحاحَ على من قال لا.
+model DiscoverDecline {
+  requesterId String
+  requester   User     @relation("DiscoverDeclineFrom", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   User     @relation("DiscoverDeclineTo", fields: [addresseeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@id([requesterId, addresseeId])
+  @@index([addresseeId])
 }
