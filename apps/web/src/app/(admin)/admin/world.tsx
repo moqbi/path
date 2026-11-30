@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { decideAgeCorrection, moveWorld, setWorldFlag, setWorldLift, setWorldLimits } from "@/app/actions";
+import { decideAgeCorrection, pinWorld, setWorldFlag, setWorldLimits, stepWorldLift } from "@/app/actions";
 import { ageOn } from "@athar/shared";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
@@ -257,8 +257,8 @@ export async function WorldSection() {
       <section className="rounded-2xl border border-line bg-card p-4">
         <h2 className="text-[15px] font-bold">من وافق على الظهور ({ar(people.length)})</h2>
         <p className="mt-1 text-[12px] text-muted">
-          الترتيبُ: المثبّتون أوّلاً (↑ ارفع — يظهرون أعلى النتائج للجميع مهما كان نشاطُهم)، ثمّ البقيّةُ بنقاط النشاط —
-          الحضور والنشر والتفاعل — ودفعةُ الظهور تزيدها: كلُّ درجةٍ كنشاط يومٍ كامل. والأصدقاءُ ومن رُفض طلبُه لا يرون
+          الترتيبُ: المثبّتون أوّلاً (ثبّت — يظهرون أعلى النتائج للجميع مهما كان نشاطُهم، وعلى بطاقتهم «مثبّت»)، ثمّ البقيّةُ
+          بنقاط النشاط — الحضور والنشر والتفاعل — و«ارفع» يصعد درجةً مع كلّ ضغطة: كلُّ درجةٍ كنشاط يومٍ كامل. والأصدقاءُ ومن رُفض طلبُه لا يرون
           بعضَهم، ولا يرى أحدٌ نفسَه. «إخفاء» يزيله من النتائج ويبقى يتصفّح، و«منع» يغلق الميزة عليه ويُسقط موافقتَه.
         </p>
         <ul className="mt-3 flex flex-col divide-y divide-line">
@@ -277,25 +277,20 @@ export async function WorldSection() {
                     <span className="text-[11.5px]" style={{ color: "#2FB36B" }}>ظاهر</span>
                   );
                 })()}
-                {person.discoverBoost > 0 ? <span className="text-[11.5px] text-muted">مثبّت {ar(person.discoverBoost)}</span> : null}
-                <span className="flex items-center gap-1 text-[11.5px] text-muted">
-                  دفعة
-                  {[0, 1, 2, 3].map((level) => (
-                    <form key={level} action={setWorldLift.bind(null, person.id, level)}>
-                      <button
-                        className="rounded-md border border-line px-1.5 py-0.5 text-[11.5px]"
-                        style={person.discoverLift === level ? SOLID : undefined}
-                      >
-                        {ar(level)}
-                      </button>
-                    </form>
-                  ))}
-                </span>
-                <form action={moveWorld.bind(null, person.id, 1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↑ ارفع</button></form>
-                <form action={moveWorld.bind(null, person.id, -1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↓ أنزل</button></form>
-                {person.discoverBoost ? (
-                  <form action={moveWorld.bind(null, person.id, 0)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">صفّر</button></form>
+                {person.discoverBoost > 0 ? (
+                  <span className="rounded-md px-1.5 py-0.5 text-[11px]" style={SOLID}>مثبّت</span>
                 ) : null}
+                <span className="text-[11.5px] text-muted">درجة الرفع {ar(person.discoverLift)}</span>
+                <form action={stepWorldLift.bind(null, person.id, 1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↑ ارفع</button></form>
+                {person.discoverLift > 0 ? (
+                  <>
+                    <form action={stepWorldLift.bind(null, person.id, -1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↓ أنزل</button></form>
+                    <form action={stepWorldLift.bind(null, person.id, 0)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">صفّر</button></form>
+                  </>
+                ) : null}
+                <form action={pinWorld.bind(null, person.id, !(person.discoverBoost > 0))}>
+                  <button className="rounded-lg border border-line px-2 py-1 text-[12px]">{person.discoverBoost > 0 ? "فكّ التثبيت" : "ثبّت"}</button>
+                </form>
                 <form action={setWorldFlag.bind(null, person.id, "hidden", !person.discoverHidden)}>
                   <button className="rounded-lg border border-line px-2 py-1 text-[12px]">{person.discoverHidden ? "أظهر" : "إخفاء"}</button>
                 </form>

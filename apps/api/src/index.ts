@@ -29,7 +29,7 @@ import { sweepHuaweiSubs } from "./services/huawei";
 import { billingRoutes } from "./routes/v1/billing";
 import { expirePlus } from "./services/plus";
 import { sweepModerationLog } from "./services/reports";
-import { sweepConsents } from "./services/world";
+import { bellCapReset, sweepConsents } from "./services/world";
 import { pushCoinGrants } from "./services/coin-grants";
 import { announceInvites, rewardInvites } from "./services/invites";
 import { announcePacks, announceStore } from "./services/store-news";
@@ -170,6 +170,8 @@ setInterval(
     void sweepModerationLog().catch((error) => console.error("✗ كنس سجلّ الإشراف", error));
     // وموافقاتُ «اكتشف العالم» لمن حُذف حسابُه بعد سنة (القاعدة ٥٠٦).
     void sweepConsents().catch((error) => console.error("✗ كنس الموافقات", error));
+    // و«تقدر ترسل طلبات من جديد» لمن بلغ حدَّ اكتشف العالم أمس (القاعدة ٥١٣).
+    void bellCapReset().catch((error) => console.error("✗ جرس حدّ الاكتشاف", error));
     // ونقاطُ الإدارة الممنوحة: جرسٌ لكل منح (القاعدة ١٩٨).
     // ومكافآتُ الدعوات قبل جرس النقاط فيُقرع لها في الدورة نفسها (القاعدة ٢٤٣).
     void rewardInvites()

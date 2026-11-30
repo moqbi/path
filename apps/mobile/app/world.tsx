@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, FlatList, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { Text, TextInput } from "../components/type";
 import { NameTag, type Tag } from "../components/name-tag";
 import { Spinner } from "../components/spinner";
 import { MediaImage } from "../components/media-image";
-import { Avatar } from "../components/avatar";
+import { Avatar, type Charm, type Frame } from "../components/avatar";
 import { Orbit, SceneGround } from "../components/login-scene";
 import { BirthFields } from "../components/birth-fields";
 import { PlusBanner, WorldGlobe } from "../components/world-globe";
@@ -53,6 +53,10 @@ type Person = {
   saved?: boolean;
   isPlus?: boolean;
   tag?: Tag;
+  frame?: Frame;
+  charm?: Charm;
+  /** مثبّتٌ من اللوحة (القاعدة ٥١٣) — خادمٌ قديمٌ لا يرسله. */
+  pinned?: boolean;
 };
 
 const AMBER = "#F6B93B";
@@ -159,12 +163,24 @@ export default function World() {
   const cardWidth = Math.floor((width - side * 2 - gap) / 2);
   const shown = state.data?.on;
 
+  // الرأسُ يصعد مع التمرير حتى يبلغ «أظهرني» ثمّ يثبت، والبطاقاتُ تمرّ تحته (القاعدة ٥١٣).
+  const { height: windowHeight } = useWindowDimensions();
+  const navH = insets.top + 56;
+  const [topH, setTopH] = useState(0);
+  const [headH, setHeadH] = useState(0);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const slide = useMemo(
+    () => scrollY.interpolate({ inputRange: [0, Math.max(1, topH)], outputRange: [0, -Math.max(1, topH)], extrapolate: "clamp" }),
+    [scrollY, topH],
+  );
+  const unslide = useMemo(() => Animated.multiply(slide, -1), [slide]);
+
   /**
    * الرأسُ (القاعدة ٥٠٤ — الاقتراح C): العنوانُ والسطران في طرف البداية والكرةُ تدور في الطرف الآخر،
    * ثمّ «أظهرني» بعرض الرأس، ثمّ الشريطُ الذهبيّ.
    */
   const header = (
-    <View style={{ paddingHorizontal: side, paddingBottom: 14 }}>
+    <View style={{ paddingHorizontal: side }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: "#fff", fontSize: 24, fontWeight: "800", lineHeight: 32 }}>اكتشف العالم</Text>
@@ -180,9 +196,15 @@ export default function World() {
         </View>
         <WorldGlobe size={104} />
       </View>
+      {ok ? <PlusBanner plus={plus} onPress={() => router.push("/subscribe" as never)} /> : null}
+    </View>
+  );
+
+  /** «أظهرني» وما تحته يثبت فوق القائمة، والبطاقاتُ تمرّ تحته (القاعدة ٥١٣). */
+  const pinBar = (
+    <View style={{ paddingHorizontal: side, paddingBottom: 14 }}>
       {ok ? (
         <>
-          <PlusBanner plus={plus} onPress={() => router.push("/subscribe" as never)} />
           <Pressable
             accessibilityRole="button"
             onPress={() => (shown ? setManaging(true) : setConsenting(true))}
@@ -280,49 +302,70 @@ export default function World() {
           ) : null}
         </Gate>
       ) : (
-        <FlatList
-          data={people}
-          keyExtractor={(p) => p.id}
-          numColumns={2}
-          columnWrapperStyle={{ gap, paddingHorizontal: side }}
-          contentContainerStyle={{ gap, paddingBottom: insets.bottom + 30 }}
-          ListHeaderComponent={header}
-          onEndReachedThreshold={0.6}
-          onEndReached={() => {
-            if (pages.hasNextPage && !pages.isFetchingNextPage) void pages.fetchNextPage();
-          }}
-          refreshControl={
-            <RefreshControl tintColor="#fff" refreshing={false} onRefresh={() => setSeed(String(Math.floor(Math.random() * 1e6)))} />
-          }
-          ListEmptyComponent={
-            pages.isLoading ? (
-              <View style={{ paddingTop: 30, alignItems: "center" }}>
-                <Spinner color="#fff" />
-              </View>
-            ) : (
-              <Text style={{ color: "rgba(255,255,255,.7)", textAlign: "center", paddingHorizontal: 30, paddingTop: 20, fontSize: 13.5 }}>
-                {savedView
-                  ? "لم تحفظ أحداً بعد — اقلب البطاقة واضغط «حفظ»."
-                  : filter.length
-                    ? "لا أحد بهذه الاهتمامات الآن — جرّب غيرها."
-                    : "لا أحد هنا بعد — كن أوّل من يظهر."}
-              </Text>
-            )
-          }
-          ListFooterComponent={pages.isFetchingNextPage ? <Spinner color="#fff" style={{ marginTop: 12 }} /> : undefined}
-          renderItem={({ item }) => (
-            <FlipCard
-              person={item}
-              width={cardWidth}
-              plus={plus}
-              flipped={flipped === item.id}
-              onFlip={(on) => setFlipped(on ? item.id : null)}
-              onProfile={() => go(router, `/u/${item.id}`)}
-              onReport={() => setReporting(item.id)}
-              onPlusOnly={(what) => setPlusAsk(what)}
-            />
-          )}
-        />
+        <View style={{ flex: 1, overflow: "hidden" }}>
+          <Animated.FlatList
+            data={people}
+            keyExtractor={(p) => p.id}
+            numColumns={2}
+            columnWrapperStyle={{ gap, paddingHorizontal: side }}
+            contentContainerStyle={{ gap, paddingBottom: insets.bottom + 30 }}
+            ListHeaderComponent={<View style={{ height: headH }} />}
+            scrollEventThrottle={16}
+            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+            onEndReachedThreshold={0.6}
+            onEndReached={() => {
+              if (pages.hasNextPage && !pages.isFetchingNextPage) void pages.fetchNextPage();
+            }}
+            refreshControl={
+              <RefreshControl tintColor="#fff" progressViewOffset={headH} refreshing={false} onRefresh={() => setSeed(String(Math.floor(Math.random() * 1e6)))} />
+            }
+            ListEmptyComponent={
+              pages.isLoading ? (
+                <View style={{ paddingTop: 30, alignItems: "center" }}>
+                  <Spinner color="#fff" />
+                </View>
+              ) : (
+                <Text style={{ color: "rgba(255,255,255,.7)", textAlign: "center", paddingHorizontal: 30, paddingTop: 20, fontSize: 13.5 }}>
+                  {savedView
+                    ? "لم تحفظ أحداً بعد — اقلب البطاقة واضغط «حفظ»."
+                    : filter.length
+                      ? "لا أحد بهذه الاهتمامات الآن — جرّب غيرها."
+                      : "لا أحد هنا بعد — كن أوّل من يظهر."}
+                </Text>
+              )
+            }
+            ListFooterComponent={pages.isFetchingNextPage ? <Spinner color="#fff" style={{ marginTop: 12 }} /> : undefined}
+            renderItem={({ item }) => (
+              <FlipCard
+                person={item}
+                width={cardWidth}
+                plus={plus}
+                flipped={flipped === item.id}
+                onFlip={(on) => setFlipped(on ? item.id : null)}
+                onProfile={() => go(router, `/u/${item.id}`)}
+                onReport={() => setReporting(item.id)}
+                onPlusOnly={(what) => setPlusAsk(what)}
+              />
+            )}
+          />
+          <Animated.View
+            pointerEvents="box-none"
+            onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ translateY: slide }] }}
+          >
+            <View onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))}>{header}</View>
+            <View style={{ overflow: "hidden" }}>
+              {/* أرضيّةُ الشاشة نفسُها في موضعها — شريطٌ مصمتٌ يُقرأ لوناً آخر فوق التدرّج. */}
+              <Animated.View
+                pointerEvents="none"
+                style={{ position: "absolute", left: 0, right: 0, top: -(navH + topH), height: windowHeight, transform: [{ translateY: unslide }] }}
+              >
+                <SceneGround />
+              </Animated.View>
+              {pinBar}
+            </View>
+          </Animated.View>
+        </View>
       )}
 
       <ConsentModal
@@ -581,9 +624,13 @@ function FlipCard({
             ) : null}
           </View>
           <View style={{ alignItems: "center", marginTop: -face / 2, paddingHorizontal: 8 }}>
-            <View style={{ borderRadius: face, borderWidth: 3, borderColor: gold ? GOLD : CARD }}>
-              <Avatar name={person.name} size={face} mediaId={person.avatarMediaId} />
-            </View>
+            {person.frame ? (
+              <Avatar name={person.name} size={face} mediaId={person.avatarMediaId} frame={person.frame} charm={person.charm} />
+            ) : (
+              <View style={{ borderRadius: face, borderWidth: 3, borderColor: gold ? GOLD : CARD }}>
+                <Avatar name={person.name} size={face} mediaId={person.avatarMediaId} charm={person.charm} />
+              </View>
+            )}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, marginTop: 6, maxWidth: "100%" }}>
               <Text numberOfLines={1} style={{ flexShrink: 1, color: INK, fontSize: 15, fontWeight: "800" }}>
                 {person.name}
@@ -591,12 +638,17 @@ function FlipCard({
               <NameTag isPlus={person.isPlus} tag={person.tag} size={10} />
             </View>
             {person.bio ? (
-              <Text numberOfLines={4} style={{ color: MUTED, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 }}>
+              <Text numberOfLines={2} style={{ color: MUTED, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 }}>
                 {person.bio}
               </Text>
             ) : null}
           </View>
         </Pressable>
+        {person.pinned ? (
+          <View pointerEvents="none" style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", alignItems: "center", gap: 4, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(20,28,36,.72)" }}>
+            <Text style={{ color: AMBER, fontSize: 11, fontWeight: "800" }}>مثبّت</Text>
+          </View>
+        ) : null}
         {gold ? (
           <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,28,36,.55)" }}>
             <CrownIcon size={17} color={GOLD} />

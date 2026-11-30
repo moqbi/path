@@ -3129,24 +3129,32 @@ export async function setWorldFlag(userId: string, flag: "hidden" | "banned", on
   revalidatePath("/admin", "layout");
 }
 
-/** رفعُ حسابٍ في النتائج أو إنزالُه درجة. */
-export async function moveWorld(userId: string, delta: 1 | -1 | 0): Promise<void> {
-  await requireAdmin();
-  await prisma.user.update({
-    where: { id: userId },
-    data: delta === 0 ? { discoverBoost: 0 } : { discoverBoost: { increment: delta } },
-  });
+/** التثبيتُ (القاعدة ٥١٣): المثبَّتُ أعلى النتائج للجميع مهما كان نشاطُه، وعلى بطاقته «مثبّت». */
+export async function pinWorld(userId: string, on: boolean): Promise<void> {
+  const admin = await requireAdmin();
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { discoverBoost: on ? 1 : 0 } }),
+    prisma.moderationLog.create({
+      data: { adminId: admin.id, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: on ? "تثبيت" : "فكّ التثبيت" },
+    }),
+  ]);
   revalidatePath("/admin", "layout");
 }
 
-/** دفعةُ الظهور ٠–٣ (القاعدة ٥٠٦): كلُّ درجةٍ كنشاط يومٍ كامل في ترتيب «اكتشف العالم». */
-export async function setWorldLift(userId: string, level: number): Promise<void> {
+/** أعلى درجات الرفع — نسخةُ `LIFT_MAX` في `apps/api/src/services/world.ts`. */
+const LIFT_MAX = 20;
+
+/** الرفعُ درجةً درجة (القاعدة ٥١٣): كلُّ ضغطةٍ تزيد نقاطَه كنشاط يومٍ كامل، و«أنزل» تُنقصها، و٠ يصفّرها. */
+export async function stepWorldLift(userId: string, delta: 1 | -1 | 0): Promise<void> {
   const admin = await requireAdmin();
-  const lift = Math.max(0, Math.min(3, Math.round(level)));
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: { discoverLift: true } });
+  if (!row) return;
+  const lift = delta === 0 ? 0 : Math.max(0, Math.min(LIFT_MAX, row.discoverLift + delta));
+  if (lift === row.discoverLift) return;
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { discoverLift: lift } }),
     prisma.moderationLog.create({
-      data: { adminId: admin.id, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: `دفعة ${lift}` },
+      data: { adminId: admin.id, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: `رفع ${lift}` },
     }),
   ]);
   revalidatePath("/admin", "layout");

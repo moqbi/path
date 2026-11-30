@@ -12,6 +12,7 @@ import { badRequest, forbidden, notFound } from "../lib/errors";
 import { guard } from "../lib/moderation";
 import { blockedWith } from "./visibility";
 import { requestFriend } from "./circle";
+import { push } from "./push";
 
 /**
  * «اكتشف العالم» (القاعدة ٥٠١): بطاقاتُ البالغين الذين وافقوا على الظهور — صورةٌ وغلافٌ واسمٌ
@@ -298,6 +299,9 @@ const CARD_SELECT = {
   isPlus: true,
   plusUntil: true,
   tag: { select: { name: true, bg: true, fg: true } },
+  frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } },
+  charm: { select: { spec: true, mediaId: true, fit: true } },
+  discoverBoost: true,
 } as const;
 
 /** البطاقاتُ بترتيب معرّفاتها، ومعها حالُ الطلب والحفظ لصاحب الطلب. */
@@ -318,8 +322,8 @@ async function cards(userId: string, ids: string[]) {
   return ids.flatMap((id) => {
     const person = byId.get(id);
     if (!person) return [];
-    const { isPlus, plusUntil, ...rest } = person;
-    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), sent: sent.has(id), saved: saved.has(id) }];
+    const { isPlus, plusUntil, discoverBoost, ...rest } = person;
+    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), pinned: discoverBoost > 0, sent: sent.has(id), saved: saved.has(id) }];
   });
 }
 
@@ -333,6 +337,9 @@ async function declinedBy(userId: string, now = new Date()): Promise<string[]> {
   });
   return rows.map((row) => row.addresseeId);
 }
+
+/** أعلى درجات الرفع من اللوحة (القاعدة ٥١٣): كلُّ درجةٍ كنشاط يومٍ كامل. */
+export const LIFT_MAX = 20;
 
 /** ما يُعدّ نشراً في نقاط النشاط: ما كتبه صاحبُه بيده لا أسطرُ النظام. */
 const OWN_KINDS = ["PHOTO", "PLACE", "THOUGHT", "MUSIC", "MOOD", "QUESTION"];
@@ -360,7 +367,7 @@ export async function list(userId: string, offset: number, seed: string, interes
   const fortnight = new Date(now.getTime() - 14 * 86_400_000);
   const month = new Date(now.getTime() - 30 * 86_400_000);
   const rank = Prisma.sql`(1
-      + 3 * LEAST(3, GREATEST(0, u."discoverLift"))
+      + 3 * LEAST(${LIFT_MAX}, GREATEST(0, u."discoverLift"))
       + CASE WHEN u."lastSeenAt" >= ${day} THEN 3 WHEN u."lastSeenAt" >= ${week} THEN 2 WHEN u."lastSeenAt" >= ${month} THEN 1 ELSE 0 END
       + 0.3 * LEAST(10, (SELECT COUNT(*) FROM "Moment" m WHERE m."authorId" = u.id AND m."createdAt" >= ${fortnight}
           AND m."kind"::text IN (${Prisma.join(OWN_KINDS)})))
@@ -441,6 +448,49 @@ function riyadhDayStart(now = new Date()): Date {
 
 export const NOTE_MAX = 120;
 
+/** يُختم يومُ بلوغ الحدّ مرّةً — ختمٌ قائمٌ من اليوم نفسه لا يُكتب فوقه. */
+async function stampCap(userId: string, now: Date) {
+  await prisma.user
+    .updateMany({
+      where: { id: userId, OR: [{ discoverCapAt: null }, { discoverCapAt: { lt: riyadhDayStart(now) } }] },
+      data: { discoverCapAt: now },
+    })
+    .catch(() => {});
+}
+
+/**
+ * جرسُ «تقدر ترسل طلبات من جديد» (القاعدة ٥١٣): من بلغ حدَّ أمسٍ يُقرع له بعد منتصف ليل الرياض —
+ * مشتركاً في آثار+ أو لا. والختمُ يُمحى **قبل** الإرسال بشرط «ما زال كما قرأتُه» فلا يُقرع مرّتين،
+ * ومن في وضعه الهادئ يُعاد ختمُه فيُقرع له بعده. ومن لم يعد مؤهّلاً يُمحى ختمُه بلا جرس.
+ */
+export async function bellCapReset(now = new Date()) {
+  const start = riyadhDayStart(now);
+  const rows = await prisma.user.findMany({
+    where: { discoverCapAt: { lt: start } },
+    select: { id: true, discoverCapAt: true, discoverBanned: true, suspendedUntil: true },
+    take: 500,
+  });
+  for (const row of rows) {
+    const claimed = await prisma.user.updateMany({
+      where: { id: row.id, discoverCapAt: row.discoverCapAt },
+      data: { discoverCapAt: null },
+    });
+    if (claimed.count === 0) continue;
+    if (row.discoverBanned || (row.suspendedUntil && row.suspendedUntil > now)) continue;
+    const outcome = await push({
+      userId: row.id,
+      kind: "NEWS",
+      title: "اكتشف العالم",
+      body: "تقدر الحين ترسل طلبات صداقة من جديد في «اكتشف العالم»",
+      path: "/world",
+    });
+    if (outcome === "quiet") {
+      await prisma.user.updateMany({ where: { id: row.id, discoverCapAt: null }, data: { discoverCapAt: new Date(start.getTime() - 1) } });
+    }
+    console.log(`[اكتشف العالم] جرس الحدّ ← ${row.id}: ${outcome}`);
+  }
+}
+
 /**
  * الإضافةُ من البطاقة: الطرفان مؤهّلان، والآخرُ ما زال ظاهراً، وفي الحدّ اليوميّ.
  * **ورسالةُ التعريف لمشتركي آثار+** (القاعدة ٥٠٢): ١٢٠ حرفاً تمرّ بقائمة الكلمات، وتُكتب على
@@ -466,9 +516,11 @@ export async function add(userId: string, targetId: string, note?: string) {
     }),
   ]);
   if (used >= limit) {
+    await stampCap(userId, now);
     throw forbidden(plus ? "بلغت حدّ طلبات اليوم — جرّب غداً" : "بلغت حدّ طلبات اليوم — مشتركو آثار+ لهم حدٌّ أعلى");
   }
   const result = await requestFriend(userId, targetId, "DISCOVER");
+  if (used + 1 >= limit) await stampCap(userId, now);
   if (text && result.status === "PENDING") {
     await prisma.friendship.updateMany({
       where: { requesterId: userId, addresseeId: targetId, status: "PENDING" },
