@@ -394,7 +394,8 @@ export async function setPhoto(userId: string, groupId: string, mediaId: string 
   if (!group) throw notFound("المجموعة غير موجودة");
   if (mediaId) {
     const media = await prisma.media.findFirst({
-      where: { id: mediaId, ownerId: userId, ready: true },
+      // ملفٌّ رُفع لها لا صورةُ لحظةٍ أو رسالة: تبديلُ الصورة يحذف السابقة ببكسلاتها.
+      where: { id: mediaId, ownerId: userId, ready: true, groupPhotoOf: null, moment: null, momentPhoto: null, messageOf: null, groupMessageOf: null, avatarOf: null, coverOf: null, storyOf: null },
       select: { mime: true },
     });
     if (!media) throw notFound("الملف غير موجود");
