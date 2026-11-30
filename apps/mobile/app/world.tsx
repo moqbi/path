@@ -77,9 +77,16 @@ export default function World() {
   const [filter, setFilter] = useState<string[]>([]);
   const [savedView, setSavedView] = useState(false);
 
-  const state = useQuery({ queryKey: ["world", "state"], queryFn: () => api<State>("/v1/world/state") });
+  // يُسأل الخادمُ عند كلّ فتح: اشتراكٌ مُنح من اللوحة بعد آخر جلبٍ كان يُقرأ «غير مشترك» من الذاكرة.
+  const state = useQuery({
+    queryKey: ["world", "state"],
+    queryFn: () => api<State>("/v1/world/state"),
+    refetchOnMount: "always",
+  });
+  const sessionPlus = useSession((s) => Boolean(s.me?.isPlus));
   const ok = state.data?.access === "ok";
-  const plus = Boolean(state.data?.plus);
+  // الخادمُ يحكم في كلّ باب؛ والشاشةُ تقرأ حالَه، وخادمٌ لا يرسل `plus` يُقرأ من الجلسة.
+  const plus = state.data?.plus ?? sessionPlus;
 
   const filterKey = filter.join(",");
   const pages = useInfiniteQuery({
@@ -110,7 +117,14 @@ export default function World() {
   });
 
   // ما لمشتركي آثار+ يُضغط من الجميع، وغيرُ المشترك يُقال له لمن هو وأين يشترك (القاعدة ٥٠٢).
-  const plusOnly = (what: string, run: () => void) => (plus ? run() : setPlusAsk(what));
+  const plusOnly = (what: string, run: () => void) => {
+    if (plus) return run();
+    // قبل «حصرياً لمشتركي آثار+» يُسأل الخادمُ والجلسةُ مرّةً: منحٌ من اللوحة قد سبق آخرَ جلب.
+    void Promise.all([state.refetch(), refreshMe().catch(() => {})]).then(([fresh]) => {
+      if (fresh.data?.plus || useSession.getState().me?.isPlus) run();
+      else setPlusAsk(what);
+    });
+  };
 
   const gap = 12;
   const side = 16;
