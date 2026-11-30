@@ -720,6 +720,7 @@ const LOG_ACTION: Record<string, string> = {
   WORLD_SHOWN: "أعاد حساباً إلى اكتشف العالم",
   WORLD_BANNED: "منع حساباً من اكتشف العالم",
   WORLD_UNBANNED: "رفع منع اكتشف العالم",
+  WORLD_LIFT: "غيّر دفعة الظهور في اكتشف العالم",
   AGE_REVIEWED: "راجع عمر حساب",
 };
 

@@ -10,7 +10,7 @@ import {
 } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { guard } from "../lib/moderation";
-import { blockedWith, circleIds } from "./visibility";
+import { blockedWith } from "./visibility";
 import { requestFriend } from "./circle";
 
 /**
@@ -188,6 +188,25 @@ export async function consent(userId: string, on: boolean, via: string) {
   return state(userId);
 }
 
+/**
+ * الأصدقاءُ وحدهم يُستثنون من النتائج (القاعدة ٥٠٦) — لا المتابَع: كلُّ حسابٍ يتابع حسابَ الإدارة
+ * (القاعدة ٣٧٢)، فكان `circleIds` يُخفيه عن الجميع إن وافق على الظهور.
+ */
+async function friendIds(userId: string): Promise<string[]> {
+  const rows = await prisma.friendship.findMany({
+    where: { status: "ACCEPTED", follow: false, OR: [{ requesterId: userId }, { addresseeId: userId }] },
+    select: { requesterId: true, addresseeId: true },
+  });
+  return rows.map((row) => (row.requesterId === userId ? row.addresseeId : row.requesterId));
+}
+
+/** موافقاتُ من حُذف حسابُه تبقى سنةً ثمّ تُكنس (القاعدة ٥٠٦). */
+export async function sweepConsents(): Promise<void> {
+  await prisma.discoverConsent.deleteMany({
+    where: { userId: null, orphanedAt: { lt: new Date(Date.now() - 365 * 86_400_000) } },
+  });
+}
+
 /** شرطُ الظاهر في النتائج — بالغٌ وافق ولم يُخفَ ولا يُراجَع ولا موقوف. */
 function shownWhere(now: Date) {
   const adultBy = new Date(Date.UTC(now.getUTCFullYear() - ADULT_AGE, now.getUTCMonth(), now.getUTCDate()));
@@ -275,7 +294,7 @@ export async function list(userId: string, offset: number, seed: string, interes
   const filter = [...new Set(interests)].slice(0, 25);
   if (filter.length) await requirePlus(userId, "التصفية بالاهتمامات");
   const now = new Date();
-  const [blocked, friends, declined] = await Promise.all([blockedWith(userId), circleIds(userId), declinedBy(userId, now)]);
+  const [blocked, friends, declined] = await Promise.all([blockedWith(userId), friendIds(userId), declinedBy(userId, now)]);
   const skip = [userId, ...blocked, ...friends, ...declined];
   const key = `${userId}:${seed}:${now.toISOString().slice(0, 10)}`;
   const day = new Date(now.getTime() - 86_400_000);
@@ -283,6 +302,7 @@ export async function list(userId: string, offset: number, seed: string, interes
   const fortnight = new Date(now.getTime() - 14 * 86_400_000);
   const month = new Date(now.getTime() - 30 * 86_400_000);
   const rank = Prisma.sql`(1
+      + 3 * LEAST(3, GREATEST(0, u."discoverLift"))
       + CASE WHEN u."lastSeenAt" >= ${day} THEN 3 WHEN u."lastSeenAt" >= ${week} THEN 2 WHEN u."lastSeenAt" >= ${month} THEN 1 ELSE 0 END
       + 0.3 * LEAST(10, (SELECT COUNT(*) FROM "Moment" m WHERE m."authorId" = u.id AND m."createdAt" >= ${fortnight}
           AND m."kind"::text IN (${Prisma.join(OWN_KINDS)})))
@@ -316,7 +336,7 @@ export async function list(userId: string, offset: number, seed: string, interes
 export async function saved(userId: string) {
   await requireAccess(userId);
   await requirePlus(userId, "الحسابات المحفوظة");
-  const [blocked, friends] = await Promise.all([blockedWith(userId), circleIds(userId)]);
+  const [blocked, friends] = await Promise.all([blockedWith(userId), friendIds(userId)]);
   const skip = [userId, ...blocked, ...friends];
   const now = new Date();
   const rows = await prisma.$queryRaw<{ id: string }[]>`

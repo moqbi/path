@@ -3139,6 +3139,19 @@ export async function moveWorld(userId: string, delta: 1 | -1 | 0): Promise<void
   revalidatePath("/admin", "layout");
 }
 
+/** دفعةُ الظهور ٠–٣ (القاعدة ٥٠٦): كلُّ درجةٍ كنشاط يومٍ كامل في ترتيب «اكتشف العالم». */
+export async function setWorldLift(userId: string, level: number): Promise<void> {
+  const admin = await requireAdmin();
+  const lift = Math.max(0, Math.min(3, Math.round(level)));
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { discoverLift: lift } }),
+    prisma.moderationLog.create({
+      data: { adminId: admin.id, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: `دفعة ${lift}` },
+    }),
+  ]);
+  revalidatePath("/admin", "layout");
+}
+
 /**
  * حسمُ طلب تصحيح تاريخ الميلاد (القاعدة ٥٠٣): القبولُ يكتب التاريخَ المطلوب ويرفع المراجعة، والرفضُ
  * يُقال لصاحبه بسببه. والسببُ شرطٌ في الحالين ويُكتب في السجلّ بلا التاريخ. ومن صار دون ١٨ يخرج من

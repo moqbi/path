@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { decideAgeCorrection, moveWorld, setWorldFlag, setWorldLimits } from "@/app/actions";
+import { decideAgeCorrection, moveWorld, setWorldFlag, setWorldLift, setWorldLimits } from "@/app/actions";
 import { ageOn } from "@athar/shared";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
@@ -22,6 +22,28 @@ const CONSENT_LABEL: Record<string, string> = { GRANT: "وافق", WITHDRAW: "س
 const VIA_LABEL: Record<string, string> = { app: "اكتشف العالم", settings: "الإعدادات", web: "الويب", admin: "اللوحة" };
 
 /** التاريخُ والساعةُ بتوقيت الرياض، ميلاديّاً (القاعدة ١١٨). */
+/** لماذا لا يظهر حسابٌ وافق — شروطُ `shownWhere` في الخادم بالترتيب نفسه. */
+function hiddenWhy(
+  person: {
+    discoverHidden: boolean;
+    discoverBanned: boolean;
+    ageReview: boolean;
+    birthDate: Date | null;
+    appleAgeHigh: number | null;
+    suspendedUntil: Date | null;
+  },
+  minor: boolean,
+): string | null {
+  if (person.discoverBanned) return "ممنوع";
+  if (person.discoverHidden) return "مخفي";
+  if (person.ageReview) return "قيد مراجعة العمر";
+  if (!person.birthDate) return "بلا تاريخ ميلاد";
+  if (minor) return "دون ١٨";
+  if (person.appleAgeHigh !== null && person.appleAgeHigh < 18) return "آبل تقول دون ١٨";
+  if (person.suspendedUntil && person.suspendedUntil > new Date()) return "موقوف";
+  return null;
+}
+
 function stamp(date: Date): string {
   return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
     timeZone: "Asia/Riyadh",
@@ -65,7 +87,7 @@ export async function WorldSection() {
         where: { discoverOn: true },
         orderBy: [{ discoverBoost: "desc" }, { discoverAt: "desc" }],
         take: 100,
-        select: { id: true, name: true, memberNo: true, discoverBoost: true, discoverHidden: true, discoverBanned: true, ageReview: true, birthDate: true },
+        select: { id: true, name: true, memberNo: true, discoverBoost: true, discoverLift: true, discoverHidden: true, discoverBanned: true, ageReview: true, birthDate: true, appleAgeHigh: true, suspendedUntil: true },
       }),
       prisma.user.findMany({
         where: { ageReview: true },
@@ -83,7 +105,7 @@ export async function WorldSection() {
       prisma.discoverConsent.findMany({
         orderBy: { createdAt: "desc" },
         take: 50,
-        select: { id: true, action: true, version: true, via: true, createdAt: true, user: { select: { id: true, name: true, memberNo: true } } },
+        select: { id: true, action: true, version: true, via: true, createdAt: true, memberNo: true, orphanedAt: true, user: { select: { id: true, name: true, memberNo: true } } },
       }),
     ]);
 
@@ -185,9 +207,16 @@ export async function WorldSection() {
           <ul className="mt-3 flex flex-col divide-y divide-line">
             {consents.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
-                <Link href={`/admin/u/${row.user.id}`} className="min-w-0 flex-1 truncate text-clay-ink">
-                  <bdi>{row.user.name}</bdi> · {ar(row.user.memberNo)}
-                </Link>
+                {row.user ? (
+                  <Link href={`/admin/u/${row.user.id}`} className="min-w-0 flex-1 truncate text-clay-ink">
+                    <bdi>{row.user.name}</bdi> · {ar(row.user.memberNo)}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-muted">
+                    حساب محذوف{row.memberNo ? ` · ${ar(row.memberNo)}` : ""}
+                    {row.orphanedAt ? ` — يُكنس ${stamp(new Date(row.orphanedAt.getTime() + 365 * 86_400_000))}` : ""}
+                  </span>
+                )}
                 <span
                   className="rounded-full px-2 py-0.5 text-[11.5px] font-bold"
                   style={
@@ -227,7 +256,11 @@ export async function WorldSection() {
 
       <section className="rounded-2xl border border-line bg-card p-4">
         <h2 className="text-[15px] font-bold">من وافق على الظهور ({ar(people.length)})</h2>
-        <p className="mt-1 text-[12px] text-muted">بترتيب الظهور: الرفعُ أوّلاً ثمّ ترتيبٌ مخلوط. «إخفاء» يزيله من النتائج ويبقى يتصفّح، و«منع» يغلق الميزة عليه.</p>
+        <p className="mt-1 text-[12px] text-muted">
+          الترتيبُ: المثبّتون أوّلاً (↑ ارفع — يظهرون أعلى النتائج للجميع مهما كان نشاطُهم)، ثمّ البقيّةُ بنقاط النشاط —
+          الحضور والنشر والتفاعل — ودفعةُ الظهور تزيدها: كلُّ درجةٍ كنشاط يومٍ كامل. والأصدقاءُ ومن رُفض طلبُه لا يرون
+          بعضَهم، ولا يرى أحدٌ نفسَه. «إخفاء» يزيله من النتائج ويبقى يتصفّح، و«منع» يغلق الميزة عليه ويُسقط موافقتَه.
+        </p>
         <ul className="mt-3 flex flex-col divide-y divide-line">
           {people.map((person) => {
             const minor = !person.birthDate || person.birthDate > adultBy;
@@ -236,8 +269,28 @@ export async function WorldSection() {
                 <Link href={`/admin/u/${person.id}`} className="min-w-0 flex-1 truncate text-clay-ink">
                   <bdi>{person.name}</bdi> · {ar(person.memberNo)}
                 </Link>
-                {person.discoverBoost ? <span className="text-[11.5px] text-muted">ترتيب {ar(person.discoverBoost)}</span> : null}
-                {minor || person.ageReview ? <span className="text-[11.5px]" style={{ color: "var(--color-live)" }}>غير مؤهّل — لا يظهر</span> : null}
+                {(() => {
+                  const why = hiddenWhy(person, minor);
+                  return why ? (
+                    <span className="text-[11.5px]" style={{ color: "var(--color-live)" }}>لا يظهر — {why}</span>
+                  ) : (
+                    <span className="text-[11.5px]" style={{ color: "#2FB36B" }}>ظاهر</span>
+                  );
+                })()}
+                {person.discoverBoost > 0 ? <span className="text-[11.5px] text-muted">مثبّت {ar(person.discoverBoost)}</span> : null}
+                <span className="flex items-center gap-1 text-[11.5px] text-muted">
+                  دفعة
+                  {[0, 1, 2, 3].map((level) => (
+                    <form key={level} action={setWorldLift.bind(null, person.id, level)}>
+                      <button
+                        className="rounded-md border border-line px-1.5 py-0.5 text-[11.5px]"
+                        style={person.discoverLift === level ? SOLID : undefined}
+                      >
+                        {ar(level)}
+                      </button>
+                    </form>
+                  ))}
+                </span>
                 <form action={moveWorld.bind(null, person.id, 1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↑ ارفع</button></form>
                 <form action={moveWorld.bind(null, person.id, -1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↓ أنزل</button></form>
                 {person.discoverBoost ? (

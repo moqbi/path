@@ -76,7 +76,8 @@ export default function PrivacyPage() {
               <strong>Date of birth and Discover the World:</strong> we ask for your date of birth at sign-up to
               confirm eligibility (13+ for ATHAR, 18+ for Discover the World). It is never shown to anyone; your age is
               computed on our servers. If you choose to appear in Discover the World (a separate, optional consent we
-              record with its text, version and time), eligible adult accounts can see your profile photo, cover,
+              record with its text, version and time; if you delete your account this record is kept for one year under your
+              member number only, then erased), eligible adult accounts can see your profile photo, cover,
               name and bio only — your profile stays closed. You can withdraw at any time in Privacy settings. Where
               available we may use your device&rsquo;s age-range service (such as Apple&rsquo;s Declared Age Range),
               which returns an age range, not a birth date, used only for eligibility and never sold or shared.
@@ -304,6 +305,8 @@ export default function PrivacyPage() {
               <strong>الظهور اختياريّ</strong> بموافقةٍ مستقلّة عن شروط الاستخدام وعن آثار+، ونحفظ نصّ الموافقة
               ونسختها ووقتها لنثبتها. وتسحبها متى شئت من الخصوصية فيزول حسابك من النتائج في الحال، ولا يمسّ ذلك
               أصدقاءك ولا محادثاتك ولا لحظاتك.
+              وإن حذفت حسابك يبقى سجلُّ موافقتك وسحبها — برقم عضويتك وحده بلا اسمٍ ولا بريد — سنةً واحدة ثمّ يُحذف،
+              لإثبات ما وافقت عليه إن ثار نزاع.
             </li>
             <li>
               <strong>مع آثار+</strong>: تظهر بطاقتك بإطارٍ ذهبيّ وشارة الاشتراك وفرص ظهور أكبر — بلا ترتيبٍ
