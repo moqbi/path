@@ -15,7 +15,7 @@ const byYear = z.object({ year: z.coerce.number().int().min(2024).max(2100) });
 const shareInput = z.object({
   audience: z.enum(["CIRCLE", "GROUP", "PICKED"]).default("CIRCLE"),
   audienceGroupId: cuid.optional(),
-  viewers: z.array(cuid).max(150).optional(),
+  viewers: z.array(cuid).max(350).optional(),
 });
 
 /**

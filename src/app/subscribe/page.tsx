@@ -113,7 +113,7 @@ export default async function SubscribePage() {
         </span>
 
         <h1 className="mb-2.5 text-[30px] font-bold leading-snug text-ground-ink">
-          أصدقاؤك يبقون ١٥٠
+          أصدقاؤك يبقون ٣٥٠
           <br />
           <span className="brand-text">وكل شي غيرها يكبر</span>
         </h1>

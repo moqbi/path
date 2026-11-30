@@ -70,7 +70,7 @@ export const momentInput = z.object({
   with: z.array(cuid).max(20).optional(),
   audience: z.enum(["CIRCLE", "GROUP", "PICKED", "EXCEPT"]).default("CIRCLE"),
   audienceGroupId: cuid.optional(),
-  viewers: z.array(cuid).max(150).optional(),
+  viewers: z.array(cuid).max(350).optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   place: z.string().trim().max(80).optional(),
@@ -160,7 +160,7 @@ export const storyInput = z.object({
   seconds: z.coerce.number().int().min(1).max(STORY_SECONDS).optional(),
   texts: z.array(storyText).max(STORY_TEXTS).optional(),
   /** قصّةٌ خاصّة لمن اختارهم صاحبُها وحدهم (القاعدة ٢١٩) — فارغٌ أو غائبٌ: دائرتُه كلّها. */
-  audience: z.array(cuid).max(150).optional(),
+  audience: z.array(cuid).max(350).optional(),
   stickers: z.array(storySticker).max(STORY_STICKERS).optional(),
   /** صوتُ القصة: ملفٌّ رُفع بغرض `SOUND`، ومنه ما بين البداية والنهاية بالثواني. */
   audio: z

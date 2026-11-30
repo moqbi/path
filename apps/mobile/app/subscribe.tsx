@@ -146,7 +146,7 @@ export default function Subscribe() {
         </View>
 
         <Text style={{ color: colors.groundInk, fontSize: 30, fontWeight: "700", lineHeight: 42, marginBottom: 10 }}>
-          أصدقاؤك يبقون ١٥٠{"\n"}
+          أصدقاؤك يبقون ٣٥٠{"\n"}
           <Text style={{ color: colors.clayInk }}>وكل شي غيرها يكبر</Text>
         </Text>
         <Text style={{ color: colors.groundMuted, fontSize: 13, lineHeight: 26, marginBottom: 22 }}>

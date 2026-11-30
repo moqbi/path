@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           <p>
             This Privacy Policy applies to the <strong>ATHAR Moments</strong> app (&ldquo;ATHAR&rdquo;,
             &ldquo;we&rdquo;) for iPhone and Android, and to the website atharmts.com. ATHAR Moments is a
-            private social network for a small circle of friends (up to 150). The Arabic text below is the
+            private social network for a small circle of friends (up to 350). The Arabic text below is the
             authoritative version.
           </p>
           <ul>
@@ -158,10 +158,12 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>«من حولك»</strong>: حين تفتحها يُقارَن موقعُك بمن فتحها قريباً
-              منك على مئةٍ وخمسين متراً، ولا يُرسَل موقعُك لأحد — يظهر اسمُك
-              وصورتُك وحدهما. وإن فعّلت تنبيهَها حفظنا آخرَ موقعٍ عرفناه لك ساعةً
-              واحدة في ذاكرة الخادم لا في قاعدة البيانات، لننبّهك إذا فتحها أحدٌ
-              قريبٌ منك — ولا يُحفظ لمن لم يفعّله.
+              منك على كيلومترٍ واحد، أو يلتقط جوّالُك بالبلوتوث رمزاً مؤقّتاً من جوّالٍ
+              قريب لا يحمل حسابَه، ولا يُرسَل موقعُك لأحد — يظهر اسمُك وصورتُك
+              وحدهما. ويُفعَّل تنبيهُها مع أوّل فتحٍ لها وتُطفئه متى شئت من التنبيهات؛
+              وما دام مفعّلاً نحفظ آخرَ موقعٍ عرفناه لك ثلاثَ ساعات في ذاكرة الخادم
+              لا في قاعدة البيانات، لننبّهك إذا فتحها أحدٌ قريبٌ منك — ولا يُحفظ لمن
+              أطفأه.
             </li>
             <li>
               <strong>دائرتك</strong>: من أضفتَ ومن أضافك، وتصنيفاتُك لهم —
