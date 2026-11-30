@@ -164,11 +164,12 @@ export default function World() {
       </View>
       {ok ? (
         <>
+          <PlusBanner plus={plus} onPress={() => router.push("/subscribe" as never)} />
           <Pressable
             accessibilityRole="button"
             onPress={() => (shown ? setManaging(true) : setConsenting(true))}
             style={{
-              marginTop: 16,
+              marginTop: 12,
               alignSelf: "stretch",
               flexDirection: "row",
               alignItems: "center",
@@ -186,7 +187,6 @@ export default function World() {
               {shown ? (state.data?.hidden ? "ظهورك موقوف من الإدارة" : "ظهورك مفعّل") : "أظهرني في اكتشف العالم"}
             </Text>
           </Pressable>
-          <PlusBanner plus={plus} onPress={() => router.push("/subscribe" as never)} />
           {savedView || filter.length ? (
             <Pressable
               accessibilityRole="button"

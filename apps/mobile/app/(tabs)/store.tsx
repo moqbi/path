@@ -300,7 +300,14 @@ export default function Store() {
             </>
           ) : kindTab ? (
             grouped.length > 0 ? (
-              grouped.map((row) => shelf(row.title, row.items))
+              // المعرضُ والكتابُ شبكةٌ بثلاثةٍ في الصفّ بلا «عرض الكل» (القاعدة ٥٠٥): أصنافُهما قليلة.
+              kindTab.slug === "kind:GALLERY" || kindTab.slug === "kind:BOOK"
+                ? grouped.map((row) => (
+                    <Row key={row.title} title={row.title}>
+                      {grid(row.items)}
+                    </Row>
+                  ))
+                : grouped.map((row) => shelf(row.title, row.items))
             ) : (
               <Text style={{ color: colors.groundMuted, fontSize: 13, textAlign: "center", marginTop: 30 }}>
                 ما فيه {kindTab.name} بعد.
