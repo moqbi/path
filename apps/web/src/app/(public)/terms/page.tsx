@@ -28,7 +28,7 @@ export default function TermsPage() {
           </p>
           <ul>
             <li>
-              <strong>Discover the World:</strong> a section for meeting new people, open only to users aged 18 or
+              <strong>Discover the World:</strong> a section for making new friends — not for dating or romantic relationships — open only to users aged 18 or
               older (never to users aged 13–17). Appearing there is optional and needs your separate consent; your
               profile stays closed and friend requests still need acceptance. Impersonation, using photos you have
               no right to, and harassment are prohibited; we may hide or remove access to the section for
@@ -153,7 +153,7 @@ export default function TermsPage() {
 
         <DocSection id="terms-world" index={5} title="اكتشف العالم">
           <ul>
-            <li>قسمٌ للتعارف <strong>لمن بلغ ١٨ سنة فأكثر وحده</strong>، ولا يتاح لمن هم من ١٣ إلى ١٧ سنة بحال.</li>
+            <li>قسمٌ لتكوين صداقات جديدة <strong>لمن بلغ ١٨ سنة فأكثر وحده</strong>، ولا يتاح لمن هم من ١٣ إلى ١٧ سنة بحال. وليس للمواعدة ولا للعلاقات العاطفية: لا مطابقة فيه ولا تفضيلات، واستعمالُه لذلك مخالفةٌ يُبلَّغ عنها.</li>
             <li>
               الظهورُ فيه باختيارك وبموافقةٍ مستقلّة، ولا يعني فتحَ ملفك ولا ضمانَ قبول طلبات الصداقة: ملفك
               يبقى مغلقاً، والإضافةُ طلبٌ يقبله صاحبُه أو يدعه.
