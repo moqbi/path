@@ -41,8 +41,8 @@
 
 | المنتج | Product ID المقترح | المدّة |
 | --- | --- | --- |
-| شهريّ | `athar_plus_monthly` | 1 Month |
-| سنويّ | `athar_plus_yearly` | 1 Year |
+| شهريّ | `athar_plus_monthly` (هواوي: `athar_plus_monthly_sub`) | 1 Month |
+| سنويّ | `athar_plus_yearly` (هواوي: `athar_plus_yearly_sub`) | 1 Year |
 
 ولكلٍّ سعرٌ ووصفٌ واسمُ عرضٍ ولقطةُ مراجعة — آبل لا تعتمد منتجاً ناقصاً.
 

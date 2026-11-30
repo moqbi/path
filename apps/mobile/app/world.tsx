@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, FlatList, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -86,6 +86,8 @@ export default function World() {
   const [filtering, setFiltering] = useState(false);
   const [filter, setFilter] = useState<string[]>([]);
   const [savedView, setSavedView] = useState(false);
+  // بطاقةٌ واحدةٌ مقلوبة: قلبُ غيرها يُعيدها (القاعدة ٥٠٧).
+  const [flipped, setFlipped] = useState<string | null>(null);
 
   // يُسأل الخادمُ عند كلّ فتح: اشتراكٌ مُنح من اللوحة بعد آخر جلبٍ كان يُقرأ «غير مشترك» من الذاكرة.
   const state = useQuery({
@@ -297,6 +299,8 @@ export default function World() {
               person={item}
               width={cardWidth}
               plus={plus}
+              flipped={flipped === item.id}
+              onFlip={(on) => setFlipped(on ? item.id : null)}
               onProfile={() => go(router, `/u/${item.id}`)}
               onReport={() => setReporting(item.id)}
               onPlusOnly={(what) => setPlusAsk(what)}
@@ -485,6 +489,8 @@ function FlipCard({
   person,
   width,
   plus,
+  flipped,
+  onFlip,
   onProfile,
   onReport,
   onPlusOnly,
@@ -492,12 +498,13 @@ function FlipCard({
   person: Person;
   width: number;
   plus: boolean;
+  flipped: boolean;
+  onFlip: (on: boolean) => void;
   onProfile: () => void;
   onReport: () => void;
   onPlusOnly: (what: string) => void;
 }) {
   const flip = useRef(new Animated.Value(0)).current;
-  const [back, setBack] = useState(false);
   const [sent, setSent] = useState(person.sent);
   const [saved, setSaved] = useState(Boolean(person.saved));
   const [problem, setProblem] = useState<string | null>(null);
@@ -517,13 +524,12 @@ function FlipCard({
     onError: (error) => setProblem(error instanceof Error ? error.message : "تعذّر الحفظ"),
   });
 
-  const turn = useCallback(
-    (to: boolean) => {
-      setBack(to);
-      Animated.timing(flip, { toValue: to ? 1 : 0, duration: 420, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
-    },
-    [flip],
-  );
+  // القلبُ بيد الشاشة لا البطاقة: بطاقةٌ تُقلب تُرجع ما قبلها.
+  const back = flipped;
+  useEffect(() => {
+    Animated.timing(flip, { toValue: flipped ? 1 : 0, duration: 420, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+  }, [flip, flipped]);
+  const turn = onFlip;
   const front = useMemo(() => flip.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }), [flip]);
   const rear = useMemo(() => flip.interpolate({ inputRange: [0, 1], outputRange: ["180deg", "360deg"] }), [flip]);
 

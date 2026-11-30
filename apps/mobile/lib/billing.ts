@@ -50,9 +50,11 @@ export const testStore = (): boolean => !huawei() && billingReady() && !STORE_KE
 /*
   دفعُ هواوي (القاعدة ٤٤٦) — لا RevenueCat: لا يدعم متجرَ هواوي. الجهازُ يفتح نافذةَ هواوي،
   وما تردّه يُرسل إلى خادمنا (`/v1/billing/huawei`) فيتحقّق منه عند هواوي ويودع ويستهلك.
-  والمعرّفاتُ نفسُها في المتجرين: `athar_plus_monthly`/`athar_plus_yearly` و`sku` الباقة.
+  والمعرّفاتُ في هواوي `athar_plus_monthly_sub`/`athar_plus_yearly_sub` — هواوي لا تقبل معرّفَ منتجٍ
+  حُذف، والأوّلان أُنشئا «مستهلكاً» ثمّ حُذفا. والقديمان يُسألان بعدهما احتياطاً، والأوّلُ الموجودُ لكلّ مدّةٍ يُعرض.
+  والخادمُ يحكم بنوع الشراء (اشتراك) لا بالمعرّف.
 */
-const HW_PLANS = ["athar_plus_monthly", "athar_plus_yearly"];
+const HW_PLANS = ["athar_plus_monthly_sub", "athar_plus_yearly_sub", "athar_plus_monthly", "athar_plus_yearly"];
 let hwUser: string | null = null;
 
 async function hwDeliver(data: string, type: number): Promise<{ ok: string; plus?: boolean }> {
@@ -170,10 +172,13 @@ let cached: Package[] = [];
 export async function plans(): Promise<Plan[]> {
   if (huawei() && hms) {
     const list = await hms.products(HW_PLANS, SUBSCRIPTION);
+    const seen = new Set<boolean>();
     return HW_PLANS.flatMap((id) => {
       const one = list.find((item) => item.productId === id);
       if (!one) return [];
-      const yearly = id.endsWith("yearly") || one.period === "P1Y";
+      const yearly = id.includes("yearly") || one.period === "P1Y";
+      if (seen.has(yearly)) return [];
+      seen.add(yearly);
       return [
         {
           id,

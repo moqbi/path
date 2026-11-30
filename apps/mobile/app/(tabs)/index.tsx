@@ -18,8 +18,9 @@ import { MomentCard, SPINE_W, SpineThread } from "../../components/moment-card";
 import { COVER_HEIGHT, CoverLayer } from "../../components/cover";
 import { Avatar } from "../../components/avatar";
 import { AthrMark } from "../../components/brand";
-import { BellIcon, ClockIcon, GlobeIcon, HomeIcon, PrivateIcon, RefreshIcon, SearchIcon, SparkIcon, StarIcon, WithIcon } from "../../components/icons";
+import { BellIcon, ClockIcon, HomeIcon, PrivateIcon, RefreshIcon, SearchIcon, SparkIcon, StarIcon, WithIcon } from "../../components/icons";
 import { openSearch } from "../../components/search-sheet";
+import { WorldButton } from "../../components/world-button";
 import { ComposerFan } from "../../components/composer-fan";
 import { Spot } from "../../components/spot";
 import { PlusEnded } from "../../components/plus-ended";
@@ -287,6 +288,8 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           paddingTop: insets.top + 8,
           paddingBottom: 8,
           backgroundColor: colors.chrome,
+          // فقاعةُ «اكتشف العالم» تتدلّى منه فوق الغلاف (القاعدة ٥٠٧).
+          zIndex: 20,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -341,16 +344,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           ) : null}
 
           {/* «اكتشف العالم» بين البحث والإشعارات (القاعدة ٥٠١) — للبالغين وحدهم، والخادمُ يحكم. */}
-          {me?.worldAccess && me.worldAccess !== "minor" ? (
-            <Pressable
-              onPress={() => router.push("/world" as never)}
-              hitSlop={6}
-              accessibilityLabel="اكتشف العالم"
-              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.08)" }}
-            >
-              <GlobeIcon size={20} color={colors.chromeInk} />
-            </Pressable>
-          ) : null}
+          {me?.worldAccess && me.worldAccess !== "minor" ? <WorldButton /> : null}
 
           {/*
             الإشعاراتُ أيقونةٌ هنا لا تبويب — **بقرار المالك** (القاعدة ٢٦١): شريطُ

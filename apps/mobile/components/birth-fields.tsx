@@ -1,23 +1,99 @@
-import { useEffect, useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, View, type TextStyle } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Animated, View, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle } from "react-native";
+import * as Haptics from "expo-haptics";
 import { Text } from "./type";
-import { ORIENTATIONS } from "../lib/stage";
 import { ar } from "../lib/format";
 
 /**
- * تاريخُ الميلاد (القاعدة ٥٠١) **اختيارٌ لا كتابة** (القاعدة ٥٠٢): يومٌ وشهرٌ وسنة، كلٌّ زرٌّ يفتح
- * قائمته — حقلٌ يُكتب يقبل «٣١/٢» و«٢٠٢٧». والقيمةُ «YYYY-MM-DD» أو فارغةٌ ما لم تكتمل، والخادمُ
- * يفحصها ويحسب العمرَ منها. وأيّامُ الشهر تتبع الشهرَ والسنة، فلا يُختار ٣٠ فبراير.
+ * تاريخُ الميلاد (القاعدة ٥٠١) **عجلاتٌ تُمرَّر** — **بقرار المالك** (القاعدة ٥٠٧)، ونقضاً لقوائم
+ * النوافذ في ٥٠٢: يومٌ وشهرٌ وسنة، كلٌّ عمودٌ يقف على صفّه في شريطٍ أوسط، وما بعُد عنه يبهت ويصغر.
+ * والقيمةُ «YYYY-MM-DD» **بعد أن تُحرَّك عجلةُ السنة** — عجلةٌ تبدأ على سنةٍ افتراضيّة لا تُرسَل
+ * قبل أن يختارها صاحبُها، وإلّا مرّ من لم يلمسها بعمرٍ ليس عمرَه. والخادمُ يفحصها ويحسب العمر.
+ * وأيّامُ الشهر تتبع الشهرَ والسنة، فلا يُختار ٣٠ فبراير.
  */
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
-type Part = "day" | "month" | "year";
+const ITEM = 40;
+const VISIBLE = 5;
+const PAD = ITEM * Math.floor(VISIBLE / 2);
 
-function daysIn(month: number | null, year: number | null): number {
-  if (!month) return 31;
-  return new Date(Date.UTC(year ?? 2000, month, 0)).getUTCDate();
+function daysIn(month: number, year: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
+
+type Item = { value: number; label: string };
+
+const Wheel = memo(function Wheel({
+  items,
+  value,
+  onPick,
+  flex,
+  ink,
+  fontSize,
+}: {
+  items: Item[];
+  value: number;
+  onPick: (value: number) => void;
+  flex: number;
+  ink: string;
+  fontSize: number;
+}) {
+  const index = Math.max(0, items.findIndex((item) => item.value === value));
+  const scrollY = useRef(new Animated.Value(index * ITEM)).current;
+  const ref = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null);
+  const shown = useRef(index);
+
+  // قيمةٌ تبدّلت من خارج العجلة (يومٌ ضاق عنه الشهر) تُدار إليها.
+  useEffect(() => {
+    if (shown.current !== index) {
+      shown.current = index;
+      ref.current?.scrollTo({ y: index * ITEM, animated: true });
+    }
+  }, [index]);
+
+  const settle = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const at = Math.min(items.length - 1, Math.max(0, Math.round(event.nativeEvent.contentOffset.y / ITEM)));
+      if (at !== shown.current) void Haptics.selectionAsync().catch(() => {});
+      shown.current = at;
+      onPick(items[at].value);
+    },
+    [items, onPick],
+  );
+
+  return (
+    <View style={{ flex, height: ITEM * VISIBLE }}>
+      <Animated.ScrollView
+        ref={ref as never}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+        snapToInterval={ITEM}
+        decelerationRate="fast"
+        contentOffset={{ x: 0, y: index * ITEM }}
+        contentContainerStyle={{ paddingVertical: PAD }}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        onMomentumScrollEnd={settle}
+        onScrollEndDrag={(event) => {
+          // سحبةٌ بلا اندفاع لا تُطلق نهايةَ الاندفاع.
+          if (!event.nativeEvent.velocity?.y) settle(event);
+        }}
+      >
+        {items.map((item, i) => {
+          const range = [(i - 2) * ITEM, (i - 1) * ITEM, i * ITEM, (i + 1) * ITEM, (i + 2) * ITEM];
+          const opacity = scrollY.interpolate({ inputRange: range, outputRange: [0.18, 0.45, 1, 0.45, 0.18], extrapolate: "clamp" });
+          const scale = scrollY.interpolate({ inputRange: range, outputRange: [0.82, 0.9, 1, 0.9, 0.82], extrapolate: "clamp" });
+          return (
+            <Animated.View key={item.value} style={{ height: ITEM, alignItems: "center", justifyContent: "center", opacity, transform: [{ scale }] }}>
+              <Text style={{ color: ink, fontSize, fontWeight: "700" }}>{item.label}</Text>
+            </Animated.View>
+          );
+        })}
+      </Animated.ScrollView>
+    </View>
+  );
+});
 
 export function BirthFields({
   onChange,
@@ -30,98 +106,62 @@ export function BirthFields({
   labelColor: string;
   placeholderColor: string;
 }) {
-  const [day, setDay] = useState<number | null>(null);
-  const [month, setMonth] = useState<number | null>(null);
-  const [year, setYear] = useState<number | null>(null);
-  const [open, setOpen] = useState<Part | null>(null);
+  const now = new Date().getUTCFullYear();
+  const [day, setDay] = useState(1);
+  const [month, setMonth] = useState(1);
+  const [year, setYear] = useState(now - 20);
+  const [touched, setTouched] = useState(false);
 
-  // يومٌ لا يتّسع له الشهرُ الجديد يُمحى ولا يُقصّ: من اختار ٣١ ثمّ فبراير يختار يومه من جديد.
+  const max = daysIn(month, year);
+  // يومٌ لا يتّسع له الشهرُ الجديد ينزل إلى آخر أيّامه.
   useEffect(() => {
-    if (day && day > daysIn(month, year)) setDay(null);
-  }, [day, month, year]);
+    if (day > max) setDay(max);
+  }, [day, max]);
 
   useEffect(() => {
-    onChange(
-      day && month && year ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` : "",
-    );
-  }, [day, month, year, onChange]);
+    onChange(touched ? `${year}-${String(month).padStart(2, "0")}-${String(Math.min(day, max)).padStart(2, "0")}` : "");
+  }, [day, month, year, max, touched, onChange]);
 
-  const options = useMemo(() => {
-    if (open === "day") return Array.from({ length: daysIn(month, year) }, (_, i) => ({ value: i + 1, label: ar(i + 1) }));
-    if (open === "month") return MONTHS.map((label, i) => ({ value: i + 1, label }));
-    if (open === "year") {
-      const now = new Date().getUTCFullYear();
-      return Array.from({ length: 101 }, (_, i) => ({ value: now - i, label: ar(now - i) }));
-    }
-    return [];
-  }, [open, month, year]);
+  const days = useMemo(() => Array.from({ length: max }, (_, i) => ({ value: i + 1, label: ar(i + 1) })), [max]);
+  const months = useMemo(() => MONTHS.map((label, i) => ({ value: i + 1, label })), []);
+  const years = useMemo(() => Array.from({ length: 101 }, (_, i) => ({ value: now - i, label: ar(now - i) })), [now]);
 
-  const current = open === "day" ? day : open === "month" ? month : year;
-  const pick = (value: number) => {
-    if (open === "day") setDay(value);
-    else if (open === "month") setMonth(value);
-    else if (open === "year") setYear(value);
-    setOpen(null);
-  };
+  const pickYear = useCallback((value: number) => {
+    setYear(value);
+    setTouched(true);
+  }, []);
 
   const ink = (fieldStyle.color as string) ?? "#fff";
-  const box = (part: Part, shown: string | null, placeholder: string, flex: number) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={placeholder}
-      onPress={() => setOpen(part)}
-      style={[fieldStyle as object, { flex, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }]}
-    >
-      <Text style={{ color: shown ? ink : placeholderColor, fontSize: (fieldStyle.fontSize as number) ?? 16, fontWeight: shown ? "700" : "400" }}>
-        {shown ?? placeholder}
-      </Text>
-      <Text style={{ color: placeholderColor, fontSize: 11 }}>▾</Text>
-    </Pressable>
-  );
+  const fontSize = (fieldStyle.fontSize as number) ?? 16;
 
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: 12, color: labelColor }}>تاريخ ميلادك — للتأكد من أهليتك، ولا يظهر لأحد</Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {box("day", day ? ar(day) : null, "اليوم", 1)}
-        {box("month", month ? MONTHS[month - 1] : null, "الشهر", 1.3)}
-        {box("year", year ? ar(year) : null, "السنة", 1.2)}
+      <View style={{ height: ITEM * VISIBLE, justifyContent: "center" }}>
+        {/* الشريطُ الأوسط: ما يقف فيه هو المختار. */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: PAD,
+            height: ITEM,
+            borderRadius: 12,
+            backgroundColor: fieldStyle.backgroundColor as string,
+            borderWidth: fieldStyle.borderWidth ?? 0,
+            borderColor: fieldStyle.borderColor as string,
+          }}
+        />
+        <View style={{ flexDirection: "row", gap: 4 }}>
+          <Wheel items={days} value={Math.min(day, max)} onPick={setDay} flex={0.8} ink={ink} fontSize={fontSize} />
+          <Wheel items={months} value={month} onPick={setMonth} flex={1.4} ink={ink} fontSize={fontSize} />
+          <Wheel items={years} value={year} onPick={pickYear} flex={1} ink={ink} fontSize={fontSize} />
+        </View>
       </View>
-
-      <Modal visible={open !== null} transparent animationType="fade" supportedOrientations={ORIENTATIONS} onRequestClose={() => setOpen(null)}>
-        <Pressable onPress={() => setOpen(null)} style={{ flex: 1, backgroundColor: "rgba(6,12,18,.55)", alignItems: "center", justifyContent: "center", padding: 28 }}>
-          <Pressable
-            onPress={() => {}}
-            style={{ width: "100%", maxWidth: 340, maxHeight: "70%", borderRadius: 22, backgroundColor: "#FBF8F2", paddingVertical: 14, overflow: "hidden" }}
-          >
-            <Text style={{ color: "#16212B", fontSize: 16, fontWeight: "800", textAlign: "center", marginBottom: 8 }}>
-              {open === "day" ? "اليوم" : open === "month" ? "الشهر" : "سنة الميلاد"}
-            </Text>
-            <FlatList
-              data={options}
-              keyExtractor={(item) => String(item.value)}
-              numColumns={open === "month" ? 2 : open === "day" ? 5 : 3}
-              key={open ?? "none"}
-              contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}
-              columnWrapperStyle={{ gap: 6 }}
-              initialScrollIndex={open === "year" && !year ? 6 : undefined}
-              getItemLayout={open === "year" ? (_, index) => ({ length: 50, offset: 50 * index, index }) : undefined}
-              renderItem={({ item }) => {
-                const on = item.value === current;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => pick(item.value)}
-                    style={{ flex: 1, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? "#16212B" : "#EFE9DD" }}
-                  >
-                    <Text style={{ color: on ? "#F6B93B" : "#16212B", fontSize: 15, fontWeight: on ? "800" : "600" }}>{item.label}</Text>
-                  </Pressable>
-                );
-              }}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {!touched ? (
+        <Text style={{ fontSize: 11.5, color: placeholderColor, textAlign: "center" }}>مرّر السنة لتختار سنة ميلادك</Text>
+      ) : null}
     </View>
   );
 }
