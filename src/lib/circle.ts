@@ -6,7 +6,7 @@ import { blockedWith } from "@/lib/visibility";
  * سقف الدائرة. لا يُشترى ولا يزيد بالاشتراك — هذا قرار منتج، لا رقم إعدادات.
  * كل ما يُباع في «آثار+» يدور حول الذاكرة والتعبير، لا حول توسيع الدائرة.
  */
-export const CIRCLE_CAP = 150;
+export const CIRCLE_CAP = 350;
 
 /** معرّفات من في دائرة المستخدم (المقبولون فقط)، بلا المستخدم نفسه. */
 export async function circleIds(userId: string): Promise<string[]> {

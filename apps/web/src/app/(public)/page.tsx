@@ -307,7 +307,7 @@ export default async function LandingPage() {
               <HeroPhone />
 
               <div className="l-float l-float-circle rise rise-5" aria-hidden>
-                <span className="l-num">١٥٠</span>
+                <span className="l-num">٣٥٠</span>
                 <span className="text-[11.5px] leading-snug text-ink-2">
                   صديقاً سقفُ دائرتك
                   <br />

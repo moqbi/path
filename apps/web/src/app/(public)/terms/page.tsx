@@ -56,7 +56,7 @@ export default function TermsPage() {
             <li>
               <strong>Store and subscription:</strong> store items (frames, themes, charms) are digital
               cosmetics with no cash value. ATHAR+ is an auto-renewing subscription purchased and cancelled
-              through the App Store or Google Play; refunds follow that store&rsquo;s policy. The 150-friend
+              through the App Store or Google Play; refunds follow that store&rsquo;s policy. The 350-friend
               circle limit is never sold.
             </li>
             <li>
@@ -145,7 +145,7 @@ export default function TermsPage() {
               لا لسياستنا.
             </li>
             <li>
-              سقفُ الدائرة مئةٌ وخمسون، ولا يُزاد بشراءٍ ولا باشتراك — ولن
+              سقفُ الدائرة ثلاثُمئةٍ وخمسون صديقاً، ولا يُزاد بشراءٍ ولا باشتراك — ولن
               نبيعه.
             </li>
           </ul>

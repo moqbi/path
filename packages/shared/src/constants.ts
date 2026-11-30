@@ -6,7 +6,7 @@
  */
 
 /** سقف الدائرة. لا يُباع ولا يُرفع باشتراك — هذا قرارُ منتَج لا رقم. */
-export const CIRCLE_CAP = 150;
+export const CIRCLE_CAP = 350;
 
 /** حدّ نصّ اللحظة بالحروف. */
 export const MOMENT_TEXT_MAX = 250;
