@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, FlatList, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -163,17 +163,6 @@ export default function World() {
   const cardWidth = Math.floor((width - side * 2 - gap) / 2);
   const shown = state.data?.on;
 
-  // الرأسُ يصعد مع التمرير حتى يبلغ «أظهرني» ثمّ يثبت، والبطاقاتُ تمرّ تحته (القاعدة ٥١٣).
-  const { height: windowHeight } = useWindowDimensions();
-  const navH = insets.top + 56;
-  const [topH, setTopH] = useState(0);
-  const [headH, setHeadH] = useState(0);
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const slide = useMemo(
-    () => scrollY.interpolate({ inputRange: [0, Math.max(1, topH)], outputRange: [0, -Math.max(1, topH)], extrapolate: "clamp" }),
-    [scrollY, topH],
-  );
-  const unslide = useMemo(() => Animated.multiply(slide, -1), [slide]);
 
   /**
    * الرأسُ (القاعدة ٥٠٤ — الاقتراح C): العنوانُ والسطران في طرف البداية والكرةُ تدور في الطرف الآخر،
@@ -302,22 +291,24 @@ export default function World() {
           ) : null}
         </Gate>
       ) : (
-        <View style={{ flex: 1, overflow: "hidden" }}>
-          <Animated.FlatList
+        <View style={{ flex: 1 }}>
+          {/* الرأسُ ثابتٌ كلُّه — العنوانُ والكرةُ والشريطُ و«أظهرني» — والبطاقاتُ تمرّ تحت الزرّ (القاعدة ٥١٣). */}
+          {header}
+          {pinBar}
+          <View style={{ flex: 1, overflow: "hidden" }}>
+          <FlatList
             data={people}
             keyExtractor={(p) => p.id}
             numColumns={2}
             columnWrapperStyle={{ gap, paddingHorizontal: side }}
             contentContainerStyle={{ gap, paddingBottom: insets.bottom + 30 }}
-            ListHeaderComponent={<View style={{ height: headH }} />}
-            scrollEventThrottle={16}
-            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+            ListHeaderComponent={<View style={{ height: 2 }} />}
             onEndReachedThreshold={0.6}
             onEndReached={() => {
               if (pages.hasNextPage && !pages.isFetchingNextPage) void pages.fetchNextPage();
             }}
             refreshControl={
-              <RefreshControl tintColor="#fff" progressViewOffset={headH} refreshing={false} onRefresh={() => setSeed(String(Math.floor(Math.random() * 1e6)))} />
+              <RefreshControl tintColor="#fff" refreshing={false} onRefresh={() => setSeed(String(Math.floor(Math.random() * 1e6)))} />
             }
             ListEmptyComponent={
               pages.isLoading ? (
@@ -348,23 +339,7 @@ export default function World() {
               />
             )}
           />
-          <Animated.View
-            pointerEvents="box-none"
-            onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))}
-            style={{ position: "absolute", top: 0, left: 0, right: 0, transform: [{ translateY: slide }] }}
-          >
-            <View onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))}>{header}</View>
-            <View style={{ overflow: "hidden" }}>
-              {/* أرضيّةُ الشاشة نفسُها في موضعها — شريطٌ مصمتٌ يُقرأ لوناً آخر فوق التدرّج. */}
-              <Animated.View
-                pointerEvents="none"
-                style={{ position: "absolute", left: 0, right: 0, top: -(navH + topH), height: windowHeight, transform: [{ translateY: unslide }] }}
-              >
-                <SceneGround />
-              </Animated.View>
-              {pinBar}
-            </View>
-          </Animated.View>
+          </View>
         </View>
       )}
 
