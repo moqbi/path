@@ -29,7 +29,16 @@ import { colors } from "../theme/tokens";
  */
 
 type Access = "ok" | "needBirth" | "minor" | "review" | "suspended" | "banned";
-type State = { access: Access; plus?: boolean; on: boolean; hidden: boolean; hasBirth: boolean; consent: { version: string; text: string } };
+type Correction = { state: "PENDING" | "APPROVED" | "REJECTED"; reason: string | null; createdAt: string; retryAt: string | null };
+type State = {
+  access: Access;
+  plus?: boolean;
+  on: boolean;
+  hidden: boolean;
+  hasBirth: boolean;
+  correction?: Correction | null;
+  consent: { version: string; text: string };
+};
 type Person = {
   id: string;
   name: string;
@@ -233,7 +242,14 @@ export default function World() {
           }}
         />
       ) : state.data.access !== "ok" ? (
-        <Gate {...BLOCKED[state.data.access]} />
+        <Gate {...BLOCKED[state.data.access]}>
+          {state.data.access === "minor" || state.data.access === "review" ? (
+            <CorrectionBox
+              correction={state.data.correction ?? null}
+              onDone={(next) => client.setQueryData(["world", "state"], next)}
+            />
+          ) : null}
+        </Gate>
       ) : (
         <FlatList
           data={people}
@@ -360,12 +376,98 @@ function PlusStrip({ plus, onPress }: { plus: boolean; onPress: () => void }) {
   );
 }
 
-function Gate({ title, body }: { title: string; body: string }) {
+function Gate({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
     <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 30, paddingTop: 10 }}>
       <Orbit enter={false} center={<Text style={{ fontSize: 58, lineHeight: 70 }}>🌍</Text>} />
       <Text style={{ color: "#fff", fontSize: 20, fontWeight: "800", marginTop: 14, textAlign: "center" }}>{title}</Text>
       <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 14, marginTop: 8, textAlign: "center", lineHeight: 23 }}>{body}</Text>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * طلبُ تصحيح تاريخ الميلاد (القاعدة ٥٠٣) لمن أغلقه عمرُه أو عُلّم للمراجعة: التاريخُ الصحيح وسببُه،
+ * ويحسمه المشرف من اللوحة. وما دام معلّقاً يُقال ذلك، والرفضُ يُقال بسببه ومتى يُطلب ثانيةً.
+ */
+function CorrectionBox({ correction, onDone }: { correction: Correction | null; onDone: (state: State) => void }) {
+  const [open, setOpen] = useState(false);
+  const [birth, setBirth] = useState("");
+  const [note, setNote] = useState("");
+  const send = useMutation({
+    mutationFn: () =>
+      api<State>("/v1/me/birth/correction", { method: "POST", body: JSON.stringify({ date: birth, note: note.trim() }) }),
+    onSuccess: (next) => {
+      setOpen(false);
+      onDone(next);
+    },
+  });
+
+  const pending = correction?.state === "PENDING";
+  const waiting = Boolean(correction?.retryAt);
+  return (
+    <View style={{ alignSelf: "stretch", marginTop: 18, alignItems: "center", gap: 8 }}>
+      {pending ? (
+        <View style={{ alignSelf: "stretch", padding: 14, borderRadius: 18, backgroundColor: GLASS, borderWidth: 1, borderColor: GLASS_LINE }}>
+          <Text style={{ color: AMBER, fontSize: 14.5, fontWeight: "800", textAlign: "center" }}>طلب التصحيح قيد المراجعة</Text>
+          <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 12.5, textAlign: "center", marginTop: 4, lineHeight: 20 }}>
+            ستراجعه الإدارة، ويتغيّر هذا الباب حين يُحسم.
+          </Text>
+        </View>
+      ) : (
+        <>
+          {correction?.state === "REJECTED" ? (
+            <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 12.5, textAlign: "center", lineHeight: 20 }}>
+              رُفض طلبك الأخير{correction.reason ? `: ${correction.reason}` : ""}
+              {waiting ? " — يمكنك تقديم طلب جديد بعد أسبوع من الرفض." : ""}
+            </Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            disabled={waiting}
+            onPress={() => setOpen(true)}
+            style={{ height: 46, paddingHorizontal: 22, borderRadius: 23, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: GLASS_LINE, opacity: waiting ? 0.45 : 1 }}
+          >
+            <Text style={{ color: "#fff", fontSize: 14.5, fontWeight: "800" }}>تاريخ ميلادي خطأ؟ اطلب تصحيحه</Text>
+          </Pressable>
+        </>
+      )}
+
+      <Modal visible={open} transparent animationType="fade" supportedOrientations={ORIENTATIONS} onRequestClose={() => setOpen(false)}>
+        <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(6,12,18,.6)", alignItems: "center", justifyContent: "center", padding: 22 }}>
+          <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 420, borderRadius: 26, backgroundColor: "#FBF8F2", padding: 20, gap: 12 }}>
+            <Text style={{ color: INK, fontSize: 19, fontWeight: "800", textAlign: "center" }}>تصحيح تاريخ الميلاد</Text>
+            <Text style={{ color: MUTED, fontSize: 13, textAlign: "center", lineHeight: 21 }}>
+              تراجعه الإدارة قبل أن يُعتمد، وقد تطلب منك ما يثبته عبر الدعم. والتاريخ لا يظهر لأحد.
+            </Text>
+            <BirthFields
+              onChange={setBirth}
+              labelColor={MUTED}
+              placeholderColor="#9AA0A6"
+              fieldStyle={{ height: 48, borderRadius: 12, paddingHorizontal: 10, fontSize: 15.5, color: INK, backgroundColor: "#EFE9DD" }}
+            />
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder="ما الخطأ؟ مثلاً: اخترت السنة خطأً"
+              placeholderTextColor="#9AA0A6"
+              multiline
+              maxLength={300}
+              style={{ minHeight: 76, borderRadius: 12, padding: 12, fontSize: 15, color: INK, backgroundColor: "#EFE9DD", textAlignVertical: "top" }}
+            />
+            {send.error instanceof Error ? <Text style={{ color: colors.live, fontSize: 12.5, textAlign: "center" }}>{send.error.message}</Text> : null}
+            <Pressable
+              accessibilityRole="button"
+              disabled={!birth || note.trim().length < 5 || send.isPending}
+              onPress={() => send.mutate()}
+              style={{ height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: "#1E2328", opacity: birth && note.trim().length >= 5 ? 1 : 0.45 }}
+            >
+              {send.isPending ? <Spinner color={AMBER} /> : <Text style={{ color: AMBER, fontSize: 15.5, fontWeight: "800" }}>أرسل الطلب</Text>}
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

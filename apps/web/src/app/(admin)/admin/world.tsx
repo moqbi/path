@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { moveWorld, setWorldFlag, setWorldLimits } from "@/app/actions";
+import { decideAgeCorrection, moveWorld, setWorldFlag, setWorldLimits } from "@/app/actions";
+import { ageOn } from "@athar/shared";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
 
@@ -34,7 +35,7 @@ export async function WorldSection() {
   const week = since(7);
   const month = since(30);
 
-  const [adults, minors, noBirth, shown, hidden, banned, review, grants, withdraws, requests, reports, limits, people, reviews] =
+  const [adults, minors, noBirth, shown, hidden, banned, review, grants, withdraws, requests, reports, limits, people, reviews, corrections, decided] =
     await Promise.all([
       prisma.user.count({ where: { birthDate: { lte: adultBy } } }),
       prisma.user.count({ where: { birthDate: { gt: adultBy } } }),
@@ -60,6 +61,13 @@ export async function WorldSection() {
         take: 50,
         select: { id: true, name: true, memberNo: true },
       }),
+      prisma.ageCorrection.findMany({
+        where: { state: "PENDING" },
+        orderBy: { createdAt: "asc" },
+        take: 50,
+        select: { id: true, requested: true, note: true, createdAt: true, user: { select: { id: true, name: true, memberNo: true, birthDate: true } } },
+      }),
+      prisma.ageCorrection.groupBy({ by: ["state"], where: { decidedAt: { gte: month } }, _count: { _all: true } }),
     ]);
 
   const limit = (key: string, fallback: number) => limits.find((row) => row.key === key)?.value ?? String(fallback);
@@ -80,6 +88,11 @@ export async function WorldSection() {
           <Stat label="طلبات صداقة من الاكتشاف" value={sent} hint={`آخر ٧ أيام · قُبل ${ar(accepted)}`} />
           <Stat label="بلاغات على حسابات مفتوحة" value={reports} />
           <Stat label="مراجعات عمر معلّقة" value={review} />
+          <Stat
+            label="طلبات تصحيح الميلاد"
+            value={corrections.length}
+            hint={`حُسم في ٣٠ يوماً: قُبل ${ar(decided.find((d) => d.state === "APPROVED")?._count._all ?? 0)} · رُفض ${ar(decided.find((d) => d.state === "REJECTED")?._count._all ?? 0)}`}
+          />
           <Stat label="مخفيّون من النتائج" value={hidden} />
           <Stat label="ممنوعون من الميزة" value={banned} />
         </div>
@@ -101,6 +114,49 @@ export async function WorldSection() {
             احفظ
           </button>
         </Saver>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-card p-4">
+        <h2 className="text-[15px] font-bold">طلبات تصحيح تاريخ الميلاد ({ar(corrections.length)})</h2>
+        <p className="mt-1 text-[12px] text-muted">
+          يكتبها صاحبُ الحساب من «اكتشف العالم». القبولُ يكتب التاريخ المطلوب، والرفضُ يُقال له بسببه ولا يطلب غيره قبل أسبوع. والسببُ في السجلّ بلا التاريخ.
+        </p>
+        {corrections.length ? (
+          <ul className="mt-3 flex flex-col gap-3">
+            {corrections.map((row) => {
+              const now = row.user.birthDate ? ageOn(row.user.birthDate) : null;
+              const asked = ageOn(row.requested);
+              return (
+                <li key={row.id} className="rounded-xl border border-line p-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                    <Link href={`/admin/u/${row.user.id}`} className="font-bold text-clay-ink">
+                      <bdi>{row.user.name}</bdi> · {ar(row.user.memberNo)}
+                    </Link>
+                    <span className="text-muted">
+                      {row.user.birthDate ? `الحاليّ ${row.user.birthDate.toISOString().slice(0, 10)} (${ar(now ?? 0)} سنة)` : "بلا تاريخ — قيد المراجعة"}
+                      {" ← "}
+                      المطلوب {row.requested.toISOString().slice(0, 10)} ({ar(asked)} سنة)
+                    </span>
+                    {asked < 13 ? <span style={{ color: "var(--color-live)" }}>دون ١٣</span> : asked < 18 ? <span className="text-muted">دون ١٨</span> : null}
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-wrap text-[13px]">«{row.note}»</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Saver action={decideAgeCorrection.bind(null, row.id, true)} className="flex flex-1 flex-wrap items-center gap-2">
+                      <input name="reason" required minLength={3} maxLength={200} placeholder="سبب القبول (للسجلّ)" className={`${FIELD} h-10 min-w-0 flex-1`} />
+                      <button type="submit" className="h-10 rounded-xl px-4 text-[13px] font-bold" style={SOLID}>اقبل</button>
+                    </Saver>
+                    <Saver action={decideAgeCorrection.bind(null, row.id, false)} className="flex flex-1 flex-wrap items-center gap-2">
+                      <input name="reason" required minLength={3} maxLength={200} placeholder="سبب الرفض (يصل صاحبه)" className={`${FIELD} h-10 min-w-0 flex-1`} />
+                      <button type="submit" className="h-10 rounded-xl border border-line px-4 text-[13px] font-bold" style={{ color: "var(--color-live)" }}>ارفض</button>
+                    </Saver>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-3 text-[13px] text-muted">لا طلبات معلّقة.</p>
+        )}
       </section>
 
       {reviews.length ? (

@@ -305,6 +305,8 @@ model User {
   discoverConsents DiscoverConsent[]
   discoverSaves    DiscoverSave[]   @relation("DiscoverSaver")
   discoverSavedBy  DiscoverSave[]   @relation("DiscoverSaved")
+  ageCorrections   AgeCorrection[]  @relation("AgeCorrectionOf")
+  ageDecisions     AgeCorrection[]  @relation("AgeCorrectionBy")
 
   /// تجهيزُ «كتاب سنتك» لكلّ سنة (القاعدة ٣٧٨).
   bookPrefs BookPrefs[]
@@ -1997,4 +1999,24 @@ model DiscoverSave {
 
   @@id([userId, targetId])
   @@index([targetId])
+}
+
+/// طلبُ تصحيح تاريخ الميلاد (القاعدة ٥٠٣): يكتبه صاحبُه، ويحسمه المشرفُ من اللوحة بسبب.
+/// التاريخُ المطلوب لا يُكتب على الحساب حتى يُقبل. وطلبٌ معلّقٌ واحدٌ لكلّ حساب.
+model AgeCorrection {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation("AgeCorrectionOf", fields: [userId], references: [id], onDelete: Cascade)
+  requested   DateTime  @db.Date
+  note        String
+  /// PENDING أو APPROVED أو REJECTED
+  state       String    @default("PENDING")
+  reason      String?
+  decidedById String?
+  decidedBy   User?     @relation("AgeCorrectionBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([state, createdAt])
+  @@index([userId, createdAt])
 }

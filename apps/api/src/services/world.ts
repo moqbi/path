@@ -78,6 +78,7 @@ export async function state(userId: string) {
     on: row.discoverOn,
     hidden: row.discoverHidden,
     hasBirth: Boolean(row.birthDate),
+    correction: await latestCorrection(userId),
     consent: { version: DISCOVER_CONSENT_VERSION, text: DISCOVER_CONSENT_TEXT },
   };
 }
@@ -104,6 +105,61 @@ export async function setBirth(userId: string, value: string) {
     where: { id: userId },
     data: { birthDate: birth, ageSource: "SELF", ageCheckedAt: new Date() },
   });
+  return state(userId);
+}
+
+const CORRECTION_NOTE_MIN = 5;
+const CORRECTION_NOTE_MAX = 300;
+/** بعد رفض طلبٍ لا يُقدَّم غيرُه قبل أسبوع — لا يُجرَّب تاريخٌ بعد تاريخ. */
+const CORRECTION_RETRY_DAYS = 7;
+
+async function latestCorrection(userId: string) {
+  const row = await prisma.ageCorrection.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    select: { state: true, reason: true, createdAt: true, decidedAt: true },
+  });
+  if (!row) return null;
+  const retryAt =
+    row.state === "REJECTED" && row.decidedAt
+      ? new Date(row.decidedAt.getTime() + CORRECTION_RETRY_DAYS * 86_400_000)
+      : null;
+  return {
+    state: row.state as "PENDING" | "APPROVED" | "REJECTED",
+    // سببُ الرفض يُقال لصاحبه، وسببُ القبول سجلٌّ للإدارة.
+    reason: row.state === "REJECTED" ? row.reason : null,
+    createdAt: row.createdAt.toISOString(),
+    retryAt: retryAt && retryAt > new Date() ? retryAt.toISOString() : null,
+  };
+}
+
+/**
+ * طلبُ تصحيح تاريخ الميلاد (القاعدة ٥٠٣): لمن كتب تاريخه أو عُلّم للمراجعة. التاريخُ المطلوب لا
+ * يُكتب على الحساب — يحسمه المشرفُ من اللوحة. وطلبٌ معلّقٌ واحد، وبعد الرفض أسبوعٌ قبل غيره.
+ */
+export async function requestCorrection(userId: string, value: string, note: string) {
+  const birth = parseBirth(value);
+  if (!birth || birth > new Date()) throw badRequest("تاريخ الميلاد غير صحيح");
+  const text = note.trim();
+  if (text.length < CORRECTION_NOTE_MIN) throw badRequest("اكتب سبب التصحيح");
+  if (text.length > CORRECTION_NOTE_MAX) throw badRequest("السبب أطول من المسموح");
+
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: { birthDate: true, ageReview: true } });
+  if (!row) throw notFound("لا يوجد هذا الحساب");
+  if (!row.birthDate && !row.ageReview) throw badRequest("لم تكتب تاريخ ميلادك بعد — اكتبه مباشرةً");
+
+  const last = await latestCorrection(userId);
+  if (last?.state === "PENDING") throw badRequest("لديك طلب تصحيح قيد المراجعة");
+  if (last?.retryAt) throw badRequest("رُفض طلبك الأخير — يمكنك تقديم طلب جديد بعد أسبوع من الرفض");
+
+  try {
+    await prisma.ageCorrection.create({ data: { userId, requested: birth, note: text } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw badRequest("لديك طلب تصحيح قيد المراجعة");
+    }
+    throw error;
+  }
   return state(userId);
 }
 

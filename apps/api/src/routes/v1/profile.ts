@@ -68,6 +68,17 @@ export const profileRoutes = new Hono()
     c.json(await world.setBirth(me(c), c.req.valid("json").date)),
   )
 
+  /** طلبُ تصحيح تاريخ الميلاد (القاعدة ٥٠٣) — يحسمه المشرف. */
+  .post(
+    "/birth/correction",
+    rateLimitUser(5, 3600),
+    zValidator("json", z.object({ date: z.string().max(10), note: z.string().max(400) })),
+    async (c) => {
+      const body = c.req.valid("json");
+      return c.json(await world.requestCorrection(me(c), body.date, body.note));
+    },
+  )
+
   /** البريد وحده خلف كلمة المرور: تغييرُه نقلٌ للحساب. */
   .put("/email", zValidator("json", emailChangeInput), async (c) =>
     c.json({ user: await profile.changeEmail(me(c), c.req.valid("json")) }),

@@ -362,10 +362,18 @@ export async function requestFriend(userId: string, targetId: string, source?: "
 export async function acceptFriend(userId: string, friendshipId: string) {
   const friendship = await prisma.friendship.findUnique({
     where: { id: friendshipId },
-    select: { id: true, requesterId: true, addresseeId: true, status: true },
+    select: { id: true, requesterId: true, addresseeId: true, status: true, source: true },
   });
   if (!friendship || friendship.addresseeId !== userId) throw notFound("لا يوجد هذا الطلب");
   if (friendship.status === "ACCEPTED") return { status: "ACCEPTED" as const };
+
+  // طلبٌ جاء من «اكتشف العالم» يُقبل والطرفان مؤهّلان الآن (القاعدة ٥٠٣): عمرٌ صُحّح أو منعٌ
+  // بعد الإرسال يُسقطه — الأهليّةُ تُفحص في كلّ باب لا عند الإرسال وحده.
+  if (friendship.source === "DISCOVER") {
+    const { accessOf } = await import("./world");
+    const [mine, theirs] = await Promise.all([accessOf(userId), accessOf(friendship.requesterId)]);
+    if (mine !== "ok" || theirs !== "ok") throw forbidden("لا يمكن قبول هذا الطلب الآن");
+  }
 
   await assertRoomForBoth(friendship.requesterId, friendship.addresseeId);
 
