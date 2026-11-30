@@ -3105,11 +3105,18 @@ export async function setWorldLimits(_prev: AdminResult, formData: FormData): Pr
 /** إخفاءُ حسابٍ من النتائج، أو منعُه من الميزة كلّها — بسطرٍ في السجلّ. */
 export async function setWorldFlag(userId: string, flag: "hidden" | "banned", on: boolean): Promise<void> {
   const admin = await requireAdmin();
+  // المنعُ يُسقط الظهورَ ويُكتب في سجلّ الموافقات (القاعدة ٥٠٥): من مُنع لم يسحب موافقتَه بيده.
+  const drop = flag === "banned" && on
+    ? await prisma.user.findUnique({ where: { id: userId }, select: { discoverOn: true } })
+    : null;
   await prisma.$transaction([
     prisma.user.update({
       where: { id: userId },
-      data: flag === "hidden" ? { discoverHidden: on } : { discoverBanned: on },
+      data: flag === "hidden" ? { discoverHidden: on } : on ? { discoverBanned: true, discoverOn: false } : { discoverBanned: false },
     }),
+    ...(drop?.discoverOn
+      ? [prisma.discoverConsent.create({ data: { userId, action: "REVOKED", version: DISCOVER_CONSENT_VERSION, text: "مُنع من اكتشف العالم من اللوحة", via: "admin" } })]
+      : []),
     prisma.moderationLog.create({
       data: {
         adminId: admin.id,

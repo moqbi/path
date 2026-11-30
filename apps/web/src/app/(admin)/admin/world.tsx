@@ -18,6 +18,18 @@ function Stat({ label, value, hint }: { label: string; value: number; hint?: str
   );
 }
 
+const CONSENT_LABEL: Record<string, string> = { GRANT: "وافق", WITHDRAW: "سحب موافقته", REVOKED: "سقطت (النظام)" };
+const VIA_LABEL: Record<string, string> = { app: "اكتشف العالم", settings: "الإعدادات", web: "الويب", admin: "اللوحة" };
+
+/** التاريخُ والساعةُ بتوقيت الرياض، ميلاديّاً (القاعدة ١١٨). */
+function stamp(date: Date): string {
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+    timeZone: "Asia/Riyadh",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
 /** بدايةُ يوم الرياض قبل `days` يوماً. */
 function since(days: number): Date {
   const now = new Date(Date.now() + 3 * 3600_000);
@@ -35,7 +47,7 @@ export async function WorldSection() {
   const week = since(7);
   const month = since(30);
 
-  const [adults, minors, noBirth, shown, hidden, banned, review, grants, withdraws, requests, reports, limits, people, reviews, corrections, decided] =
+  const [adults, minors, noBirth, shown, hidden, banned, review, grants, withdraws, requests, reports, limits, people, reviews, corrections, decided, consents] =
     await Promise.all([
       prisma.user.count({ where: { birthDate: { lte: adultBy } } }),
       prisma.user.count({ where: { birthDate: { gt: adultBy } } }),
@@ -68,6 +80,11 @@ export async function WorldSection() {
         select: { id: true, requested: true, note: true, createdAt: true, user: { select: { id: true, name: true, memberNo: true, birthDate: true } } },
       }),
       prisma.ageCorrection.groupBy({ by: ["state"], where: { decidedAt: { gte: month } }, _count: { _all: true } }),
+      prisma.discoverConsent.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: { id: true, action: true, version: true, via: true, createdAt: true, user: { select: { id: true, name: true, memberNo: true } } },
+      }),
     ]);
 
   const limit = (key: string, fallback: number) => limits.find((row) => row.key === key)?.value ?? String(fallback);
@@ -156,6 +173,39 @@ export async function WorldSection() {
           </ul>
         ) : (
           <p className="mt-3 text-[13px] text-muted">لا طلبات معلّقة.</p>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-line bg-card p-4">
+        <h2 className="text-[15px] font-bold">سجلّ الموافقات</h2>
+        <p className="mt-1 text-[12px] text-muted">
+          كلُّ منحٍ وسحبٍ للظهور صفٌّ بنصّ الموافقة ونسختها وطريقها ووقتها — المرجعُ إن اعترض أحدٌ أنّه ظهر بلا إذنه. أحدثُ خمسين، والكاملُ لكلّ حسابٍ في صفحته.
+        </p>
+        {consents.length ? (
+          <ul className="mt-3 flex flex-col divide-y divide-line">
+            {consents.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
+                <Link href={`/admin/u/${row.user.id}`} className="min-w-0 flex-1 truncate text-clay-ink">
+                  <bdi>{row.user.name}</bdi> · {ar(row.user.memberNo)}
+                </Link>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[11.5px] font-bold"
+                  style={
+                    row.action === "GRANT"
+                      ? { background: "color-mix(in srgb, #2FB36B 18%, transparent)", color: "#2FB36B" }
+                      : { background: "color-mix(in srgb, var(--color-live) 18%, transparent)", color: "var(--color-live)" }
+                  }
+                >
+                  {CONSENT_LABEL[row.action] ?? row.action}
+                </span>
+                <span className="text-[11.5px] text-muted">
+                  نسخة {row.version} · {VIA_LABEL[row.via] ?? row.via} · {stamp(row.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-[13px] text-muted">لا موافقات بعد.</p>
         )}
       </section>
 

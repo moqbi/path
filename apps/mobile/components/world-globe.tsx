@@ -118,7 +118,7 @@ export function PlusBanner({ plus, onPress }: { plus: boolean; onPress: () => vo
     <View
       style={{
         alignSelf: "stretch",
-        marginTop: 14,
+        marginTop: 16,
         borderRadius: 28,
         shadowColor: "#F6B93B",
         shadowOpacity: 0.35,
@@ -156,21 +156,22 @@ export function PlusBanner({ plus, onPress }: { plus: boolean; onPress: () => vo
           <Pressable
             accessibilityRole="button"
             onPress={onPress}
-            style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14, paddingHorizontal: 16 }}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 11, paddingHorizontal: 12 }}
           >
-            <CrownIcon size={30} color="#F6B93B" />
-            <Text style={{ flex: 1, color: "#fff", fontSize: 14, fontWeight: "700", lineHeight: 21 }}>
+            <CrownIcon size={22} color="#F6B93B" />
+            {/* سطرٌ واحد (القاعدة ٥٠٥): يصغر الخطُّ ليتّسع ولا يلتفّ. */}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, color: "#fff", fontSize: 12, fontWeight: "700" }}>
               {plus ? (
                 <>
-                  مزايا آثار+ <Text style={{ color: "#F6C766", fontSize: 14, fontWeight: "700" }}>مفعّلة لك</Text> في اكتشف العالم
+                  مزايا آثار+ <Text style={{ color: "#F6C766", fontSize: 12, fontWeight: "700" }}>مفعّلة لك</Text> في اكتشف العالم
                 </>
               ) : (
                 <>
-                  مشترك آثار+ <Text style={{ color: "#F6C766", fontSize: 14, fontWeight: "700" }}>يتمتع بميزات إضافية</Text> في اكتشف العالم
+                  مشترك آثار+ <Text style={{ color: "#F6C766", fontSize: 12, fontWeight: "700" }}>يتمتع بميزات إضافية</Text> في اكتشف العالم
                 </>
               )}
             </Text>
-            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700" }}>‹ معرفة المزيد</Text>
+            <Text numberOfLines={1} style={{ color: "#fff", fontSize: 11.5, fontWeight: "700" }}>‹ معرفة المزيد</Text>
           </Pressable>
         </View>
       </LinearGradient>
