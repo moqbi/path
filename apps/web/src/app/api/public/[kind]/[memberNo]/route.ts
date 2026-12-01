@@ -32,7 +32,9 @@ export async function GET(
   }
 
   const number = Number(memberNo);
-  if (!Number.isInteger(number) || number < 1) {
+  // رقمُ العضوية عمودُ Int4 (حدُّه ٢١٤٧٤٨٣٦٤٧): ما فوقه عددٌ صحيحٌ يجتاز
+  // الفحص ثمّ يرمي في Prisma «خارج المدى» فيردّ ٥٠٠ — فيُردّ «غير موجود» هنا.
+  if (!Number.isInteger(number) || number < 1 || number > 2_147_483_647) {
     return new NextResponse("غير موجود", { status: 404 });
   }
 
