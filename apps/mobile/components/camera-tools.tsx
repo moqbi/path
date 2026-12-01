@@ -23,6 +23,7 @@ import {
   type Constraint,
   type Recorder,
 } from "react-native-vision-camera";
+import { router } from "expo-router";
 import * as Sentry from "@sentry/react-native";
 import { Text } from "./type";
 import { ar } from "../lib/format";
@@ -565,6 +566,33 @@ export function HdrMark({ on }: { on: boolean }) {
     <View style={{ alignItems: "center", justifyContent: "center" }}>
       <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800", letterSpacing: 0.3 }}>HDR</Text>
       {on ? null : <View style={{ position: "absolute", width: 30, height: 1.6, backgroundColor: "#fff", transform: [{ rotate: "-35deg" }] }} />}
+    </View>
+  );
+}
+
+/**
+ * حدُّ الخطأ لشاشتَي الكاميرا (`export { CameraCrash as ErrorBoundary }` في المسار): خطأٌ في الرسم
+ * كان يترك الشاشةَ سوداء بلا زرّ رجوع. الآن يُكتب في Sentry ويُقال نصُّه، ومعه «أعد» و«رجوع».
+ */
+export function CameraCrash({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    Sentry.captureException(error, { tags: { area: "camera", where: "render" } });
+  }, [error]);
+  return (
+    <View style={{ flex: 1, backgroundColor: "#000", padding: 28, justifyContent: "center" }}>
+      <Text style={{ color: "#fff", fontSize: 17, fontWeight: "700", textAlign: "center", marginBottom: 10 }}>تعذّر تشغيل الكاميرا</Text>
+      <Text selectable style={{ color: "rgba(255,255,255,.7)", fontSize: 12, lineHeight: 20, textAlign: "center", marginBottom: 22 }}>
+        {error.message}
+      </Text>
+      <Pressable
+        onPress={() => void retry()}
+        style={{ height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.clay }}
+      >
+        <Text style={{ color: colors.onBrand, fontSize: 15, fontWeight: "700" }}>أعد المحاولة</Text>
+      </Pressable>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ height: 46, alignItems: "center", justifyContent: "center", marginTop: 6 }}>
+        <Text style={{ color: "rgba(255,255,255,.8)", fontSize: 13.5 }}>رجوع</Text>
+      </Pressable>
     </View>
   );
 }

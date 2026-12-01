@@ -250,3 +250,5 @@ function FlipMark() {
     </Svg>
   );
 }
+
+export { CameraCrash as ErrorBoundary } from "../components/camera-tools";

@@ -784,3 +784,5 @@ function MusicMenu({
     </Pressable>
   );
 }
+
+export { CameraCrash as ErrorBoundary } from "../../components/camera-tools";
