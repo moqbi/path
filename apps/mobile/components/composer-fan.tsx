@@ -8,9 +8,9 @@ import { playClose, playOpen } from "../lib/sound";
 import { Spot } from "./spot";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { barBottom } from "./glass-bar";
-import { useVerticalBar } from "../lib/vertical-bar";
+import { useSideBar } from "../lib/vertical-bar";
 import { colors } from "../theme/tokens";
-import { usePaneWidth } from "../lib/pane";
+import { useEdges, usePaneWidth } from "../lib/pane";
 
 /**
  * زرّ النشر وقائمته المتطايرة — على نمط Path.
@@ -87,7 +87,9 @@ export function ComposerFan() {
   // فوق الشريط الزجاجيّ العائم لا فوق حافّة الشاشة (القاعدة ٢٢٨).
   const insets = useSafeAreaInsets();
   // الشريطُ في جانب الشاشة على iPhone Duo: الزرُّ ينزل مكانَه ويبتعد عنه (القاعدة ٤٩٤).
-  const side = useVerticalBar();
+  const sideBar = useSideBar();
+  // وحافّةُ الشجرة كلُّها — الشريطُ وعمودُ شريط الحالة في iPhone Duo (القاعدة ٥١٤).
+  const edge = useEdges();
   const router = useRouter();
   const open = useFan((state) => state.open);
   const setOpen = (next: boolean | ((was: boolean) => boolean)) =>
@@ -146,8 +148,8 @@ export function ComposerFan() {
         // محسوبةٌ على ذلك (القاعدة ٨).
         style={{
           position: "absolute",
-          right: RIGHT + side.right,
-          bottom: barBottom(insets.bottom) + (side.vertical ? 0 : 62) + 14,
+          right: RIGHT + edge.right,
+          bottom: barBottom(insets.bottom) + (sideBar ? 0 : 62) + 14,
           width: SIZE,
           height: SIZE,
         }}
