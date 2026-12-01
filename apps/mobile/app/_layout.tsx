@@ -416,6 +416,11 @@ function Gate() {
       <Stack.Screen name="note/new" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
       {/* والقصّةُ الجديدة كاميرا بملء الشاشة تصعد كذلك (القاعدة ٢٧٠). */}
       <Stack.Screen name="stories/new" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
+      {/*
+        والكاميرا كذلك: تُفتح فوق نافذة النشر، وما يُدفع فوق نافذةٍ تعرضه آبل نافذةً تُسحب إلى أسفل —
+        فكان سحبُ الإضاءة العموديّ يُغلقها. نافذةٌ بملء الشاشة لا تُسحب، والإغلاقُ بـ«×».
+      */}
+      <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
     </Stack>
     <PathWatch />
     {/* نافذةُ الصورة هنا لا في البطاقة: لا جدَّ لها يلتقط سحبتها. */}
