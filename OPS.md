@@ -22,7 +22,7 @@ Cloudflare.
 | الواجهة البرمجيّة (`athar-api`، ٤٠٠٠) | `/v1/*` — يكلّمها الجوّال |
 | القاعدة | Postgres 16 على الخادم نفسه، خلف PgBouncer |
 | الملفّات | Cloudflare R2 `athar-media` (WEUR) |
-| الشهادة | Caddy يجدّدها بنفسه |
+| الشهادة | Cloudflare Origin CA في Caddy (بلا تجديد) — التفاصيل ٨٫٦ |
 | الجوّال | آبل: منشورٌ في المتجر، الإصدار **٠٫١٫٥** على SDK 58 (`ascAppId` `6814671198`) — ما فيه في `CHANGELOG.md` |
 | هواوي | AppGallery (App ID `119730833`): ٠٫١٫٥ **منشور** — ملفّ البناء `huawei`، ورابطُه يُكتب في اللوحة (`store.huawei`) فيظهر زرُّه في الموقع |
 | الآيباد | مدموجٌ في `main` (القاعدة ٤٦٤) **بلا بناء** — يحتاج ٠٫١٫٦ ولقطاتِ آيباد ١٣ بوصة |
@@ -642,14 +642,25 @@ sudo -iu athar psql "$DATABASE_URL" -c \
 
 وتبديلُ `AUTH_SECRET` يُبطل أسرارَ التحقّق كلَّها (مشفّرةٌ بمفتاحٍ منه)، فيضبطها الجميع من جديد.
 
-**Cloudflare Access أمام اللوحة** (بلا كود — من لوحة Cloudflare):
+**لا Cloudflare Access أمام اللوحة** — **بقرار المالك** (نقضاً لما كان هنا من إضافته):
+اللوحةُ متعدّدةُ المستخدمين تُدار من داخل التطبيق (منحُ الصلاحيات — القاعدتان ٧٣ و١١٥)،
+فقائمةُ هويّاتٍ منفصلةٌ في Cloudflare لكلّ مشرفٍ لا تُجدي، والمزوّدُ الوحيد المتاح في
+الحساب كان يطلب حساب Cloudflare لكلّ شخص. فالحارسُ حارسُ اللوحة نفسه: كلمةُ المرور أو
+رابطُ الجوّال (`/login/enter`)، ثمّ **TOTP**، ثمّ وثوقُ الجهاز وحدُّ المحاولات (القاعدتان
+٤٩٣ و١٨١). ومن يُمنح صلاحيةً من اللوحة يدخل بها، بلا أيّ إضافةٍ في Cloudflare.
 
-1. Zero Trust ← Access ← Applications ← Add ← Self-hosted.
-2. الاسم «لوحة آثار»، والنطاق `atharmts.com` بمسارين: `admin` و`login` — الثاني فيه
-   الدخولُ والتحقّق ورابطُ الجوّال (`/login/enter`). لا تُضف `/app` ولا `/tickets` ولا `/api`.
-3. مدّةُ الجلسة ٢٤ ساعة.
-4. Policy: Allow ← Include ← Emails ← بريدُك وبريدُ كلّ مشرف (لا نطاقاً كاملاً).
-5. طريقةُ الدخول One-time PIN (رمزٌ إلى البريد) — مفعّلةٌ افتراضاً.
+**وتقسيةُ الأصل خلف Cloudflare** (١ ديسمبر ٢٠٢٦ — `AUDIT.md`؛ وهذا ما يحمي اللوحةَ
+والنطاقَ كلَّه بدل Access):
 
-بعدها لا تُفتح `/admin` ولا `/login` إلا لبريدٍ في القائمة بعد رمزٍ يصله، ثمّ كلمةُ
-المرور أو رابطُ التطبيق، ثمّ رمزُ التحقّق. ومن يُمنح صلاحيةً يُضاف بريدُه هنا أيضاً.
+1. سجلّا `A`/`AAAA` للجذر و`www` **بالوكيل** (برتقاليّ)، وSSL/TLS = **Full (strict)**.
+   لا تُمرَّر سجلّاتُ البريد (`brevo*`، `img.noreply`، MX/TXT) — تبقى `DNS only`.
+2. شهادةُ **Cloudflare Origin CA** مثبّتةٌ في Caddy (`scripts/ops/Caddyfile` ← `tls`،
+   ومفتاحُها على الخادم `/etc/caddy/certs/origin.key` لا في المستودع)، فيوقف ACME —
+   فلا يكسره قفلُ الجدار. (أنشئها من SSL/TLS ← Origin Server ← Create Certificate.)
+3. جدارُ `ufw` يسمح لـ80/443 **من نطاقات Cloudflare فقط** (v4+v6، من `cloudflare.com/ips`)
+   مع إبقاء SSH — فلا يُتجاوَز Cloudflare بضرب عنوان الأصل مباشرةً:
+   ```bash
+   for ip in $(قائمةُ cloudflare.com/ips v4+v6); do sudo ufw allow proto tcp from $ip to any port 80,443 comment cloudflare; done
+   sudo ufw delete allow 80/tcp && sudo ufw delete allow 443/tcp   # احذف السماح العامّ
+   ```
+   وابقِ console في Vultr مفتوحةً تحسّباً لقفلِ SSH. وTRACE محظورٌ في Caddy (القاعدة ٣).
