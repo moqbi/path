@@ -1,4 +1,6 @@
+import { useContext } from "react";
 import { useWindowDimensions } from "react-native";
+import { SideContext } from "./pane";
 
 /**
  * مسرحُ القصّة والكاميرا: لوحةٌ رأسيّة بنسبة الجوّال (القاعدة ٤٦٨).
@@ -23,7 +25,9 @@ export function stageOf(width: number, height: number): Stage {
 
 export function useStage(): Stage {
   const { width, height } = useWindowDimensions();
-  return stageOf(width, height);
+  // iPhone Duo مطويّاً: الشاشةُ محشوّةٌ بعرض العمود الجانبيّ (القاعدة ٥١٤)، فالمسرحُ ما بقي
+  // لا عرضُ النافذة — وإلّا رُسمت القصّةُ أعرضَ من حاويتها فخرج «×» عن الحافّة.
+  return stageOf(width - useContext(SideContext), height);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { Spinner } from "../../components/spinner";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Pressable, Alert, ScrollView, Animated, PanResponder, useWindowDimensions } from "react-native";
+import { View, Pressable, Alert, ScrollView, Animated, PanResponder } from "react-native";
 import { useStage } from "../../lib/stage";
 import type { StorySticker, StoryText } from "@athar/shared";
 import { Audio } from "../../lib/av";
@@ -353,7 +353,7 @@ export default function StoryViewer() {
     البداية وما حولها نسخةٌ مغبّشةٌ منها، وما بقي لوحةٌ زجاجيّة: صاحبُها والوجوهُ والتعليق، ولصاحبها
     من شاهد ظاهراً دائماً. وما يطير من تفاعلٍ وتعليقٍ يطير على القصّة لا في اللوحة.
   */
-  const win = useWindowDimensions();
+  const win = { width: screen.window.width, height: screen.window.height };
   // القصّةُ في طرف البداية بحاشية ٢٤، واللوحةُ فيما بقي إن اتّسع لـ٢٨٠.
   const panelWidth = win.width - screen.width - 24 * 3;
   const staged = win.width > win.height && panelWidth >= 280;
