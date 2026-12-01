@@ -3,6 +3,7 @@ import { VideoBadge } from "../../../components/moment-video";
 import { MoodArt } from "../../../components/moment-card";
 import { createContext, useContext, useState } from "react";
 import { StudioPanel } from "../book-studio";
+import { WIDE_MIN } from "../../../lib/pane";
 import { View, FlatList, Pressable, Alert, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -60,8 +61,11 @@ export default function YearBook() {
   const router = useRouter();
   const { year } = useLocalSearchParams<{ year: string }>();
   const { width, height } = useWindowDimensions();
-  // الوضعُ الأفقيّ (القاعدة ٤٧٥): الكتابُ يساراً وتجهيزُه يميناً، لا الكتابُ بعرض الشاشة كلّها.
-  const side = width > height && width >= 640;
+  /*
+    الوضعُ الأفقيّ (القاعدة ٤٧٥) **والآيبادُ في الاتجاهين** (القاعدة ٥١٤): الكتابُ يساراً وتجهيزُه
+    يميناً، لا الكتابُ بعرض الشاشة كلّها.
+  */
+  const side = (width > height && width >= 640) || width >= WIDE_MIN;
   const [saving, setSaving] = useState(false);
 
   const book = useQuery({

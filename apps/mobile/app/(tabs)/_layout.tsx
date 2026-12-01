@@ -1,3 +1,4 @@
+import { useContext, useMemo } from "react";
 import { Platform } from "react-native";
 import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
@@ -7,7 +8,7 @@ import { ar } from "../../lib/format";
 import { colors } from "../../theme/tokens";
 import { useSession } from "../../lib/session";
 import { useTabAvatar } from "../../lib/tab-avatar";
-import { EdgeContext, SideContext } from "../../lib/pane";
+import { EdgeContext, SideContext, useEdges } from "../../lib/pane";
 import { useVerticalBar, useWatchVerticalBar } from "../../lib/vertical-bar";
 
 // الإصدارُ الجديد يجعلها أبناءَ `Trigger` لا تصديراتٍ مستقلّة (القاعدة ٣٩٨).
@@ -43,11 +44,23 @@ export default function TabsLayout() {
   */
   useWatchVerticalBar();
   const side = useVerticalBar();
+  // الشريطُ فوق حافّة الجذر لا مكانها (القاعدة ٥١٤).
+  const root = useEdges();
+  const rootSide = useContext(SideContext);
+  /*
+    والوحدةُ تقيس ما يغطّيه الشريطُ **داخل** شاشة التبويبات وحدها، فجذرٌ حشا عمودَ شريط الحالة
+    لا يُحسب مرّتين (القاعدة ٥١٤).
+  */
+  const own = side;
+  const edges = useMemo(
+    () => ({ left: root.left + own.left, right: root.right + own.right }),
+    [root.left, root.right, own.left, own.right],
+  );
 
   if (NATIVE_TABS) {
     return (
-      <SideContext.Provider value={side.left + side.right}>
-        <EdgeContext.Provider value={{ left: side.left, right: side.right }}>
+      <SideContext.Provider value={rootSide + own.left + own.right}>
+        <EdgeContext.Provider value={edges}>
       <NativeTabs
         backBehavior="history"
         tintColor={colors.clay}

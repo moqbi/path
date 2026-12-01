@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useContext, useEffect, useSyncExternalStore } from "react";
+import { SideContext } from "./pane";
 import { AppState, Platform, useWindowDimensions } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 
@@ -76,4 +77,15 @@ export function useWatchVerticalBar() {
     });
     return () => sub.remove();
   }, []);
+}
+
+/**
+ * هل الشريطُ في جانب الشاشة؟ ما قالته الوحدة، **أو** جذرٌ حشا عموداً جانبيّاً في شاشةٍ قائمة
+ * (القاعدة ٥١٤) — iPhone Duo مطويّاً، وإن لم تُجب الوحدةُ في بناءٍ قديم.
+ */
+export function useSideBar(): boolean {
+  const bar = useVerticalBar();
+  const side = useContext(SideContext);
+  const { width, height } = useWindowDimensions();
+  return bar.vertical || (side > 0 && height >= width);
 }

@@ -564,15 +564,43 @@ function SideSafe({ children }: { children: ReactNode }) {
     الكاميرا (نحو ٦٠) فبقيت العناصرُ في مكانها والفراغُ داخل الشاشة لا خارجها. فالحافّتان
     صفرٌ والآليّةُ باقيةٌ إن احتيج إليها: ما يُقرأ يبدأ من حشوته المعتادة (١٦–٢٠).
   */
-  const edges = NO_SIDES;
   // والمُدارُ أعلاه ٢٠ لا ١٢ (القاعدة ٤٧١): الشعارُ وأقراصُ الرأس كانت لاصقةً بأعلى الشاشة.
   const { width, height } = useWindowDimensions();
+  /*
+    **إلّا الشاشةَ القائمة** — **بقرار المالك** (القاعدة ٥١٤): الآيفونُ والآيبادُ قائمَين بلا هامشٍ
+    جانبيّ أصلاً، ومن له هامشٌ فيها فهو iPhone Duo مطويّاً — شريطُ الحالة والتبويباتُ عمودٌ في جانب
+    الشاشة. فالتطبيقُ كلُّه **بجانب العمود لا تحته**: هامشٌ حقيقيّ بلون الأرضيّة، فيأخذ زجاجُ
+    الشريط لونَها، ولا يقع تحته رأسٌ ولا غلافٌ ولا زرّ. والمُدارُ على قرار القاعدة ٤٧٠.
+  */
+  const portrait = height >= width;
+  const padLeft = portrait ? Math.round(insets.left) : 0;
+  const padRight = portrait ? Math.round(insets.right) : 0;
   const minTop = width > height ? 20 : 12;
-  const adjusted = useMemo(() => ({ ...insets, top: Math.max(insets.top, minTop) }), [insets, minTop]);
+  // وما حُشي لا يُحشى ثانيةً تحته.
+  const adjusted = useMemo(
+    () => ({
+      ...insets,
+      top: Math.max(insets.top, minTop),
+      left: padLeft ? 0 : insets.left,
+      right: padRight ? 0 : insets.right,
+    }),
+    [insets, minTop, padLeft, padRight],
+  );
   return (
     <SafeAreaInsetsContext.Provider value={adjusted}>
-      <SideContext.Provider value={0}>
-        <EdgeContext.Provider value={edges}>{children}</EdgeContext.Provider>
+      <SideContext.Provider value={padLeft + padRight}>
+        <EdgeContext.Provider value={NO_SIDES}>
+          <View
+            style={{
+              flex: 1,
+              paddingLeft: padLeft,
+              paddingRight: padRight,
+              backgroundColor: padLeft || padRight ? colors.groundSolid : undefined,
+            }}
+          >
+            {children}
+          </View>
+        </EdgeContext.Provider>
       </SideContext.Provider>
     </SafeAreaInsetsContext.Provider>
   );

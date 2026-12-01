@@ -43,6 +43,29 @@ public class VerticalBarModule: Module {
       edge = value.intValue
     }
 
+    /*
+      **والأدقُّ إطارُ الشريط نفسه** (القاعدة ٥١٤): ما يغطّيه داخل شاشة التبويبات. الجذرُ يحشو عمودَ
+      شريط الحالة في الشاشة القائمة، فالفرقُ بين الهامشين يخرج سالباً أو صفراً وإن كان الشريطُ
+      فوق المحتوى. شريطٌ أطولُ من عرضه مرّةً ونصفاً عموديّ، وجهتُه من منتصفه.
+    */
+    let bar = tabs.tabBar
+    if !bar.isHidden, bar.alpha > 0.01, bar.window != nil {
+      let frame = bar.convert(bar.bounds, to: tabs.view)
+      let bounds = tabs.view.bounds
+      if frame.height > frame.width * 1.5, frame.width > 20 {
+        let overlap = frame.intersection(bounds)
+        if !overlap.isNull, overlap.width > 20 {
+          if overlap.midX > bounds.midX {
+            let cover = Double(bounds.maxX - overlap.minX)
+            return ["vertical": true, "left": 0, "right": cover, "edge": edge]
+          } else {
+            let cover = Double(overlap.maxX - bounds.minX)
+            return ["vertical": true, "left": cover, "right": 0, "edge": edge]
+          }
+        }
+      }
+    }
+
     // جانبٌ يزيد وأسفلُ لا يزيد: الشريطُ في الجانب.
     let vertical = (left > 20 || right > 20) && bottom < 20
     return ["vertical": vertical, "left": Double(left), "right": Double(right), "edge": edge]
