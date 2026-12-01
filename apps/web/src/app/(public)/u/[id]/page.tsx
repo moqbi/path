@@ -27,7 +27,8 @@ type Props = { params: Promise<{ id: string }> };
 
 async function findPerson(raw: string) {
   const number = Number(raw);
-  if (!Number.isInteger(number) || number < 1) return null;
+  // حدُّ Int4 الأعلى: رقمٌ أضخم يجتاز الفحص ثمّ يرمي في Prisma فيردّ ٥٠٠.
+  if (!Number.isInteger(number) || number < 1 || number > 2_147_483_647) return null;
 
   return prisma.user.findUnique({
     where: { memberNo: number },
