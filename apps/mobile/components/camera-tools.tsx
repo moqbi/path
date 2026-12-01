@@ -384,8 +384,9 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
         torchMode={torch ? "on" : "off"}
         mirrorMode="auto"
         resizeMode="cover"
-        enableLowLightBoost={!plain && device.supportsLowLightBoost}
-        enableSmoothAutoFocus={!plain && mode === "video" && device.supportsSmoothAutoFocus}
+        // ما لا يدعمه الجهازُ لا يُمرَّر أصلاً: `false` الصريحةُ يرميها الإعدادُ «لا يدعم» فلا تبدأ الجلسة.
+        enableLowLightBoost={!plain && device.supportsLowLightBoost ? true : undefined}
+        enableSmoothAutoFocus={!plain && mode === "video" && device.supportsSmoothAutoFocus ? true : undefined}
         onStarted={() => {
           setReady(true);
           setFailure(null);
