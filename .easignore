@@ -25,3 +25,18 @@
 # مشروعاً «عارياً» فلا تُطبَّق الإضافات أصلاً.
 /apps/mobile/android/
 /apps/mobile/ios/
+
+# ───── أسرارٌ لا تُرفع إلى EAS بحال ─────
+# `.easignore` يحلّ محلّ `.gitignore` عند EAS ولا يكمّله، فما لم يُكتب هنا يُرفع
+# ولو تجاهله git: بناءٌ شُغّل من الخادم رفع `.env` ونسخَه الاحتياطيّة ورمزَ Expo.
+.env
+.env*
+*.p8
+.expo-token
+agconnect-services.json
+*-firebase-adminsdk-*.json
+# ومخرجاتُ بناءٍ قديمة لا حاجة إليها في البناء.
+*.ipa
+*.apk
+*.aab
+/apps/mobile/dist/

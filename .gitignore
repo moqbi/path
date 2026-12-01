@@ -23,3 +23,9 @@ GoogleService-Info.plist
 
 # قفلُ npm: المستودع بـpnpm، ووجودُ قفلين يجعل EAS يختار الخطأ منهما
 package-lock.json
+
+# نسخُ `.env` الاحتياطيّة ورمزُ Expo ومخرجاتُ البناء على الخادم.
+.env.bak*
+.expo-token
+*.ipa
+/apps/mobile/dist/
