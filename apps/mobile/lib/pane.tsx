@@ -2,6 +2,7 @@ import { currentPath, shake } from "./shake";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 
 /**
@@ -60,14 +61,26 @@ export function useChromePad(base: number) {
     **والمُدارُ يُبعد الرأسَ ١٦ أخرى** (القاعدة ٤٧١): المحتوى يصل الحافّتين (القاعدة ٤٧٠)،
     لكنّ الشعارَ وأقراصَ الرأس على حافّة الشاشة نفسها تُقرأ لاصقة.
   */
-  const { width, height } = useWindowDimensions();
-  const extra = width > height ? 16 : 0;
+  const extra = useControlSides();
   return {
     marginLeft: -bleed.left,
     marginRight: -bleed.right,
-    paddingLeft: base + extra + bleed.left + edge.left,
-    paddingRight: base + extra + bleed.right + edge.right,
+    paddingLeft: base + extra.left + bleed.left + edge.left,
+    paddingRight: base + extra.right + bleed.right + edge.right,
   };
+}
+
+/**
+ * ما يبتعد به زرٌّ عن حافّتَي الشاشة المُدارة (القاعدة ٥١٥): ١٦ على الأقلّ (القاعدة ٤٧١)، **وهامشُ الأمان
+ * الجانبيّ إن زاد عليها** — حسّاسُ الكاميرا في الآيفون المُدار، وعمودُ iPhone Duo مطويّاً ومفتوحاً. كان
+ * الهامشُ يُترك كلُّه (القاعدة ٤٧٠) فاختفى زرُّ الرجوع تحته في «خريطتي» والكتاب والمعرض. والمحتوى
+ * والخلفيّاتُ تبقى تصل الحافّة؛ الأزرارُ وحدها تبتعد.
+ */
+export function useControlSides(): Edges {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  if (width <= height) return NO_EDGES;
+  return { left: Math.max(16, insets.left), right: Math.max(16, insets.right) };
 }
 
 /** حشوةُ قائمةٍ تبتعد عن الحافّتين، و`bleed` لغلافٍ فيها يصلهما بهامشٍ سالب. */
