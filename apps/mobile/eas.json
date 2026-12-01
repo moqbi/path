@@ -70,7 +70,10 @@
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
         "SENTRY_ALLOW_FAILURE": "true"
       },
-      "channel": "production"
+      "channel": "production",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1"
+      }
     },
     "huawei": {
       "extends": "production",
