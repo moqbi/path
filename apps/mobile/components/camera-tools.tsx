@@ -23,6 +23,7 @@ import {
   type Constraint,
   type Recorder,
 } from "react-native-vision-camera";
+import * as Sentry from "@sentry/react-native";
 import { Text } from "./type";
 import { ar } from "../lib/format";
 import type { Shot } from "../lib/capture";
@@ -90,11 +91,28 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [ready, setReady] = useState(false);
+  /*
+    درجتان: الكاملةُ (الجهازُ الافتراضيّ وقيودُه)، ثمّ البسيطةُ (جهازُ الجهة الافتراضيّ بلا قيود).
+    جلسةٌ لا تبدأ في ثلاث ثوانٍ ونصف أو تردّ خطأً تنزل درجةً — معاينةٌ سوداء بلا سببٍ يُقرأ أسوأ
+    من كاميرا بلا HDR. والخطأُ يُكتب في Sentry ويُقال على الشاشة إن سقطت البسيطةُ أيضاً.
+  */
+  const [plain, setPlain] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const plainRef = useRef(false);
+  plainRef.current = plain;
+  const fail = (error: unknown, where: string) => {
+    const message = error instanceof Error ? error.message : String(error);
+    Sentry.captureException(error instanceof Error ? error : new Error(message), {
+      tags: { area: "camera", stage: plainRef.current ? "plain" : "full", where },
+    });
+    if (!plainRef.current) setPlain(true);
+    else setFailure(message);
+  };
 
   // الخلفيّةُ جهازٌ افتراضيٌّ بعدساته الثلاث، والأماميّةُ عدستُها وحدها.
   const device = useCameraDevice(
     facing,
-    facing === "back" ? { physicalDevices: ["ultra-wide-angle", "wide-angle", "telephoto"] } : undefined,
+    facing === "back" && !plain ? { physicalDevices: ["ultra-wide-angle", "wide-angle", "telephoto"] } : undefined,
   );
 
   /*
@@ -134,17 +152,26 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
   );
 
   const constraints = useMemo<Constraint[]>(() => {
-    if (!device) return [];
+    if (!device || plain) return [];
     if (mode === "picture") return device.supportsPhotoHDR && hdr ? [{ photoHDR: true }] : [];
     const list: Constraint[] = [{ fps: 30 }];
     if (device.supportsVideoStabilizationMode("auto")) list.push({ videoStabilizationMode: "auto" });
     return list;
-  }, [device, mode, hdr]);
+  }, [device, mode, hdr, plain]);
+
+  // مهلةُ البدء: لا `onStarted` في ثلاث ثوانٍ ونصف = درجةٌ أبسط.
+  useEffect(() => {
+    if (ready || !device || !active) return;
+    const timer = setTimeout(() => fail(new Error("camera did not start"), "timeout"), 3500);
+    return () => clearTimeout(timer);
+  }, [ready, device?.id, active, plain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const minBias = Math.max(-2, device?.minExposureBias ?? 0);
   const maxBias = Math.min(2, device?.maxExposureBias ?? 0);
   const canExpose = Boolean(device?.supportsExposureBias) && maxBias > minBias;
 
+  const readyRef = useRef(false);
+  readyRef.current = ready;
   const recordingRef = useRef(false);
   recordingRef.current = recording;
   const flip = () => {
@@ -333,6 +360,7 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
     ready,
     recording,
     elapsed,
+    failure,
     shoot,
     roll,
     chips: {
@@ -355,11 +383,21 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
         torchMode={torch ? "on" : "off"}
         mirrorMode="auto"
         resizeMode="cover"
-        enableLowLightBoost={device.supportsLowLightBoost}
-        enableSmoothAutoFocus={mode === "video" && device.supportsSmoothAutoFocus}
-        onStarted={() => setReady(true)}
+        enableLowLightBoost={!plain && device.supportsLowLightBoost}
+        enableSmoothAutoFocus={!plain && mode === "video" && device.supportsSmoothAutoFocus}
+        onStarted={() => {
+          setReady(true);
+          setFailure(null);
+        }}
         onStopped={() => setReady(false)}
-        onError={() => setReady(false)}
+        onError={(error) => {
+          // خطأُ إعدادٍ بعد البدء (ضوءٌ أو تقريب) لا يُسقط جلسةً تعمل.
+          if (readyRef.current) {
+            Sentry.captureException(error, { tags: { area: "camera", where: "running" } });
+            return;
+          }
+          fail(error, "session");
+        }}
       />
     ) : null,
   };
@@ -373,6 +411,12 @@ export function CameraStage({ rig }: { rig: CameraRig }) {
     <>
       {rig.view}
       <GridLines on={rig.grid} />
+      {rig.failure ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: 24, right: 24, top: "42%", alignItems: "center" }}>
+          <Text style={{ color: "#fff", fontSize: 14, fontWeight: "700", textAlign: "center" }}>تعذّر تشغيل الكاميرا</Text>
+          <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 11.5, marginTop: 6, textAlign: "center" }}>{rig.failure}</Text>
+        </View>
+      ) : null}
       {/* فوق الكاميرا وتحت الأزرار: إصبعان يقرّبان، وضغطةٌ تركّز، وضغطتان تبدّلان، وسحبٌ يُفتّح. */}
       <View {...rig.gestures.panHandlers} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
         <FocusMark focus={rig.focus} exposure={rig.canExpose ? (rig.exposure - rig.minBias) / (rig.maxBias - rig.minBias || 1) : null} />
