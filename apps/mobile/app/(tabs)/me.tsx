@@ -1,6 +1,6 @@
 import { Spinner } from "../../components/spinner";
 import { GalleryLobby } from "../../components/gallery-lobby";
-import { useChromePad, useEdgePad } from "../../lib/pane";
+import { useChromePad, useEdgePad, useDuoPad } from "../../lib/pane";
 import { useBarSpace } from "../../components/glass-bar";
 import { usePullLogo } from "../../components/logo-refresh";
 import { TabBackdrop } from "../../components/tab-backdrop";
@@ -165,6 +165,8 @@ function Action({
  * تحته على الخيط نفسه الذي في «اللحظات».
  */
 export function Me() {
+  // بجانب العمود الجانبيّ في iPhone Duo (القاعدة ٥١٤).
+  const duoPad = useDuoPad();
   // المحتوى يمرّ تحت الشريط الزجاجيّ، وآخرُه يُقرأ فوقه (القاعدة ٢٢٨).
   const barSpace = useBarSpace();
   const chromePad = useChromePad(20);
@@ -220,7 +222,7 @@ export function Me() {
   const s = stats.data;
 
   return (
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground, ...duoPad }}>
       <TabBackdrop />
       {/* الرأس: العلامة، ففاصل، فاسم الشاشة — والمشاركة في الطرف المقابل. */}
       <View

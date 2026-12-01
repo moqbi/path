@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { View, Pressable, Image, Animated, Easing, useWindowDimensions } from "react-native";
 import { Text } from "./type";
 import { useRouter } from "expo-router";
@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { barBottom } from "./glass-bar";
 import { useSideBar } from "../lib/vertical-bar";
 import { colors } from "../theme/tokens";
-import { useEdges, usePaneWidth } from "../lib/pane";
+import { DuoContext, useEdges, usePaneWidth } from "../lib/pane";
 
 /**
  * زرّ النشر وقائمته المتطايرة — على نمط Path.
@@ -90,6 +90,7 @@ export function ComposerFan() {
   const sideBar = useSideBar();
   // وحافّةُ الشجرة كلُّها — الشريطُ وعمودُ شريط الحالة في iPhone Duo (القاعدة ٥١٤).
   const edge = useEdges();
+  const duo = useContext(DuoContext);
   const router = useRouter();
   const open = useFan((state) => state.open);
   const setOpen = (next: boolean | ((was: boolean) => boolean)) =>
@@ -148,7 +149,7 @@ export function ComposerFan() {
         // محسوبةٌ على ذلك (القاعدة ٨).
         style={{
           position: "absolute",
-          right: RIGHT + edge.right,
+          right: RIGHT + edge.right + duo.right,
           bottom: barBottom(insets.bottom) + (sideBar ? 0 : 62) + 14,
           width: SIZE,
           height: SIZE,

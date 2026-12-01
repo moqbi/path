@@ -1,5 +1,5 @@
 import { Spinner } from "../../components/spinner";
-import { useChromePad, useEdgePad } from "../../lib/pane";
+import { useChromePad, useEdgePad, useDuoPad } from "../../lib/pane";
 import { BackChevron } from "../../components/screen-header";
 import { MemoriesCard } from "../../components/memories-card";
 import { TabBackdrop } from "../../components/tab-backdrop";
@@ -59,6 +59,8 @@ const rubber = (dy: number) => (dy <= 0 ? 0 : PULL_MAX * (1 - Math.exp(-dy / 119
 const COVER_THREAD = 22;
 
 export function Timeline({ lens }: { lens?: { with: string } } = {}) {
+  // بجانب العمود الجانبيّ في iPhone Duo (القاعدة ٥١٤).
+  const duoPad = useDuoPad();
   // المحتوى يمرّ تحت الشريط الزجاجيّ، وآخرُه يُقرأ فوقه (القاعدة ٢٢٨).
   const barSpace = useBarSpace();
   const chromePad = useChromePad(16);
@@ -270,7 +272,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
   if (!me) return null;
 
   return (
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground, ...duoPad }}>
       <TabBackdrop />
       {/*
         الرأس: العلامة ثم ATHAR، و«آثار+» قبل الرسائل.

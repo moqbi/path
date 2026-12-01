@@ -1,5 +1,5 @@
 import { Spinner } from "../components/spinner";
-import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Animated, AppState, Appearance, I18nManager, Platform, View, StyleSheet, useWindowDimensions } from "react-native";
 import { MediaImage } from "../components/media-image";
 import { enableLegacyHeaderAppearance, Stack, usePathname, useRouter, useSegments } from "expo-router";
@@ -8,7 +8,7 @@ import * as Notifications from "expo-notifications";
 import { onPush, type PushData } from "../lib/push-open";
 import { enablePush } from "../lib/push";
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { BleedContext, EdgeContext, SideContext, useEdges } from "../lib/pane";
+import { BleedContext, DuoContext, EdgeContext, SideContext, useEdges } from "../lib/pane";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import {
@@ -569,12 +569,17 @@ function SideSafe({ children }: { children: ReactNode }) {
   /*
     **إلّا الشاشةَ القائمة** — **بقرار المالك** (القاعدة ٥١٤): الآيفونُ والآيبادُ قائمَين بلا هامشٍ
     جانبيّ أصلاً، ومن له هامشٌ فيها فهو iPhone Duo مطويّاً — شريطُ الحالة والتبويباتُ عمودٌ في جانب
-    الشاشة. فالتطبيقُ كلُّه **بجانب العمود لا تحته**: هامشٌ حقيقيّ بلون الأرضيّة، فيأخذ زجاجُ
-    الشريط لونَها، ولا يقع تحته رأسٌ ولا غلافٌ ولا زرّ. والمُدارُ على قرار القاعدة ٤٧٠.
+    الشاشة. فالشاشاتُ **بجانب العمود لا تحته** (`DuoContext`): كلُّ شاشةٍ تُحشى بحشوةٍ حقيقيّة بلون
+    الأرضيّة فيأخذ زجاجُ الشريط لونَها. **والجذرُ نفسُه لا يُحشى**: الشريطُ يجلس في حافّة متحكّم
+    التبويبات، فحشوُ ما يحمله أدخلَ الشريطَ إلى الشاشة فوق المحتوى. والمُدارُ على القاعدة ٤٧٠.
   */
   const portrait = height >= width;
   const padLeft = portrait ? Math.round(insets.left) : 0;
   const padRight = portrait ? Math.round(insets.right) : 0;
+  const duo = useMemo(
+    () => (padLeft || padRight ? { left: padLeft, right: padRight } : NO_SIDES),
+    [padLeft, padRight],
+  );
   const minTop = width > height ? 20 : 12;
   // وما حُشي لا يُحشى ثانيةً تحته.
   const adjusted = useMemo(
@@ -589,18 +594,9 @@ function SideSafe({ children }: { children: ReactNode }) {
   return (
     <SafeAreaInsetsContext.Provider value={adjusted}>
       <SideContext.Provider value={padLeft + padRight}>
-        <EdgeContext.Provider value={NO_SIDES}>
-          <View
-            style={{
-              flex: 1,
-              paddingLeft: padLeft,
-              paddingRight: padRight,
-              backgroundColor: padLeft || padRight ? colors.groundSolid : undefined,
-            }}
-          >
-            {children}
-          </View>
-        </EdgeContext.Provider>
+        <DuoContext.Provider value={duo}>
+          <EdgeContext.Provider value={NO_SIDES}>{children}</EdgeContext.Provider>
+        </DuoContext.Provider>
       </SideContext.Provider>
     </SafeAreaInsetsContext.Provider>
   );
@@ -631,7 +627,19 @@ const FULL_BLEED = new Set([
 
 function EdgeScreen({ route, children }: { route: { name: string }; children: ReactNode }) {
   const edges = useEdges();
+  const duo = useContext(DuoContext);
   const full = FULL_BLEED.has(route.name);
+  // iPhone Duo مطويّاً: الشاشةُ بجانب العمود (القاعدة ٥١٤) — والتبويباتُ تحشو كلٌّ شاشتَها بنفسها.
+  if ((duo.left || duo.right) && route.name !== "(tabs)") {
+    return (
+      <View
+        style={{ flex: 1, paddingLeft: duo.left, paddingRight: duo.right, backgroundColor: colors.groundSolid }}
+      >
+        {/* ما حُشي هنا لا يُحشى ثانيةً — «آثارنا» تقرأ `Timeline` الذي يحشو نفسَه في التبويب. */}
+        <DuoContext.Provider value={NO_SIDES}>{children}</DuoContext.Provider>
+      </View>
+    );
+  }
   return (
     <BleedContext.Provider value={full ? NO_SIDES : edges}>
       <EdgeContext.Provider value={full ? edges : NO_SIDES}>

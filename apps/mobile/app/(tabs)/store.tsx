@@ -1,5 +1,5 @@
 import { Spinner } from "../../components/spinner";
-import { useChromePad, useEdgePad } from "../../lib/pane";
+import { useChromePad, useEdgePad, useDuoPad } from "../../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { usePullLogo } from "../../components/logo-refresh";
 import { useTabTop } from "../../lib/tab-top";
@@ -61,6 +61,8 @@ function Row({
  * المحدودة — صفوفٌ تُشتقّ من الأصناف لا تُرصف يدوياً.
  */
 export default function Store() {
+  // بجانب العمود الجانبيّ في iPhone Duo (القاعدة ٥١٤).
+  const duoPad = useDuoPad();
   // ضغطةُ التبويب المفتوح ترجع إلى أعلاه (القاعدة ١٥٧).
   const list = useRef<ScrollViewInstance | null>(null);
   const chromePad = useChromePad(20);
@@ -181,7 +183,7 @@ export default function Store() {
   const grouped = kindTab && data ? groupOf(kindTab, data.items) : [];
 
   return (
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground, ...duoPad }}>
       <TabBackdrop />
       <View
         style={{
