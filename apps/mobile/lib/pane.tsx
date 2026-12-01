@@ -34,6 +34,18 @@ export const EdgeContext = createContext<Edges>(NO_EDGES);
 /** ما حشاه أبٌ من الحافّتين: الرأسُ يخرج إليه بهامشٍ سالب فيصل الحافّة. */
 export const BleedContext = createContext<Edges>(NO_EDGES);
 
+/**
+ * عمودُ شريط الحالة والتبويبات في جانب iPhone Duo مطويّاً (القاعدة ٥١٤): كلُّ شاشةٍ تُحشى به
+ * حشوةً حقيقيّة فتجلس بجانبه — شاشاتُ المكدّس في `EdgeScreen`، والتبويباتُ بـ`useDuoPad`.
+ */
+export const DuoContext = createContext<Edges>(NO_EDGES);
+
+/** حشوةُ جذر شاشة التبويب بجانب العمود الجانبيّ. */
+export function useDuoPad() {
+  const duo = useContext(DuoContext);
+  return { paddingLeft: duo.left, paddingRight: duo.right };
+}
+
 export function useEdges(): Edges {
   return useContext(EdgeContext);
 }

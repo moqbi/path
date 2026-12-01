@@ -48,10 +48,10 @@ export default function TabsLayout() {
   const root = useEdges();
   const rootSide = useContext(SideContext);
   /*
-    والوحدةُ تقيس ما يغطّيه الشريطُ **داخل** شاشة التبويبات وحدها، فجذرٌ حشا عمودَ شريط الحالة
-    لا يُحسب مرّتين (القاعدة ٥١٤).
+    وعمودُ iPhone Duo تحشوه كلُّ شاشةِ تبويبٍ بنفسها (`useDuoPad` — القاعدة ٥١٤)، فما قاسته الوحدةُ
+    من الشريط في ذلك العمود لا يُضاف إليه: كان سيُحسب مرّتين.
   */
-  const own = side;
+  const own = rootSide > 0 ? { left: 0, right: 0, vertical: side.vertical } : side;
   const edges = useMemo(
     () => ({ left: root.left + own.left, right: root.right + own.right }),
     [root.left, root.right, own.left, own.right],

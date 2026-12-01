@@ -26,7 +26,7 @@ import { ar, presence } from "../../lib/format";
 import { useSession } from "../../lib/session";
 import { NameTag } from "../../components/name-tag";
 import { colors } from "../../theme/tokens";
-import { go, useEdgePad } from "../../lib/pane";
+import { go, useEdgePad, useDuoPad } from "../../lib/pane";
 import { Split } from "../../components/split";
 
 /**
@@ -55,6 +55,8 @@ const onlineNow = (lastSeenAt: string | null) =>
   Boolean(lastSeenAt) && Date.now() - new Date(lastSeenAt as string).getTime() < 3 * 60_000;
 
 export function Circle() {
+  // بجانب العمود الجانبيّ في iPhone Duo (القاعدة ٥١٤).
+  const duoPad = useDuoPad();
   // ضغطةُ التبويب المفتوح ترجع إلى أعلاه (القاعدة ١٥٧).
   const list = useRef<Pick<FlatList, "scrollToOffset"> | null>(null);
   const listPad = useEdgePad(0);
@@ -169,7 +171,7 @@ export function Circle() {
     : [];
 
   return (
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground, ...duoPad }}>
       <TabBackdrop />
       <ScreenHeader
         title="الأصدقاء"

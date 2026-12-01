@@ -27,7 +27,7 @@ import { useSession } from "../../lib/session";
 import { ar, presence, relative } from "../../lib/format";
 import { NameTag } from "../../components/name-tag";
 import { colors } from "../../theme/tokens";
-import { go, useEdgePad } from "../../lib/pane";
+import { go, useEdgePad, useDuoPad } from "../../lib/pane";
 import { Split } from "../../components/split";
 
 type Row = {
@@ -90,6 +90,8 @@ function Last({ row, meId }: { row: Row; meId: string }) {
 }
 
 export function Messages() {
+  // بجانب العمود الجانبيّ في iPhone Duo (القاعدة ٥١٤).
+  const duoPad = useDuoPad();
   // ضغطةُ التبويب المفتوح ترجع إلى أعلاه (القاعدة ١٥٧).
   const listRef = useRef<Pick<FlatList, "scrollToOffset"> | null>(null);
   const listPad = useEdgePad(0);
@@ -190,7 +192,7 @@ export function Messages() {
   return (
     // المحادثاتُ تبويبٌ في الشريط (القاعدة ٢٦١): لا رجوعَ منها، فلا سحبَ حافّة.
     <>
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground, ...duoPad }}>
       <TabBackdrop />
       <ScreenHeader
         title="المحادثات"
