@@ -670,7 +670,7 @@ function FlipCard({
       {!back && person.rank && person.rank <= 3 ? (
         // خارج الصندوق المقصوص (البطاقة `overflow:hidden`) فلا يُقصّ: أكثرُه فوق الحافّة،
         // ومائلٌ كأنّه ملبوسٌ على ركن البطاقة.
-        <View pointerEvents="none" style={{ position: "absolute", top: -18, right: 10, zIndex: 10, transform: [{ rotate: "-16deg" }] }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: -18, right: 10, zIndex: 10, transform: [{ rotate: "16deg" }] }}>
           <RankCrown size={38} metal={RANK_METAL[person.rank]} />
         </View>
       ) : null}
