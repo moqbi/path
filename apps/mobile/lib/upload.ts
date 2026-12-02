@@ -1,4 +1,5 @@
-import { File, UploadType } from "expo-file-system";
+import { File } from "expo-file-system";
+import { uploadAsync, FileSystemUploadType, FileSystemSessionType } from "expo-file-system/legacy";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { api, baseUrl, currentAccess, renewAccess } from "./api";
 
@@ -73,11 +74,14 @@ export async function uploadFile(
  */
 export async function uploadVoice(uri: string, mime: string): Promise<string> {
   if (!uri.startsWith("file://")) return uploadFile(uri, mime, "VOICE");
-  const file = new File(uri);
   const attempt = () =>
-    file.upload(`${baseUrl}/v1/media/voice`, {
+    uploadAsync(`${baseUrl}/v1/media/voice`, uri, {
       httpMethod: "POST",
-      uploadType: UploadType.BINARY_CONTENT,
+      uploadType: FileSystemUploadType.BINARY_CONTENT,
+      // جلسةٌ أماميّة لا خلفيّة: الخلفيّةُ في expo-file-system 58 تُنشئ URLSession
+      // تسأل مستجيبَ AppDelegate بتوكيد طابورٍ يفشل خارج الخيط الرئيسيّ فيسقط
+      // التطبيق أصليّاً (EXC_BREAKPOINT) ساعةَ النشر. والأماميّةُ تدفق الملفّ كما هو.
+      sessionType: FileSystemSessionType.FOREGROUND,
       headers: {
         "content-type": mime,
         ...(currentAccess() ? { authorization: `Bearer ${currentAccess()}` } : {}),
@@ -152,13 +156,14 @@ async function send(
 ): Promise<{ mediaId: string; commit: { seconds?: number; peaks?: number[] } }> {
 
   /*
-    الملفُّ على الجهاز يُقرأ ويُرفع بـ`expo-file-system` (القاعدة ٤٠١) لا بـ`fetch(file://).blob()`:
+    الملفُّ على الجهاز يُرفع بـ`uploadAsync` الأصليّة (القاعدة ٤٠١) لا بـ`fetch(file://).blob()`:
     منذ React Native 0.88 صار الرفعُ بالأخيرة يُرسل ما لا يُقرأ — فكانت الرسالةُ الصوتيّة تُسمع في
-    المعاينة ويردّها الخادمُ «تعذّرت قراءة المقطع». والرفعُ الأصليّ يدفق الملفَّ كما هو.
+    المعاينة ويردّها الخادمُ «تعذّرت قراءة المقطع». والرفعُ الأصليّ يدفق الملفَّ كما هو بلا قراءته
+    في ذاكرة جافاسكربت — وهذا يهمّ الفيديو الكبير.
   */
-  const local = uri.startsWith("file://") ? new File(uri) : null;
-  const blob = local ? null : await (await fetch(uri)).blob();
-  const bytes = local ? local.size : blob!.size;
+  const isLocal = uri.startsWith("file://");
+  const blob = isLocal ? null : await (await fetch(uri)).blob();
+  const bytes = isLocal ? new File(uri).size : blob!.size;
 
   const ticket = await api<{ mediaId: string; url: string; headers: Record<string, string> }>(
     "/v1/media/presign",
@@ -175,9 +180,14 @@ async function send(
   );
 
   const headers = { ...ticket.headers, "content-type": mime };
-  const ok = local
-    ? await local
-        .upload(ticket.url, { httpMethod: "PUT", uploadType: UploadType.BINARY_CONTENT, headers })
+  const ok = isLocal
+    ? await uploadAsync(ticket.url, uri, {
+        httpMethod: "PUT",
+        uploadType: FileSystemUploadType.BINARY_CONTENT,
+        // أماميّة لا خلفيّة (القاعدة ٥١٧): الخلفيّةُ تُسقط التطبيق عند النشر.
+        sessionType: FileSystemSessionType.FOREGROUND,
+        headers,
+      })
         .then((done) => done.status >= 200 && done.status < 300)
         .catch(() => false)
     : (await fetch(ticket.url, { method: "PUT", headers, body: blob })).ok;

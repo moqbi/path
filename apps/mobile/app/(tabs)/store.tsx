@@ -12,7 +12,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AthrMark } from "../../components/brand";
 import { StoreGrid, STRIP_MAX } from "../../components/store-grid";
-import { FlameIcon, InfoIcon, SparkIcon } from "../../components/icons";
+import { FlameIcon, SparkIcon } from "../../components/icons";
 import { useStore, type StoreItem } from "../../lib/queries";
 import { usePullRefresh } from "../../lib/refresh";
 import { coinText } from "../../lib/format";
@@ -342,14 +342,6 @@ export default function Store() {
               ) : null}
             </>
           )}
-
-
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingBottom: 24 }}>
-            <InfoIcon size={13} color={colors.groundFaint} />
-            <Text style={{ color: colors.groundFaint, fontSize: 11, textAlign: "center" }}>
-              لا صناديق عشوائية · كل صنف بسعره الواضح
-            </Text>
-          </View>
         </ScrollView>
         {pull.overlay}
         </View>
