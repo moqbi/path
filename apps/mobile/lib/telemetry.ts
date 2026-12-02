@@ -1,7 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import PostHog from "posthog-react-native";
 import * as Updates from "expo-updates";
-import { File, Paths } from "expo-file-system";
 import type { ComponentType } from "react";
 
 /**
@@ -61,42 +60,23 @@ export function initTelemetry(): void {
   }
 }
 
-/*
-  مخزنُ PostHog بواجهة الملفّات الجديدة: الحزمةُ تنادي `writeAsStringAsync` القديمة، وexpo-file-system
-  في SDK 58 يرميها خطأً مع كلّ حدث — فلا يُحفظ معرّفُ الجلسة، ويمتلئ Sentry بالخطأ نفسه.
-*/
-const phStorage = {
-  getItem(key: string): string | null {
-    try {
-      const file = new File(Paths.document, `posthog-${key}`);
-      return file.exists ? file.textSync() : null;
-    } catch {
-      return null;
-    }
-  },
-  setItem(key: string, value: string): void {
-    try {
-      const file = new File(Paths.document, `posthog-${key}`);
-      if (!file.exists) file.create();
-      file.write(value);
-    } catch {
-      // ما لم يُحفظ يُعاد في الحدث التالي.
-    }
-  },
-};
-
 let ph: PostHog | null = null;
 
 function posthog(): PostHog | null {
   if (!on || !PH_KEY) return null;
   if (!ph) {
     try {
+      /*
+        المخزنُ في الذاكرة لا على الملفّات: مخزنُ PostHog على الملفّات (`persistence: "file"`)
+        ينادي `writeAsStringAsync` القديمة، وexpo-file-system في SDK 58 يرميها خطأً مع كلّ حدث —
+        فلا يُحفظ شيءٌ ويمتلئ Sentry بالخطأ نفسه (و`customStorage` لا يُستعمل مع «file»). والذاكرةُ
+        تكفي لقياس الاستعمال؛ ثمنُها أنّ معرّفَ الزائر يتجدّد مع كلّ إقلاعٍ بارد — ومن دخل يُربط بمعرّفه.
+      */
       ph = new PostHog(PH_KEY, {
         host: PH_HOST,
         captureNativeAppLifecycleEvents: true,
         enableSessionReplay: false,
-        persistence: "file",
-        customStorage: phStorage,
+        persistence: "memory",
       });
     } catch {
       return null;

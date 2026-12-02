@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { TabBar } from "@/components/tab-bar";
 import { AthrPageMark } from "@/components/brand";
 import { ScreenHeader } from "@/components/ui";
-import { FlameIcon, InfoIcon, PlusIcon, SparkIcon } from "@/components/icons";
+import { FlameIcon, PlusIcon, SparkIcon } from "@/components/icons";
 import { StoreGrid, type Item } from "./grid";
 import { coinText } from "@/lib/format";
 
@@ -276,11 +276,6 @@ export default async function StorePage({
             </p>
           </div>
         ) : null}
-
-        <p className="flex items-center justify-center gap-2 pb-6 text-center text-[11px] leading-relaxed text-faint">
-          <InfoIcon size={13} />
-          لا صناديق عشوائية · كل صنف بسعره الواضح
-        </p>
       </main>
 
       <TabBar active="/store" />

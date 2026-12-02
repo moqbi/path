@@ -165,7 +165,10 @@ export default function World() {
 
   const gap = 12;
   const side = 16;
-  const cardWidth = Math.floor((width - side * 2 - gap) / 2);
+  // عددُ الأعمدة يتبع العرض: عمودان على الهاتف، وحتى ستّة على الشاشة العريضة
+  // (الأفقيّ، والآيباد، والآيفون القابل للطيّ مفتوحاً) فلا تكبر البطاقات.
+  const cols = Math.max(2, Math.min(6, Math.round((width - side * 2 + gap) / (176 + gap))));
+  const cardWidth = Math.floor((width - side * 2 - gap * (cols - 1)) / cols);
   const shown = state.data?.on;
 
 
@@ -303,8 +306,9 @@ export default function World() {
           <View style={{ flex: 1, overflow: "hidden" }}>
           <FlatList
             data={people}
+            key={cols}
             keyExtractor={(p) => p.id}
-            numColumns={2}
+            numColumns={cols}
             columnWrapperStyle={{ gap, paddingHorizontal: side }}
             contentContainerStyle={{ gap, paddingBottom: insets.bottom + 30 }}
             ListHeaderComponent={<View style={{ height: 2 }} />}
