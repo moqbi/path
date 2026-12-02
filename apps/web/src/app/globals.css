@@ -1409,6 +1409,36 @@ form:has(input[name="promo"]:checked) .promo-line {
 }
 .n-copy { padding: 18px 22px 22px; }
 
+/* كرة «اكتشف العالم» — تدور بخطوط الطول والعرض ووجوهٌ تطفو حولها */
+.n-world {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 42%, #16304a 0%, #0e1a24 72%);
+}
+.n-world-glow {
+  position: absolute; width: 150px; height: 150px; border-radius: 50%;
+  box-shadow: 0 0 44px rgba(246, 185, 59, 0.28);
+}
+.n-world-ball { width: 120px; height: 120px; animation: n-rotate 16s linear infinite; }
+@keyframes n-rotate { to { transform: rotate(360deg); } }
+.n-world-edge { fill: rgba(246, 185, 59, 0.1); stroke: #f6b93b; stroke-width: 1.5; }
+.n-world-line { fill: none; stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; }
+.n-wface {
+  position: absolute;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #f6b93b, #ff7a5a);
+  color: #fff; font-weight: 800; font-size: 13px;
+  border: 2px solid #fdfcf8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  animation: n-float 4s ease-in-out infinite;
+}
+@keyframes n-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .n-world-ball, .n-wface { animation: none; }
+}
+
 /* رادار «من حولك» */
 .n-radar {
   position: absolute; inset: 0;
