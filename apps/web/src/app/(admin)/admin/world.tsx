@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { decideAgeCorrection, pinWorld, setWorldFlag, setWorldLimits, stepWorldLift } from "@/app/actions";
+import { clearWorldRank, decideAgeCorrection, setWorldFlag, setWorldLimits, setWorldRank } from "@/app/actions";
 import { ageOn } from "@athar/shared";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
@@ -83,12 +83,15 @@ export async function WorldSection() {
       prisma.friendship.groupBy({ by: ["status"], where: { source: "DISCOVER", createdAt: { gte: week } }, _count: { _all: true } }),
       prisma.report.count({ where: { target: "USER", state: "OPEN" } }),
       prisma.siteText.findMany({ where: { key: { in: ["discover.limit.free", "discover.limit.plus"] } } }),
-      prisma.user.findMany({
-        where: { discoverOn: true },
-        orderBy: [{ discoverBoost: "desc" }, { discoverAt: "desc" }],
-        take: 100,
-        select: { id: true, name: true, memberNo: true, discoverBoost: true, discoverLift: true, discoverHidden: true, discoverBanned: true, ageReview: true, birthDate: true, appleAgeHigh: true, suspendedUntil: true },
-      }),
+      // المرتَّبون يدوياً أوّلاً بمركزهم (١..ك)، ثمّ أحدثُ من وافق — فيُرى الترتيبُ كما في الاكتشاف.
+      (async () => {
+        const sel = { id: true, name: true, memberNo: true, discoverBoost: true, discoverHidden: true, discoverBanned: true, ageReview: true, birthDate: true, appleAgeHigh: true, suspendedUntil: true } as const;
+        const [placed, rest] = await Promise.all([
+          prisma.user.findMany({ where: { discoverOn: true, discoverBoost: { gt: 0 } }, orderBy: { discoverBoost: "asc" }, take: 100, select: sel }),
+          prisma.user.findMany({ where: { discoverOn: true, discoverBoost: 0 }, orderBy: { discoverAt: "desc" }, take: 100, select: sel }),
+        ]);
+        return [...placed, ...rest].slice(0, 100);
+      })(),
       prisma.user.findMany({
         where: { ageReview: true },
         orderBy: { memberNo: "desc" },
@@ -257,9 +260,9 @@ export async function WorldSection() {
       <section className="rounded-2xl border border-line bg-card p-4">
         <h2 className="text-[15px] font-bold">من وافق على الظهور ({ar(people.length)})</h2>
         <p className="mt-1 text-[12px] text-muted">
-          الترتيبُ: المثبّتون أوّلاً (ثبّت — يظهرون أعلى النتائج للجميع مهما كان نشاطُهم، وعلى بطاقتهم «مثبّت»)، ثمّ البقيّةُ
-          بنقاط النشاط — الحضور والنشر والتفاعل — و«ارفع» يصعد درجةً مع كلّ ضغطة: كلُّ درجةٍ كنشاط يومٍ كامل. والأصدقاءُ ومن رُفض طلبُه لا يرون
-          بعضَهم، ولا يرى أحدٌ نفسَه. «إخفاء» يزيله من النتائج ويبقى يتصفّح، و«منع» يغلق الميزة عليه ويُسقط موافقتَه.
+          الترتيبُ: المرتَّبون يدوياً أوّلاً بمركزهم — اكتب رقم المركز فيقفز إليه (١ الأعلى)، ويُزاح الباقون وتبقى المراكزُ متتابعة — ثمّ
+          البقيّةُ بنقاط النشاط (الحضور والنشر والتفاعل). والمراكزُ ١ و٢ و٣ تلبس تاجاً ذهبياً وفضياً ونحاسياً في البطاقة. والأصدقاءُ ومن رُفض
+          طلبُه لا يرون بعضَهم، ولا يرى أحدٌ نفسَه. «إخفاء» يزيله من النتائج ويبقى يتصفّح، و«منع» يغلق الميزة عليه ويُسقط موافقتَه.
         </p>
         <ul className="mt-3 flex flex-col divide-y divide-line">
           {people.map((person) => {
@@ -278,19 +281,23 @@ export async function WorldSection() {
                   );
                 })()}
                 {person.discoverBoost > 0 ? (
-                  <span className="rounded-md px-1.5 py-0.5 text-[11px]" style={SOLID}>مثبّت</span>
+                  <span className="rounded-md px-1.5 py-0.5 text-[11px] font-bold" style={SOLID}>المركز {ar(person.discoverBoost)}</span>
                 ) : null}
-                <span className="text-[11.5px] text-muted">درجة الرفع {ar(person.discoverLift)}</span>
-                <form action={stepWorldLift.bind(null, person.id, 1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↑ ارفع</button></form>
-                {person.discoverLift > 0 ? (
-                  <>
-                    <form action={stepWorldLift.bind(null, person.id, -1)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">↓ أنزل</button></form>
-                    <form action={stepWorldLift.bind(null, person.id, 0)}><button className="rounded-lg border border-line px-2 py-1 text-[12px]">صفّر</button></form>
-                  </>
+                <Saver action={setWorldRank.bind(null, person.id)} className="flex items-center gap-1">
+                  <input
+                    name="pos"
+                    inputMode="numeric"
+                    defaultValue={person.discoverBoost || ""}
+                    placeholder="المركز"
+                    className="h-8 w-16 rounded-lg border border-line bg-card px-2 text-[12px] text-ink outline-none focus:border-clay"
+                  />
+                  <button type="submit" className="h-8 rounded-lg border border-line px-2.5 text-[12px] font-bold">عيّن</button>
+                </Saver>
+                {person.discoverBoost > 0 ? (
+                  <form action={clearWorldRank.bind(null, person.id)}>
+                    <button className="rounded-lg border border-line px-2 py-1 text-[12px]">أزل الترتيب</button>
+                  </form>
                 ) : null}
-                <form action={pinWorld.bind(null, person.id, !(person.discoverBoost > 0))}>
-                  <button className="rounded-lg border border-line px-2 py-1 text-[12px]">{person.discoverBoost > 0 ? "فكّ التثبيت" : "ثبّت"}</button>
-                </form>
                 <form action={setWorldFlag.bind(null, person.id, "hidden", !person.discoverHidden)}>
                   <button className="rounded-lg border border-line px-2 py-1 text-[12px]">{person.discoverHidden ? "أظهر" : "إخفاء"}</button>
                 </form>

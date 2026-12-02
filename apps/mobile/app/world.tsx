@@ -13,7 +13,7 @@ import { BirthFields } from "../components/birth-fields";
 import { PlusBanner, WorldGlobe } from "../components/world-globe";
 import { ReportSheet } from "../components/report-sheet";
 import { BackChevron } from "../components/screen-header";
-import { BookmarkIcon, CheckIcon, CrownIcon, FlagIcon, LockIcon, SlidersIcon, SparkIcon, UserIcon, UserPlusIcon } from "../components/icons";
+import { BookmarkIcon, CheckIcon, CrownIcon, FlagIcon, LockIcon, RankCrown, SlidersIcon, SparkIcon, UserIcon, UserPlusIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { go } from "../lib/pane";
 import { useContentWidth } from "../lib/pane";
@@ -55,9 +55,14 @@ type Person = {
   tag?: Tag;
   frame?: Frame;
   charm?: Charm;
-  /** مثبّتٌ من اللوحة (القاعدة ٥١٣) — خادمٌ قديمٌ لا يرسله. */
+  /** مثبّتٌ من اللوحة — بناءُ المتجر القديم يرسمه «مثبّت». */
   pinned?: boolean;
+  /** المركزُ اليدويّ من اللوحة (القاعدة ٥١٣): ١/٢/٣ تلبس تاجاً ذهبياً/فضياً/نحاسياً. ٠ أو غياب = لا مركز. */
+  rank?: number;
 };
+
+/** معادنُ تاج المركز — ثابتةٌ لا تتبع الثيم. */
+const RANK_METAL: Record<number, string> = { 1: "#EAB12E", 2: "#AEB4BB", 3: "#C8824E" };
 
 const AMBER = "#F6B93B";
 const CREAM = "#FBF1DC";
@@ -619,11 +624,6 @@ function FlipCard({
             ) : null}
           </View>
         </Pressable>
-        {person.pinned ? (
-          <View pointerEvents="none" style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", alignItems: "center", gap: 4, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(20,28,36,.72)" }}>
-            <Text style={{ color: AMBER, fontSize: 11, fontWeight: "800" }}>مثبّت</Text>
-          </View>
-        ) : null}
         {gold ? (
           <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,28,36,.55)" }}>
             <CrownIcon size={17} color={GOLD} />
@@ -671,6 +671,13 @@ function FlipCard({
           {problem ? <Text style={{ color: "#FF9D84", fontSize: 11, textAlign: "center" }}>{problem}</Text> : null}
         </View>
       </Animated.View>
+
+      {!back && person.rank && person.rank <= 3 ? (
+        // خارج الصندوق المقصوص (البطاقة `overflow:hidden`) فلا يُقصّ: يطفو على الحافّة اليمنى.
+        <View pointerEvents="none" style={{ position: "absolute", top: -7, right: 12, zIndex: 10 }}>
+          <RankCrown size={40} metal={RANK_METAL[person.rank]} />
+        </View>
+      ) : null}
 
       <NoteModal
         visible={noting}

@@ -504,6 +504,25 @@ export const CrownIcon = ({ size = 16, color = "currentColor", hollow = false }:
   </Svg>
 );
 
+/**
+ * تاجُ مركز «اكتشف العالم» (القاعدة ٥١٣): ذهبيٌّ/فضّيٌّ/نحاسيّ للمراكز ١/٢/٣. حدٌّ كحليّ
+ * وهالةٌ بيضاء تحته (نفسُ المسار بحدٍّ أبيضَ عريض) فيُقرأ طافياً على أيّ خلفيّة.
+ */
+export const RankCrown = ({ size = 40, metal, ink = "#0E1A24" }: { size?: number; metal: string; ink?: string }) => {
+  const body = "M4 15 L13 24 L26 6 L39 24 L48 15 L44 35 L8 35 Z";
+  return (
+    <Svg width={size} height={Math.round((size * 44) / 52)} viewBox="0 0 52 44">
+      <Path d={body} fill="none" stroke="#fff" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
+      <Rect x={8} y={33} width={36} height={6} rx={2} fill="none" stroke="#fff" strokeWidth={5} />
+      <Path d={body} fill={metal} stroke={ink} strokeWidth={1.8} strokeLinejoin="round" />
+      <Rect x={8} y={33} width={36} height={6} rx={2} fill={metal} stroke={ink} strokeWidth={1.8} />
+      <Circle cx={26} cy={6} r={3.3} fill="#fff" stroke={ink} strokeWidth={1.1} />
+      <Circle cx={4} cy={15} r={2.6} fill="#fff" stroke={ink} strokeWidth={1.1} />
+      <Circle cx={48} cy={15} r={2.6} fill="#fff" stroke={ink} strokeWidth={1.1} />
+    </Svg>
+  );
+};
+
 /** «اكتشف العالم» (القاعدة ٥٠١): كرةٌ بخطّي طولٍ وعرض. */
 export const GlobeIcon = ({ size = 20, color = "currentColor" }: Props) => (
   <Svg {...stroke(size, color)}>

@@ -323,7 +323,9 @@ async function cards(userId: string, ids: string[]) {
     const person = byId.get(id);
     if (!person) return [];
     const { isPlus, plusUntil, discoverBoost, ...rest } = person;
-    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), pinned: discoverBoost > 0, sent: sent.has(id), saved: saved.has(id) }];
+    // `rank` المركزُ اليدويّ (١ الأعلى، ٠ لا مركز) — للتاج الذهبيّ/الفضّيّ/النحاسيّ للمراكز ١/٢/٣.
+    // و`pinned` يبقى لبناء المتجر القائم الذي يرسم «مثبّت» (القاعدة ٥١٣): جوّالٌ قديمٌ لا يعرف `rank`.
+    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), rank: discoverBoost, pinned: discoverBoost > 0, sent: sent.has(id), saved: saved.has(id) }];
   });
 }
 
@@ -338,14 +340,12 @@ async function declinedBy(userId: string, now = new Date()): Promise<string[]> {
   return rows.map((row) => row.addresseeId);
 }
 
-/** أعلى درجات الرفع من اللوحة (القاعدة ٥١٣): كلُّ درجةٍ كنشاط يومٍ كامل. */
-export const LIFT_MAX = 20;
-
 /** ما يُعدّ نشراً في نقاط النشاط: ما كتبه صاحبُه بيده لا أسطرُ النظام. */
 const OWN_KINDS = ["PHOTO", "PLACE", "THOUGHT", "MUSIC", "MOOD", "QUESTION"];
 
 /**
- * الصفحةُ (القاعدة ٥٠٤): الرفعُ من اللوحة أوّلاً، ثمّ **نقاطُ النشاط** — الحاضرُ في التطبيق ومن ينشر
+ * الصفحةُ (القاعدة ٥٠٤/٥١٣): **المرتَّبون يدوياً من اللوحة أوّلاً بمركزهم** (`discoverBoost` = المركز، ١ الأعلى،
+ * ثابتٌ للجميع لأنّه مفتاحُ الترتيب الأوّل غيرُ المخلوط)، ثمّ **نقاطُ النشاط** — الحاضرُ في التطبيق ومن ينشر
  * ويتفاعل مع أصدقائه يرتفع وحده:
  * - الحضور: ٣ لمن ظهر اليوم، و٢ في أسبوع، و١ في شهر.
  * - النشر: ٠٫٣ لكلّ لحظةٍ كتبها في أسبوعين، حتى عشر.
@@ -367,7 +367,6 @@ export async function list(userId: string, offset: number, seed: string, interes
   const fortnight = new Date(now.getTime() - 14 * 86_400_000);
   const month = new Date(now.getTime() - 30 * 86_400_000);
   const rank = Prisma.sql`(1
-      + 3 * LEAST(${LIFT_MAX}, GREATEST(0, u."discoverLift"))
       + CASE WHEN u."lastSeenAt" >= ${day} THEN 3 WHEN u."lastSeenAt" >= ${week} THEN 2 WHEN u."lastSeenAt" >= ${month} THEN 1 ELSE 0 END
       + 0.3 * LEAST(10, (SELECT COUNT(*) FROM "Moment" m WHERE m."authorId" = u.id AND m."createdAt" >= ${fortnight}
           AND m."kind"::text IN (${Prisma.join(OWN_KINDS)})))
@@ -381,14 +380,14 @@ export async function list(userId: string, offset: number, seed: string, interes
         SELECT u.id FROM "User" u
         WHERE ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
           AND u."interests" && ${filter}::text[]
-        ORDER BY u."discoverBoost" DESC,
+        ORDER BY (CASE WHEN u."discoverBoost" > 0 THEN u."discoverBoost" ELSE 2147483647 END) ASC,
           cardinality(ARRAY(SELECT unnest(u."interests") INTERSECT SELECT unnest(${filter}::text[]))) DESC,
           ${rank} DESC, u.id
         OFFSET ${offset} LIMIT ${PAGE + 1}`
     : await prisma.$queryRaw<{ id: string }[]>`
         SELECT u.id FROM "User" u
         WHERE ${shownWhere(now)} AND u.id NOT IN (${Prisma.join(skip)})
-        ORDER BY u."discoverBoost" DESC, ${rank} DESC, u.id
+        ORDER BY (CASE WHEN u."discoverBoost" > 0 THEN u."discoverBoost" ELSE 2147483647 END) ASC, ${rank} DESC, u.id
         OFFSET ${offset} LIMIT ${PAGE + 1}`;
   const ids = rows.slice(0, PAGE).map((r) => r.id);
   return { people: await cards(userId, ids), next: rows.length > PAGE ? offset + PAGE : null };
