@@ -13,7 +13,7 @@ import { BirthFields } from "../components/birth-fields";
 import { PlusBanner, WorldGlobe } from "../components/world-globe";
 import { ReportSheet } from "../components/report-sheet";
 import { BackChevron } from "../components/screen-header";
-import { BookmarkIcon, CheckIcon, CrownIcon, FlagIcon, LockIcon, RankCrown, SlidersIcon, SparkIcon, UserIcon, UserPlusIcon } from "../components/icons";
+import { BookmarkIcon, CheckIcon, FlagIcon, LockIcon, RankCrown, SlidersIcon, SparkIcon, UserIcon, UserPlusIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { go } from "../lib/pane";
 import { useContentWidth } from "../lib/pane";
@@ -624,11 +624,6 @@ function FlipCard({
             ) : null}
           </View>
         </Pressable>
-        {gold ? (
-          <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 8, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,28,36,.55)" }}>
-            <CrownIcon size={17} color={GOLD} />
-          </View>
-        ) : null}
       </Animated.View>
 
       <Animated.View pointerEvents={back ? "auto" : "none"} style={[shell, { backgroundColor: "#13222D", borderColor: gold ? GOLD : GLASS_LINE, transform: [{ perspective: 900 }, { rotateY: rear }] }]}>
@@ -673,9 +668,10 @@ function FlipCard({
       </Animated.View>
 
       {!back && person.rank && person.rank <= 3 ? (
-        // خارج الصندوق المقصوص (البطاقة `overflow:hidden`) فلا يُقصّ: يطفو على الحافّة اليمنى.
-        <View pointerEvents="none" style={{ position: "absolute", top: -7, right: 12, zIndex: 10 }}>
-          <RankCrown size={40} metal={RANK_METAL[person.rank]} />
+        // خارج الصندوق المقصوص (البطاقة `overflow:hidden`) فلا يُقصّ: أكثرُه فوق الحافّة،
+        // ومائلٌ كأنّه ملبوسٌ على ركن البطاقة.
+        <View pointerEvents="none" style={{ position: "absolute", top: -18, right: 10, zIndex: 10, transform: [{ rotate: "-16deg" }] }}>
+          <RankCrown size={38} metal={RANK_METAL[person.rank]} />
         </View>
       ) : null}
 
