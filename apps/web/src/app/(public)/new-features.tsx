@@ -1,15 +1,41 @@
 import { AthrMark } from "@/components/brand";
 
 /*
-  «آثار تكبر معك» (القاعدة ٤١٥): ستُّ بطاقاتٍ للمزايا الجديدة، لكلٍّ رسمٌ
-  صغيرٌ بـCSS يقول الميزة قبل أن تُقرأ — رادارٌ، وخريطةٌ بنقاطها، وجدارُ
-  معرض، وكتاب، وملصقات، وتقويم. النصوصُ من اللوحة (`new.*` في `lib/site.ts`)،
+  «آثار تكبر معك» (القاعدة ٤١٥): سبعُ بطاقاتٍ للمزايا الجديدة، لكلٍّ رسمٌ
+  صغيرٌ بـCSS يقول الميزة قبل أن تُقرأ — كرةٌ تدور، ورادارٌ، وخريطةٌ بنقاطها،
+  وجدارُ معرض، وكتاب، وملصقات، وتقويم. النصوصُ من اللوحة (`new.*` في `lib/site.ts`)،
   والرسومُ هنا لا في القاعدة (القاعدة ١١٠). وما فيها من أسماءٍ أمثلةٌ مكتوبة
   لا حساباتٌ حقيقيّة.
 */
 
-type Key = "nearby" | "map" | "gallery" | "book" | "stickers" | "memories";
-export const NEW_KEYS: Key[] = ["nearby", "map", "gallery", "book", "stickers", "memories"];
+type Key = "discover" | "nearby" | "map" | "gallery" | "book" | "stickers" | "memories";
+export const NEW_KEYS: Key[] = ["discover", "nearby", "map", "gallery", "book", "stickers", "memories"];
+
+function Discover() {
+  // كرةٌ تدور بخطوط الطول والعرض ووجوهٌ تطفو حولها — كرمز «اكتشف العالم» في التطبيق.
+  const faces = [
+    { t: "ل", x: "15%", y: "30%", d: "0s" },
+    { t: "م", x: "80%", y: "26%", d: "0.8s" },
+    { t: "ر", x: "74%", y: "72%", d: "1.6s" },
+  ];
+  return (
+    <div className="n-world" aria-hidden>
+      <span className="n-world-glow" />
+      <svg viewBox="0 0 120 120" className="n-world-ball">
+        <circle cx="60" cy="60" r="46" className="n-world-edge" />
+        <line x1="14" y1="60" x2="106" y2="60" className="n-world-line" />
+        <ellipse cx="60" cy="60" rx="46" ry="16" className="n-world-line" />
+        <ellipse cx="60" cy="60" rx="16" ry="46" className="n-world-line" />
+        <ellipse cx="60" cy="60" rx="33" ry="46" className="n-world-line" />
+      </svg>
+      {faces.map((f) => (
+        <span key={f.t} className="n-wface" style={{ left: f.x, top: f.y, animationDelay: f.d }}>
+          {f.t}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 function Nearby() {
   const faces = [
@@ -144,6 +170,7 @@ function Memories() {
 }
 
 const ART: Record<Key, (p: { stickers: string[] }) => React.ReactElement> = {
+  discover: Discover,
   nearby: Nearby,
   map: MapArt,
   gallery: Gallery,

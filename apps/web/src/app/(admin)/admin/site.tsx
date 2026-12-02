@@ -457,6 +457,8 @@ const GROUPS: { title: string; note?: string; fields: { key: string; label: stri
     fields: [
       { key: "new.title", label: "عنوان القسم" },
       { key: "new.sub", label: "سطرٌ تحته" },
+      { key: "new.discover.title", label: "اكتشف العالم — العنوان" },
+      { key: "new.discover.body", label: "اكتشف العالم — المتن", multiline: true },
       { key: "new.nearby.title", label: "من حولك — العنوان" },
       { key: "new.nearby.body", label: "من حولك — المتن", multiline: true },
       { key: "new.map.title", label: "خريطتي — العنوان" },

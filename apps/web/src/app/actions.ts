@@ -3129,35 +3129,51 @@ export async function setWorldFlag(userId: string, flag: "hidden" | "banned", on
   revalidatePath("/admin", "layout");
 }
 
-/** التثبيتُ (القاعدة ٥١٣): المثبَّتُ أعلى النتائج للجميع مهما كان نشاطُه، وعلى بطاقته «مثبّت». */
-export async function pinWorld(userId: string, on: boolean): Promise<void> {
-  const admin = await requireAdmin();
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { discoverBoost: on ? 1 : 0 } }),
-    prisma.moderationLog.create({
-      data: { adminId: admin.id, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: on ? "تثبيت" : "فكّ التثبيت" },
-    }),
-  ]);
+/**
+ * الترتيبُ اليدويّ بالمركز (القاعدة ٥١٣) — بقرار المالك، نقضاً للرفع بالنقاط والتثبيت الثنائيّ:
+ * `discoverBoost` = المركزُ (١ الأعلى، ٠ لا مركز). المرتَّبون يدوياً يجلسون أعلى النتائج بترتيبٍ
+ * ثابتٍ للجميع (مفتاحُ الترتيب الأوّل غيرُ المخلوط)، ومن تحتهم على النشاط. والمراكزُ تبقى متتابعةً
+ * ١..ك بلا فجوات، فكتابةُ مركزٍ تُزيح الباقين وتُعيد الترقيم. والمراكزُ ١/٢/٣ تلبس التاج في البطاقة.
+ */
+async function reorderWorld(adminId: string, userId: string, pos: number): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const placed = await tx.user.findMany({
+      where: { discoverBoost: { gt: 0 }, id: { not: userId } },
+      orderBy: { discoverBoost: "asc" },
+      select: { id: true, discoverBoost: true },
+    });
+    const order = placed.map((p) => p.id);
+    if (pos > 0) order.splice(Math.min(pos - 1, order.length), 0, userId);
+    // أعِد الترقيم ١..ك لمن تغيّر مركزُه فقط، وصفّر من أُزيل.
+    const before = new Map(placed.map((p) => [p.id, p.discoverBoost]));
+    const writes: Promise<unknown>[] = [];
+    order.forEach((id, i) => {
+      if (before.get(id) !== i + 1) writes.push(tx.user.update({ where: { id }, data: { discoverBoost: i + 1 } }));
+    });
+    if (pos === 0) writes.push(tx.user.update({ where: { id: userId }, data: { discoverBoost: 0 } }));
+    writes.push(
+      tx.moderationLog.create({
+        data: { adminId, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: pos > 0 ? `المركز ${pos}` : "أزيل من الترتيب" },
+      }),
+    );
+    await Promise.all(writes);
+  });
   revalidatePath("/admin", "layout");
 }
 
-/** أعلى درجات الرفع — نسخةُ `LIFT_MAX` في `apps/api/src/services/world.ts`. */
-const LIFT_MAX = 20;
-
-/** الرفعُ درجةً درجة (القاعدة ٥١٣): كلُّ ضغطةٍ تزيد نقاطَه كنشاط يومٍ كامل، و«أنزل» تُنقصها، و٠ يصفّرها. */
-export async function stepWorldLift(userId: string, delta: 1 | -1 | 0): Promise<void> {
+/** تحديدُ مركزِ المستخدم برقمٍ — يقفز إليه، ويُزاح الباقون. */
+export async function setWorldRank(userId: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
   const admin = await requireAdmin();
-  const row = await prisma.user.findUnique({ where: { id: userId }, select: { discoverLift: true } });
-  if (!row) return;
-  const lift = delta === 0 ? 0 : Math.max(0, Math.min(LIFT_MAX, row.discoverLift + delta));
-  if (lift === row.discoverLift) return;
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { discoverLift: lift } }),
-    prisma.moderationLog.create({
-      data: { adminId: admin.id, ownerId: userId, action: "WORLD_LIFT", targetId: userId, snippet: `رفع ${lift}` },
-    }),
-  ]);
-  revalidatePath("/admin", "layout");
+  const n = Number(String(formData.get("pos") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim());
+  if (!Number.isInteger(n) || n < 1 || n > 999) return { error: "اكتب رقم مركزٍ من ١ فأكثر" };
+  await reorderWorld(admin.id, userId, n);
+  return { ok: `المركز ${n}` };
+}
+
+/** إزالةُ المستخدم من الترتيب اليدويّ — يرجع إلى ترتيب النشاط. */
+export async function clearWorldRank(userId: string): Promise<void> {
+  const admin = await requireAdmin();
+  await reorderWorld(admin.id, userId, 0);
 }
 
 /**
