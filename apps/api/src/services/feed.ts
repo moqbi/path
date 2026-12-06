@@ -1,7 +1,7 @@
-import { prisma, type MomentKind } from "@athar/db";
+import { Prisma, prisma, type MomentKind } from "@athar/db";
 import { fullRatio } from "@athar/shared";
 import { forbidden, notFound } from "../lib/errors";
-import { blockedWith, moderatorReach, visibleWhere } from "./visibility";
+import { blockedWith, canReachMoment, moderatorReach, visibleWhere } from "./visibility";
 
 /**
  * شكل اللحظة كما يقرؤها الموبايل.
@@ -10,6 +10,16 @@ import { blockedWith, moderatorReach, visibleWhere } from "./visibility";
  * `author.profile.display.name`، وكل حقلٍ لا تعرضه شاشةٌ لا يُرسل — فبايتاتُ
  * الشبكة على جوّالٍ في مصعد ليست مجانية.
  */
+/**
+ * ما يزيد كلَّ تعليقٍ (القاعدة ٥٢٤): الردُّ يجلس تحت تعليق من أُشير إليه مقتبِساً منه، والتفاعلُ عليه
+ * أنواعُه وأصحابُه (`userId`) فتُعدّ الوجوهُ ويُعرف تفاعلُ القارئ. وجوّالٌ قديمٌ يتجاهل الحقول.
+ */
+export const COMMENT_EXTRA = {
+  replyToId: true,
+  replyTo: { select: { id: true, body: true, user: { select: { id: true, name: true } } } },
+  reactions: { select: { kind: true, emoji: true, userId: true }, orderBy: { createdAt: "asc" as const } },
+} as const;
+
 const shape = {
   id: true,
   kind: true,
@@ -89,6 +99,7 @@ const shape = {
       editedAt: true,
       // من أُشير إليه (القاعدة ٣٨٧) — الشاشةُ ترسم «@الاسم» رابطاً إلى ملفّه.
       mentionIds: true,
+      ...COMMENT_EXTRA,
       user: {
         select: {
           id: true,
@@ -190,10 +201,117 @@ async function ownReactions<T extends Row & { id: string }>(rows: T[], viewerId:
   });
 }
 
+/**
+ * وجوهُ اللحظة في صفّين (القاعدة ٥٢٦): من تفاعل بوجهه، ثمّ من علّق بلا تفاعل بفقاعة التعليق، ثمّ من
+ * شاهد بلا شيء — **للجميع لا لصاحبها وحده** — بقرار المالك، ونقضاً لما في ٢٠٢. ثلاثةَ عشر في البطاقة
+ * و`people` عددُهم كلّهم لـ«+N». والمحجوبُ في الاتجاهين خارجها، وصاحبُها لا يُعدّ من وجوه لحظته.
+ * وفي سؤالٍ «إجاباتُه لصاحبه وحده» لا يُقال لغيره من أجاب: المجيبُ وجهٌ بلا فقاعة.
+ */
+export type Face = {
+  id: string;
+  name: string;
+  avatarMediaId: string | null;
+  frame: { spec: string; mediaId: string | null; frameHole: number | null; fit: string | null } | null;
+  reaction: { kind: string; emoji: string | null } | null;
+  commented: boolean;
+};
+const FACE_COUNT = 13;
+
+type Touch = { momentId: string; userId: string; kind: string | null; emoji: string | null; src: number; at: Date };
+
+async function touchesOf(momentIds: string[]): Promise<Touch[]> {
+  if (!momentIds.length) return [];
+  return prisma.$queryRaw<Touch[]>`
+    SELECT r."momentId", r."userId", r.kind::text AS kind, r.emoji, 0 AS src, r."createdAt" AS at
+      FROM "Reaction" r WHERE r."momentId" IN (${Prisma.join(momentIds)})
+    UNION ALL
+    SELECT c."momentId", c."userId", NULL, NULL, 1, MIN(c."createdAt")
+      FROM "Comment" c WHERE c."momentId" IN (${Prisma.join(momentIds)}) GROUP BY c."momentId", c."userId"
+    UNION ALL
+    SELECT v."momentId", v."userId", NULL, NULL, 2, v."seenAt"
+      FROM "View" v WHERE v."momentId" IN (${Prisma.join(momentIds)})`;
+}
+
+const FACE_USER = {
+  id: true,
+  name: true,
+  avatarMediaId: true,
+  frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } },
+} as const;
+
+/** يرتّب من لمس لحظةً: التفاعلُ أوّلاً بترتيبه، فالتعليقُ، فالمشاهدةُ الأحدث. */
+function orderTouches(rows: Touch[], skip: Set<string>, hideAnswers: boolean) {
+  const by = new Map<string, { reaction: { kind: string; emoji: string | null } | null; reactAt: number; commentAt: number; seenAt: number }>();
+  for (const row of rows) {
+    if (skip.has(row.userId)) continue;
+    const one = by.get(row.userId) ?? { reaction: null, reactAt: 0, commentAt: 0, seenAt: 0 };
+    const at = new Date(row.at).getTime();
+    if (row.src === 0 && row.kind) {
+      one.reaction = { kind: row.kind, emoji: row.emoji };
+      one.reactAt = at;
+    } else if (row.src === 1) one.commentAt = at;
+    else one.seenAt = at;
+    by.set(row.userId, one);
+  }
+  const rank = (one: { reaction: unknown; commentAt: number }) => (one.reaction ? 0 : one.commentAt && !hideAnswers ? 1 : 2);
+  return [...by.entries()]
+    .sort(([, a], [, b]) => {
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return a.reactAt - b.reactAt;
+      if (ra === 1) return a.commentAt - b.commentAt;
+      return Math.max(b.seenAt, b.commentAt) - Math.max(a.seenAt, a.commentAt);
+    })
+    .map(([userId, one]) => ({ userId, reaction: one.reaction, commented: Boolean(one.commentAt) && !hideAnswers }));
+}
+
+/** وجوهُ صفحةٍ من اللحظات بثلاثة استعلامات لا بثلاثةٍ لكلّ لحظة. */
+async function withFaces<T extends { id: string; author: { id: string }; answersPrivate?: boolean }>(
+  moments: T[],
+  viewerId: string,
+): Promise<(T & { faces: Face[]; people: number })[]> {
+  if (!moments.length) return [];
+  const [touches, blocked] = await Promise.all([touchesOf(moments.map((m) => m.id)), blockedWith(viewerId)]);
+  const byMoment = new Map<string, Touch[]>();
+  for (const row of touches) (byMoment.get(row.momentId) ?? byMoment.set(row.momentId, []).get(row.momentId)!).push(row);
+  const ordered = moments.map((moment) =>
+    orderTouches(byMoment.get(moment.id) ?? [], new Set([moment.author.id, ...blocked]), Boolean(moment.answersPrivate) && moment.author.id !== viewerId),
+  );
+  const ids = [...new Set(ordered.flatMap((list) => list.slice(0, FACE_COUNT).map((one) => one.userId)))];
+  const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: FACE_USER }) : [];
+  const userById = new Map(users.map((user) => [user.id, user]));
+  return moments.map((moment, index) => {
+    const list = ordered[index]!;
+    const faces = list.slice(0, FACE_COUNT).flatMap((one) => {
+      const user = userById.get(one.userId);
+      return user ? [{ ...user, reaction: one.reaction, commented: one.commented }] : [];
+    });
+    return { ...moment, faces, people: list.length };
+  });
+}
+
+/** كلُّ من لمس اللحظة لنافذة الوجوه (القاعدة ٥٢٦) — لمن يراها، و«غير موجودة» لغيره. */
+export async function momentPeople(viewerId: string, momentId: string) {
+  if (!(await canReachMoment(viewerId, momentId))) throw notFound("اللحظة غير موجودة");
+  const moment = await prisma.moment.findUnique({ where: { id: momentId }, select: { authorId: true, answersPrivate: true } });
+  if (!moment) throw notFound("اللحظة غير موجودة");
+  const [touches, blocked] = await Promise.all([touchesOf([momentId]), blockedWith(viewerId)]);
+  const list = orderTouches(touches, new Set([moment.authorId, ...blocked]), moment.answersPrivate && moment.authorId !== viewerId).slice(0, 1000);
+  const users = await prisma.user.findMany({ where: { id: { in: list.map((one) => one.userId) } }, select: FACE_USER });
+  const userById = new Map(users.map((user) => [user.id, user]));
+  const people = list.flatMap((one) => {
+    const user = userById.get(one.userId);
+    return user ? [{ ...user, reaction: one.reaction, commented: one.commented }] : [];
+  });
+  return { people, total: people.length };
+}
+
 /** صفحةٌ بمؤشّر: نقرأ واحدةً زائدة لنعرف أثمّة تالٍ، ولا نعدّ الكلّ. */
 async function page<T extends Row & { id: string }>(rows: T[], limit: number, viewerId: string) {
   const more = rows.length > limit;
-  const moments = (await ownReactions(more ? rows.slice(0, limit) : rows, viewerId)).map((row) => flatten(row, viewerId));
+  const flat = (await ownReactions(more ? rows.slice(0, limit) : rows, viewerId)).map((row) => flatten(row, viewerId));
+  const moments = await withFaces(flat as (typeof flat[number] & { id: string; author: { id: string }; answersPrivate?: boolean })[], viewerId);
   return { moments, nextCursor: more ? moments.at(-1)?.id : undefined };
 }
 
@@ -235,6 +353,19 @@ export async function timeline(userId: string, options: { cursor?: string; limit
     ...cursorOf(options.cursor),
   });
 
+  return page(rows, options.limit, userId);
+}
+
+/** المفضّلة (القاعدة ٥٢٥): ما حفظه القارئ، بشرط الرؤية فوقه — لحظةٌ لم يعد يراها لا تظهر ولو حُفظت. */
+export async function savedTimeline(userId: string, options: { cursor?: string; limit: number }, hide: string[] = []) {
+  const where = await visibleWhere(userId);
+  const rows = await prisma.moment.findMany({
+    where: { AND: [where, { saves: { some: { userId } } }, known(hide)] },
+    select: shapeFor(userId),
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: options.limit + 1,
+    ...cursorOf(options.cursor),
+  });
   return page(rows, options.limit, userId);
 }
 
@@ -337,7 +468,8 @@ export async function momentById(userId: string, momentId: string) {
   });
   if (!moment) throw notFound("اللحظة غير موجودة");
   const [own] = await ownReactions([moment], userId);
-  return flatten(own!, userId);
+  const [faced] = await withFaces([flatten(own!, userId)], userId);
+  return faced!;
 }
 
 /**
@@ -353,9 +485,10 @@ export async function momentsByIds(userId: string, ids: string[]) {
     select: shapeFor(userId),
   });
   const order = new Map(ids.map((id, index) => [id, index]));
-  return (await ownReactions(rows, userId))
+  const flat = (await ownReactions(rows, userId))
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
     .map((row) => flatten(row, userId));
+  return withFaces(flat, userId);
 }
 
 /** لحظات شخصٍ بعينه — بنفس شرط الرؤية. */

@@ -98,6 +98,8 @@ export const commentInput = z
     stickerId: cuid.optional(),
     /** من أُشير إليه بـ@ (القاعدة ٣٨٧) — الخادمُ يُسقط من ليس معلّقاً على اللحظة ولا صاحبَها. */
     mentions: z.array(cuid).max(10).optional(),
+    /** الردُّ المقتبِس تحت تعليق من أُشير إليه (القاعدة ٥٢٤). */
+    replyTo: cuid.optional(),
   })
   .refine((input) => input.body.length > 0 || input.stickerId, { message: "اكتب شيئاً" });
 

@@ -32,6 +32,11 @@ export const feedRoutes = new Hono()
     c.json(await feed.privateTimeline(me(c), c.req.valid("query"), unknownKinds(c))),
   )
 
+  /** المفضّلة (القاعدة ٥٢٥): ما حفظه القارئ من لحظاته ولحظات أصدقائه — بشرط الرؤية. */
+  .get("/saved", zValidator("query", pageQuery), async (c) =>
+    c.json(await feed.savedTimeline(me(c), c.req.valid("query"), unknownKinds(c))),
+  )
+
   /** «آثارنا»: ما يجمعك بصديقٍ بعينه — ومن ليس في دائرتك لا أثرَ معه. */
   .get("/together/:id", zValidator("param", byId), async (c) =>
     c.json(await feed.togetherTimeline(me(c), c.req.valid("param").id)),
@@ -67,6 +72,22 @@ export const momentRoutes = new Hono()
   /** ما مرّ على الشاشة من الخطّ الزمنيّ، دفعةً واحدة. */
   .post("/seen", zValidator("json", z.object({ ids: z.array(cuid).max(50) })), async (c) =>
     c.json(await moments.markSeenMany(me(c), c.req.valid("json").ids)),
+  )
+
+  /** كلُّ من لمس اللحظة لنافذة الوجوه (القاعدة ٥٢٦). */
+  .get("/:id/people", zValidator("param", byId), async (c) =>
+    c.json(await feed.momentPeople(me(c), c.req.valid("param").id)),
+  )
+
+  /** المفضّلةُ وكتمُ التنبيه وحالُهما لقائمة «…» (القاعدة ٥٢٥). */
+  .get("/:id/flags", zValidator("param", byId), async (c) =>
+    c.json(await moments.momentFlags(me(c), c.req.valid("param").id)),
+  )
+  .put("/:id/save", zValidator("param", byId), zValidator("json", z.object({ on: z.boolean() })), async (c) =>
+    c.json(await moments.saveMoment(me(c), c.req.valid("param").id, c.req.valid("json").on)),
+  )
+  .put("/:id/mute", zValidator("param", byId), zValidator("json", z.object({ on: z.boolean() })), async (c) =>
+    c.json(await moments.muteMoment(me(c), c.req.valid("param").id, c.req.valid("json").on)),
   )
 
   .get("/:id/audience", zValidator("param", byId), async (c) =>
@@ -135,6 +156,7 @@ export const momentRoutes = new Hono()
             c.req.valid("json").body,
             c.req.valid("json").stickerId,
             c.req.valid("json").mentions,
+            c.req.valid("json").replyTo,
           ),
         },
         201,
@@ -144,6 +166,15 @@ export const momentRoutes = new Hono()
 /** التعليق يُحذف بمعرّفه لا بمعرّف لحظته: كاتبه أو صاحب اللحظة. */
 export const commentRoutes = new Hono()
   .use("*", requireAuth, requireActive)
+  .use("/:id/react", rateLimitUser(200, 3600))
+
+  /** التفاعلُ على التعليق ومن تفاعل معه (القاعدة ٥٢٤). */
+  .post("/:id/react", zValidator("param", byId), zValidator("json", reactionInput), async (c) =>
+    c.json(await moments.reactComment(me(c), c.req.valid("param").id, c.req.valid("json"))),
+  )
+  .get("/:id/reactions", zValidator("param", byId), async (c) =>
+    c.json(await moments.commentReactors(me(c), c.req.valid("param").id)),
+  )
 
   .delete("/:id", zValidator("param", byId), async (c) =>
     c.json(await moments.deleteComment(me(c), c.req.valid("param").id)),
