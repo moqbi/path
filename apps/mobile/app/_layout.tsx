@@ -36,6 +36,7 @@ import { MoodSheet } from "../components/mood-sheet";
 import { AddSheet, openAddSheet } from "../components/add-sheet";
 import { SearchSheet } from "../components/search-sheet";
 import { InterestsSheet } from "../components/interests-sheet";
+import { BadgeSheet } from "../components/badge-sheet";
 import { AccountsSheet, SwitchToast } from "../components/accounts-sheet";
 import { DEV_FEATURES } from "../lib/dev-features";
 import { OfflineBanner } from "../components/offline-banner";
@@ -438,6 +439,7 @@ function Gate() {
     <AddSheet />
     <SearchSheet />
     <InterestsSheet />
+    <BadgeSheet />
     <AccountsSheet />
     <SwitchToast />
     {/* «ما فيه اتصال» زجاجٌ في أعلى الشاشة (القاعدة ٣٢١). */}

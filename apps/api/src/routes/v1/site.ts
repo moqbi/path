@@ -46,7 +46,31 @@ export const siteRoutes = new Hono()
     });
     return c.json({ moods });
   })
+  /**
+   * الشاراتُ وحاملوها (القاعدة ٥٢٣): خريطةٌ واحدة صغيرة — الشاراتُ يمنحها المشرفُ لقلّة — فيرسمها
+   * `NameTag` بجانب أيّ اسمٍ بمعرّفه، ولا يحمل كلُّ بابٍ يُرجع شخصاً حقلاً جديداً. نصف دقيقةٍ في الذاكرة.
+   */
+  .get("/badges", async (c) => c.json(await badgeMap()))
   .get("/interests", async (c) => {
     const { groups } = await interestCatalog();
     return c.json({ groups });
   });
+
+type BadgeMap = {
+  badges: { id: string; name: string; description: string; note: string; color: string; mediaId: string | null }[];
+  holders: Record<string, string[]>;
+};
+let badgeCache: { at: number; value: BadgeMap } | null = null;
+
+async function badgeMap(): Promise<BadgeMap> {
+  if (badgeCache && Date.now() - badgeCache.at < 30_000) return badgeCache.value;
+  const badges = await prisma.badge.findMany({
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, name: true, description: true, note: true, color: true, mediaId: true, holders: { select: { userId: true } } },
+  });
+  const holders: Record<string, string[]> = {};
+  for (const badge of badges) for (const { userId } of badge.holders) (holders[userId] ??= []).push(badge.id);
+  const value = { badges: badges.map(({ holders: _, ...rest }) => rest), holders };
+  badgeCache = { at: Date.now(), value };
+  return value;
+}

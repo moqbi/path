@@ -251,7 +251,7 @@ export function CommentList({
               >
                 {comment.user.name}
               </Text>
-              <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} />
+              <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} userId={comment.user.id} />
               <Text style={{ color: colors.faint, fontSize: 10 }}>
                 {relative(new Date(comment.createdAt))}
                 {comment.editedAt ? " · عُدّل" : ""}

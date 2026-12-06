@@ -64,6 +64,7 @@ import { InterestsSection } from "./interests";
 import { MoodsSection } from "./moods";
 import { WorldSection } from "./world";
 import { BlogSection } from "./blog";
+import { BadgesSection } from "./badges";
 import { AnalyticsSection } from "./analytics";
 import { HomeSection } from "./home";
 import { CommandBar } from "./command-bar";
@@ -742,7 +743,7 @@ const SECTIONS = [
   // الدعمُ والبلاغاتُ صندوقٌ واحدٌ بقوائم (القاعدة ٤٨٣).
   { key: "inbox", label: "الصندوق", store: false, reports: true, group: "people", icon: "inbox" },
   { key: "users", label: "الحسابات", store: false, group: "people", icon: "users" },
-  { key: "tags", label: "الوسوم", store: false, group: "people", icon: "tag" },
+  { key: "tags", label: "الوسوم والشارات", store: false, group: "people", icon: "tag" },
   { key: "world", label: "اكتشف العالم", store: false, group: "people", icon: "globe" },
   { key: "team", label: "الصلاحيات", store: false, owner: true, group: "people", icon: "shield" },
   { key: "vacant", label: "العضويات المحذوفة", store: false, owner: true, group: "people", icon: "badge" },
@@ -1249,6 +1250,7 @@ export default async function AdminPage({
           ))}
         </div>
 
+        <BadgesSection />
         </>
         ) : null}
 

@@ -23,6 +23,7 @@ export const PROFILE_AVATAR = 104;
  */
 export function ProfileHead({
   name,
+  userId,
   isPlus,
   tag,
   handle,
@@ -55,6 +56,8 @@ export function ProfileHead({
   /** النوتُ فوق الصورة (القاعدة ٢٦٩) — ضغطُها يفتحها ويُسمع أغنيتها. */
   note?: { id: string; text: string | null; trackTitle: string | null; trackArtist: string | null; gifId?: string | null; gifW?: number | null; gifH?: number | null } | null;
   name: string;
+  /** صاحبُ الملف — لشاراته بجانب اسمه (القاعدة ٥٢٣). */
+  userId?: string;
   isPlus: boolean;
   tag?: { name: string; bg: string; fg: string } | null;
   handle?: string | null;
@@ -149,7 +152,7 @@ export function ProfileHead({
               {name}
             </Text>
             )}
-            <NameTag isPlus={isPlus} tag={tag} size={12} />
+            <NameTag isPlus={isPlus} tag={tag} size={12} userId={userId} />
           </Pressable>
         </View>
         {actions ? (

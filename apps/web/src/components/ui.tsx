@@ -438,16 +438,8 @@ export function NameTag({
   size?: number;
 }) {
   if (!isPlus && !tag) return null;
-  return (
-    <>
-      {isPlus ? (
-        <span className="shrink-0 text-gold" aria-label="مشترك في آثار+" title="مشترك في آثار+">
-          <VerifiedIcon size={Math.min(20, Math.max(13, Math.round(size * 1.3)))} />
-        </span>
-      ) : null}
-      <TagPill tag={tag ?? (isPlus ? SUPPORTER_TAG : null)} size={size} />
-    </>
-  );
+  // لا شارةَ توثيقٍ لمشترك آثار+ (القاعدة ٥٢٣) — الوسمُ وحده.
+  return <TagPill tag={tag ?? (isPlus ? SUPPORTER_TAG : null)} size={size} />;
 }
 
 export function TagPill({

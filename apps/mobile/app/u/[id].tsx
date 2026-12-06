@@ -337,6 +337,7 @@ function Profile() {
                 <ProfileHead
                   note={statusNotes.data?.notes.find((row) => row.authorId === who.id) ?? null}
                   name={who.name}
+                  userId={who.id}
                   isPlus={who.isPlus}
                   tag={who.tag}
                   handle={who.handle}

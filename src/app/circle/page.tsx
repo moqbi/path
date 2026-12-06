@@ -107,7 +107,7 @@ export default async function CirclePage() {
         <span className="min-w-0 grow">
           <span className="mb-0.5 flex items-center gap-1.5 text-[15px] font-bold text-ink">
             <span dir="auto" className="truncate">{member.name}</span>
-            <NameTag isPlus={member.isPlus} tag={member.tag} size={10} />
+            <NameTag isPlus={member.isPlus} tag={member.tag} size={10} userId={member.id} />
           </span>
           <span
             className="block truncate text-[12px]"
@@ -176,7 +176,7 @@ export default async function CirclePage() {
                   <div className="min-w-0 grow">
                     <p className="flex items-center gap-1.5 truncate text-[14px] font-semibold">
                       <span dir="auto" className="truncate">{request.requester.name}</span>
-                      <NameTag isPlus={request.requester.isPlus} tag={request.requester.tag} size={10} />
+                      <NameTag isPlus={request.requester.isPlus} tag={request.requester.tag} size={10} userId={request.requester.id} />
                     </p>
                     <p className="text-[11.5px] text-faint">طلب {relative(request.createdAt)}</p>
                   </div>

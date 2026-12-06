@@ -338,6 +338,7 @@ export function Me() {
             <ProfileHead
                   note={statusNotes.data?.notes.find((row) => row.authorId === me.id) ?? null}
               name={me.name}
+              userId={me.id}
               isPlus={me.isPlus}
               tag={me.tag}
               handle={me.handle}

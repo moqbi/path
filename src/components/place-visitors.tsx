@@ -134,7 +134,7 @@ export function PlaceVisitors({
                       <span className="min-w-0 grow">
                         <span className="flex items-center gap-1.5">
                           <span dir="auto" className="truncate text-[14.5px] font-bold">{person.name}</span>
-                          <NameTag isPlus={person.isPlus} tag={person.tag} size={10} />
+                          <NameTag isPlus={person.isPlus} tag={person.tag} size={10} userId={person.id} />
                         </span>
                         <span className="mt-0.5 block text-[12px]" style={{ color: MUTED }}>
                           {`زاره ${relative(new Date(person.visitedAt))}`}

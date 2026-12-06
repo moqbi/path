@@ -2911,6 +2911,110 @@ export async function clearMoodImage(id: string): Promise<void> {
   revalidatePath("/admin", "layout");
 }
 
+// ───────────────────────────── الشارات (القاعدة ٥٢٣) ─────────────────────────────
+
+function readBadge(formData: FormData): { name: string; description: string; note: string; color: string } | { error: string } {
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const note = String(formData.get("note") ?? "").trim();
+  const color = String(formData.get("color") ?? "").trim().toLowerCase();
+  if (!name || name.length > 24) return { error: "اسم الشارة من حرفٍ إلى ٢٤" };
+  if (description.length > 200) return { error: "الوصف ٢٠٠ حرفٍ على الأكثر" };
+  if (note.length > 60) return { error: "السطرُ الملوّن ٦٠ حرفاً على الأكثر" };
+  if (!/^#[0-9a-f]{6}$/.test(color)) return { error: "لونٌ غير صالح" };
+  return { name, description, note, color };
+}
+
+function revalidateBadges() {
+  revalidatePath("/admin", "layout");
+}
+
+export async function createBadge(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const input = readBadge(formData);
+  if ("error" in input) return input;
+  const last = await prisma.badge.aggregate({ _max: { sortOrder: true } });
+  await prisma.badge.create({ data: { ...input, sortOrder: (last._max.sortOrder ?? -1) + 1 } });
+  revalidateBadges();
+  return { ok: "أُضيفت الشارة — ارفع صورتها من بطاقتها" };
+}
+
+export async function updateBadge(id: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const input = readBadge(formData);
+  if ("error" in input) return input;
+  const order = Number(formData.get("sortOrder"));
+  const saved = await prisma.badge.updateMany({
+    where: { id },
+    data: { ...input, ...(Number.isFinite(order) ? { sortOrder: Math.max(0, Math.min(999, Math.round(order))) } : {}) },
+  });
+  if (saved.count === 0) return { error: "الشارة غير موجودة" };
+  revalidateBadges();
+  return { ok: "تمّ الحفظ" };
+}
+
+/** حذفُ الشارة يسحبها من كلّ حامليها (`Cascade`)، وصورتُها تذهب ببكسلاتها (القاعدة ١٠٤). */
+export async function deleteBadge(id: string, _prev: AdminResult, _formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const badge = await prisma.badge.findUnique({ where: { id }, select: { mediaId: true } });
+  if (!badge) return { error: "الشارة غير موجودة" };
+  await prisma.badge.delete({ where: { id } });
+  if (badge.mediaId) await dropMedia([badge.mediaId]).catch(() => {});
+  revalidateBadges();
+  return { ok: "حُذفت الشارة وسُحبت من حامليها" };
+}
+
+/** صورةُ الشارة: PNG بشفافيّتها — قرصٌ يجلس بجانب الاسم. والسابقةُ تذهب ببكسلاتها. */
+export async function setBadgeImage(id: string, formData: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const { file, width, height } = picture(formData);
+  const before = await prisma.badge.findUnique({ where: { id }, select: { mediaId: true } });
+  if (!before) throw new Error("الشارة غير موجودة");
+  const media = await storeUpload(admin.id, file, width, height);
+  await prisma.badge.update({ where: { id }, data: { mediaId: media.id } });
+  if (before.mediaId) await dropMedia([before.mediaId]).catch(() => {});
+  revalidateBadges();
+}
+
+/**
+ * منحُ الشارة برقم العضوية — رقمٌ أو أرقامٌ يفصلها فراغٌ أو فاصلة (كأعضاء المجموعة، القاعدة ٢١٥)،
+ * والعربيّةُ تُحوَّل. ومن يحملها لا يُكتب مرّتين (القيدُ الفريد).
+ */
+export async function grantBadge(id: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const raw = String(formData.get("members") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  const numbers = [...new Set(raw.split(/[\s,،]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 200);
+  if (!numbers.length) return { error: "اكتب رقم عضويةٍ أو أكثر" };
+  const badge = await prisma.badge.findUnique({ where: { id }, select: { id: true } });
+  if (!badge) return { error: "الشارة غير موجودة" };
+  const people = await prisma.user.findMany({ where: { memberNo: { in: numbers } }, select: { id: true, memberNo: true } });
+  const missing = numbers.filter((n) => !people.some((p) => p.memberNo === n));
+  const done = await prisma.userBadge.createMany({
+    data: people.map((p) => ({ userId: p.id, badgeId: id })),
+    skipDuplicates: true,
+  });
+  revalidateBadges();
+  const tail = missing.length ? ` — لا حساب بالرقم ${missing.join("، ")}` : "";
+  return { ok: `مُنحت لـ${done.count} حساب${tail}` };
+}
+
+export async function revokeBadge(badgeId: string, userId: string): Promise<void> {
+  await requireAdmin();
+  await prisma.userBadge.deleteMany({ where: { badgeId, userId } });
+  revalidateBadges();
+}
+
+/** من صفحة الحساب: تبديلُ شارةٍ واحدة عليه. */
+export async function toggleUserBadge(userId: string, badgeId: string): Promise<void> {
+  await requireAdmin();
+  const had = await prisma.userBadge.deleteMany({ where: { userId, badgeId } });
+  if (had.count === 0) {
+    const badge = await prisma.badge.findUnique({ where: { id: badgeId }, select: { id: true } });
+    if (badge) await prisma.userBadge.create({ data: { userId, badgeId } });
+  }
+  revalidateBadges();
+}
+
 // ───────────────────────── «من كان هنا» مفتوحة (القاعدة ٤٨٥) ─────────────────────────
 
 /**

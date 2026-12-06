@@ -219,7 +219,7 @@ export default async function ProfilePage({
               ) : (
                 <span dir="auto" className="truncate">{user.name}</span>
               )}
-              <NameTag isPlus={user.isPlus} tag={user.tag} size={12} />
+              <NameTag isPlus={user.isPlus} tag={user.tag} size={12} userId={user.id} />
             </h1>
           </div>
         }

@@ -214,7 +214,7 @@ function ConversationRow({ conversation, meId }: { conversation: Row; meId: stri
         <span className="min-w-0 grow">
           <span className="flex items-baseline gap-1.5">
             <span dir="auto" className="truncate text-[15px] font-bold text-ground-ink">{conversation.other.name}</span>
-            <NameTag isPlus={conversation.other.isPlus} tag={conversation.other.tag} size={10} />
+            <NameTag isPlus={conversation.other.isPlus} tag={conversation.other.tag} size={10} userId={conversation.other.id} />
             {conversation.pinnedAt ? (
               <span className="shrink-0 text-clay-ink" aria-label="مفضّلة">
                 <StarIcon size={12} />

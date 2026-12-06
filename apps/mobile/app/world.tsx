@@ -623,7 +623,7 @@ function FlipCard({
               <Text numberOfLines={1} style={{ flexShrink: 1, color: INK, fontSize: 15, fontWeight: "800" }}>
                 {person.name}
               </Text>
-              <NameTag isPlus={person.isPlus} tag={person.tag} size={10} />
+              <NameTag isPlus={person.isPlus} tag={person.tag} size={10} userId={person.id} />
             </View>
             {person.bio ? (
               <Text numberOfLines={2} style={{ color: MUTED, fontSize: 12, marginTop: 4, textAlign: "center", lineHeight: 18 }}>

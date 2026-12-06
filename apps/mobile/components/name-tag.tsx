@@ -1,38 +1,57 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text } from "./type";
-import { VerifiedIcon } from "./icons";
 import { SUPPORTER_TAG } from "@athar/shared";
-import { colors } from "../theme/tokens";
+import { MediaImage } from "./media-image";
+import { openBadge } from "./badge-sheet";
+import { useBadgesOf } from "../lib/badges";
 
 export type Tag = { name: string; bg: string; fg: string } | null | undefined;
 
 /**
- * الوسم — نسخةُ `NameTag` في الويب حرفاً بحرف.
+ * الوسم — نسخةُ `NameTag` في الويب.
  *
- * ما يُعرض بجانب الاسم: نجمةُ آثار+ أوّلاً، ثم وسمٌ يمنحه المشرف. ومكانٌ
- * واحد يرسمه في كل شاشة، فلا يختلف شكله بين الخط الزمني والتعليقات
- * والأصدقاء (القاعدة ١٦).
+ * ما يُعرض بجانب الاسم: وسمٌ يمنحه المشرف أو «داعم» للمشترك (`SUPPORTER_TAG`)، ثمّ **الشاراتُ**
+ * متجاورةً (القاعدة ٥٢٣) والضغطُ على إحداها يفتح نافذتَها. ومكانٌ واحد يرسمه في كل شاشة، فلا يختلف
+ * شكله بين الخط الزمني والتعليقات والأصدقاء (القاعدة ١٦).
  *
- * والمشتركُ ينال النجمةَ ووسمَ «داعم» معها (`SUPPORTER_TAG`) — ووسمٌ
- * يمنحه المشرفُ لشخصٍ بعينه يسبقه.
+ * **ولا شارةَ توثيقٍ لمشترك آثار+** — **بقرار المالك**، ونقضاً للقاعدة ٢٠٤: الشاراتُ صارت تُمنح.
  */
 export function NameTag({
   isPlus,
   tag,
   size = 11,
+  userId,
 }: {
   isPlus?: boolean;
   tag?: Tag;
   size?: number;
+  /** صاحبُ الاسم — لشاراته (القاعدة ٥٢٣). */
+  userId?: string | null;
 }) {
-  if (!isPlus && !tag) return null;
+  const badges = useBadgesOf(userId);
+  const pill = tag ?? (isPlus ? SUPPORTER_TAG : null);
+  if (!pill && badges.length === 0) return null;
+  const side = Math.min(22, Math.max(15, Math.round(size * 1.55)));
 
   return (
     <>
-      {isPlus ? (
-        <VerifiedIcon size={Math.min(20, Math.max(13, Math.round(size * 1.3)))} color={colors.clay} />
-      ) : null}
-      <TagPill tag={tag ?? (isPlus ? SUPPORTER_TAG : null)} size={size} />
+      <TagPill tag={pill} size={size} />
+      {badges.map((badge) => (
+        <Pressable
+          key={badge.id}
+          accessibilityRole="button"
+          accessibilityLabel={`شارة ${badge.name}`}
+          hitSlop={6}
+          onPress={() => openBadge(badge)}
+          style={{ flexShrink: 0 }}
+        >
+          {badge.mediaId ? (
+            <MediaImage mediaId={badge.mediaId} resizeMode="contain" style={{ width: side, height: side }} />
+          ) : (
+            <View style={{ width: side, height: side, borderRadius: side / 2, backgroundColor: badge.color }} />
+          )}
+        </Pressable>
+      ))}
     </>
   );
 }

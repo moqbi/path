@@ -610,7 +610,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
                 >
                   {me.name}
                 </Text>
-                <NameTag isPlus={me.isPlus} tag={me.tag} size={10} />
+                <NameTag isPlus={me.isPlus} tag={me.tag} size={10} userId={me.id} />
               </View>
               <Text style={{ color: "rgba(255,255,255,.92)", fontSize: 11.5, textShadowColor: "rgba(14,26,36,.62)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }}>
                 لك معانا {membership(me.createdAt)}

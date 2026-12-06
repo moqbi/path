@@ -127,6 +127,8 @@ export async function canSeeMedia(userId: string, mediaId: string): Promise<bool
       broadcast: { select: { id: true } },
       // صورةُ المود للجميع (القاعدة ٤٨٤).
       mood: { select: { id: true } },
+      // صورةُ الشارة للجميع كصورة الصنف (القاعدة ٥٢٣).
+      badge: { select: { id: true } },
       avatarOf: { select: { id: true } },
       coverOf: { select: { id: true } },
       moment: { select: { id: true } },
@@ -141,7 +143,7 @@ export async function canSeeMedia(userId: string, mediaId: string): Promise<bool
   if (!media) return false;
   if (media.ownerId === userId) return true;
   // والملصقُ للجميع كصورة الصنف (القاعدة ٢٩١).
-  if (media.storeItem || media.storePromo || media.storeCover || media.storeHallWall || media.storeHallFloor || media.storeHallFrame || media.storeBookPaper || media.storeBookEnd || media.sticker || media.broadcast || media.mood) return true;
+  if (media.storeItem || media.storePromo || media.storeCover || media.storeHallWall || media.storeHallFloor || media.storeHallFrame || media.storeBookPaper || media.storeBookEnd || media.sticker || media.broadcast || media.mood || media.badge) return true;
 
   if (media.messageOf) {
     const { aId, bId } = media.messageOf.conversation;

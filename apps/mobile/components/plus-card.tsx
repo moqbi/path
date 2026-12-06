@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, View, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { Text } from "./type";
-import { CameraIcon, CoinIcon, SparkIcon, StickerIcon, VerifiedIcon } from "./icons";
+import { CameraIcon, CoinIcon, SparkIcon, StickerIcon } from "./icons";
 import { billingReady, openManage, plans, type Plan } from "../lib/billing";
 import { colors } from "../theme/tokens";
 
-/** أقراصُ المزايا تحت العنوان — النقاط، والصورة المتحركة، وشارة التوثيق، والملصقات، وآثار+ نفسُه.
+/** أقراصُ المزايا تحت العنوان — النقاط، والصورة المتحركة، والملصقات، وآثار+ نفسُه.
  *  والقائمةُ كاملةً بأسمائها في صفحة آثار+ («المزيد»). */
-const PERK_ICONS = [CoinIcon, CameraIcon, VerifiedIcon, StickerIcon, SparkIcon];
+const PERK_ICONS = [CoinIcon, CameraIcon, StickerIcon, SparkIcon];
 
 /** يدخل صاعداً متتابعاً ثمّ يثبت في مكانه — مرّةً عند الظهور لا حركةً دائمة؛ وساكنٌ لمن طلب «قلّل الحركة». */
 function FloatingPerks({ offset }: { offset: number }) {
