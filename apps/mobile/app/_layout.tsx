@@ -24,7 +24,7 @@ import { useShareIn } from "../lib/share-in";
 import { useQuickActions } from "../lib/quick-actions";
 import { claimSavedInviter, watchInviteLinks } from "../lib/invite-ref";
 import { primeAccess } from "../lib/api";
-import { markFirstSeen } from "../lib/rate";
+import { markFirstSeen, useRatePrompt } from "../lib/rate";
 import { watchCity } from "../lib/arrive";
 import { Suspended } from "../components/suspended";
 import { PhotoViewer } from "../components/photo-viewer";
@@ -134,6 +134,9 @@ function Gate() {
 
   // اختصاراتُ الضغط المطوّل على الأيقونة تفتح شاشةَ النشر بنوعها (القاعدة ٣٧٠).
   useQuickActions(Boolean(me));
+
+  // طلبُ التقييم بعد خمس دقائق من التسجيل ثمّ كلَّ أربعة أشهر (القاعدة ١٠٤ب).
+  useRatePrompt(me?.createdAt);
 
   // رابطُ ملفٍّ فُتح قبل التسجيل يقول من دعاه (القاعدة ٢٤٣).
   useEffect(() => watchInviteLinks(), []);

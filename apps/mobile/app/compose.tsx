@@ -461,7 +461,7 @@ export default function Compose() {
         — لا عند الإقلاع. من سُئل وهو يفعل شيئاً أحبّه أجاب، ومن سُئل
         وهو يبحث عن زرّ أغلق. ولا يُنتظر: السؤال بعد الانتقال لا قبله.
       */
-      void maybeAskToRate();
+      void maybeAskToRate(useSession.getState().me?.createdAt);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "تعذّر النشر");
     } finally {

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Platform } from "react-native";
 import * as StoreReview from "expo-store-review";
 import { getItem, setItem } from "./store";
@@ -11,27 +12,21 @@ import { getItem, setItem } from "./store";
  * أم لا**: آبل تسمح بثلاث مرّاتٍ في السنة وتبتلع ما زاد بصمت. فالشروط
  * هنا احتياطٌ فوق احتياط، لا استبدالٌ لحدّها.
  *
- * ولا تُطلب عند الإقلاع: من فتح التطبيق لم يُعطَ شيئاً بعد. تُطلب
- * **بعد لحظةٍ طيّبة** — نشرُ لحظةٍ اكتمل — ومن سُئل وهو يفعل شيئاً
- * أحبّه أجاب، ومن سُئل وهو يبحث عن زرّ أغلق.
- *
- * والشروط ثلاثة:
- * ١. أسبوعٌ منذ أوّل فتحٍ: من نزّل اليوم لا رأيَ له بعد.
- * ٢. ثلاثُ لحظاتٍ منشورة على الأقلّ — استعمالٌ لا زيارة.
- * ٣. أربعة أشهر منذ آخر سؤال، فلا يُسأل مرّتين في موسم.
+ * **وأوّلُ سؤالٍ بعد خمس دقائق من التسجيل** — **بقرار المالك**، ونقضاً لـ«أسبوعٌ وثلاثُ لحظات»
+ * في القاعدة ١٠٤ب: يُعدّ من `createdAt` الحساب لا من أوّل فتحٍ على الجهاز، ويُسأل والتطبيقُ
+ * مفتوح (`useRatePrompt`) أو بعد نشر لحظةٍ إن حلّ موعدُه. **وما بعده كلَّ أربعة أشهر**: آبل تعرض
+ * النافذةَ ثلاثاً في السنة على الأكثر وتبتلع ما زاد، وقوقل وهواوي يحدّانها بأنفسهما — فلا يُطلب
+ * أكثرُ ممّا يُعرض.
  *
  * والفشل يُبتلع كلّه: سؤالٌ لم يُعرض لا يُعطّل نشراً تمّ.
  */
 const FIRST_SEEN = "athar.rate.first";
 const ASKED_AT = "athar.rate.asked";
-const GOOD = "athar.rate.good";
 
 const DAY = 86_400_000;
-/** أسبوعٌ منذ أوّل فتح، وأربعةُ أشهر بين سؤالٍ وسؤال. */
-const SETTLE_DAYS = 7;
+/** خمسُ دقائق بعد التسجيل، وأربعةُ أشهر بين سؤالٍ وسؤال. */
+const FIRST_AFTER = 5 * 60_000;
 const AGAIN_DAYS = 120;
-/** ثلاثُ لحظاتٍ منشورة: استعمالٌ لا زيارة. */
-const GOOD_TIMES = 3;
 
 const num = async (key: string): Promise<number> => {
   const raw = await getItem(key);
@@ -48,25 +43,21 @@ export async function markFirstSeen(): Promise<void> {
   }
 }
 
-/**
- * لحظةٌ طيّبة وقعت — يُسأل إن اكتملت الشروط.
- *
- * ويُعدّ العدّاد قبل الفحص: الثالثةُ نفسها تصلح أن تكون الطلب.
- */
-export async function maybeAskToRate(): Promise<void> {
+/** متى يحلّ السؤالُ التالي لهذا الحساب — `null` إن لم يُعرف تاريخُ تسجيله. */
+async function dueAt(createdAt: string | null | undefined): Promise<number | null> {
+  const asked = await num(ASKED_AT);
+  if (asked) return asked + AGAIN_DAYS * DAY;
+  const born = createdAt ? Date.parse(createdAt) : NaN;
+  return Number.isFinite(born) ? born + FIRST_AFTER : null;
+}
+
+/** يسأل الآن إن حلّ الموعد. */
+async function askIfDue(createdAt: string | null | undefined): Promise<void> {
   // الويب معاينةُ تطويرٍ لا متجرَ لها.
   if (Platform.OS === "web") return;
-
   try {
-    const good = (await num(GOOD)) + 1;
-    await setItem(GOOD, String(good));
-    if (good < GOOD_TIMES) return;
-
-    const first = await num(FIRST_SEEN);
-    if (!first || Date.now() - first < SETTLE_DAYS * DAY) return;
-
-    const asked = await num(ASKED_AT);
-    if (asked && Date.now() - asked < AGAIN_DAYS * DAY) return;
+    const due = await dueAt(createdAt);
+    if (due === null || Date.now() < due) return;
 
     // `hasAction` تقول إنّ للجهاز وجهةً أصلاً — محاكٍ بلا متجرٍ ليس له.
     if (!(await StoreReview.isAvailableAsync())) return;
@@ -78,4 +69,31 @@ export async function maybeAskToRate(): Promise<void> {
   } catch {
     // سؤالٌ لم يُعرض لا يُعطّل ما قبله.
   }
+}
+
+/** بعد نشر لحظة — يُسأل إن حلّ موعدُه. */
+export async function maybeAskToRate(createdAt?: string | null): Promise<void> {
+  await askIfDue(createdAt);
+}
+
+/**
+ * يسأل والتطبيقُ مفتوح حين يحلّ الموعد: بعد خمس دقائق من التسجيل، ثمّ كلَّ أربعة أشهر.
+ * موعدٌ أبعدُ من ساعةٍ لا يُنتظر بمؤقّت — الإقلاعُ القادم يحسبه من جديد.
+ */
+export function useRatePrompt(createdAt: string | null | undefined): void {
+  useEffect(() => {
+    if (!createdAt || Platform.OS === "web") return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let alive = true;
+    void dueAt(createdAt).then((due) => {
+      if (!alive || due === null) return;
+      const wait = due - Date.now();
+      if (wait > 60 * 60_000) return;
+      timer = setTimeout(() => void askIfDue(createdAt), Math.max(1500, wait));
+    });
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [createdAt]);
 }
