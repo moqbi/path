@@ -2947,8 +2947,8 @@ async function requireBlogger() {
   if (!row || !(row.role === "ADMIN" || row.adminScope === "ALL" || row.canBlog)) {
     throw new Error("المدونة لمن مُنح صلاحيتها");
   }
-  // المالكُ وممنوحُ اللوحة يحرّران كلَّ مقال، وممنوحُ المدونة ما كتبه هو.
-  return { id: user.id, all: row.role === "ADMIN" || row.adminScope === "ALL" };
+  // كلُّ من له صلاحيةُ المدونة يرى كلَّ مقالاتها ويحرّرها — لا ما كتبه وحده (بقرار المالك).
+  return { id: user.id, all: true };
 }
 
 async function blogPostOf(id: string, editor: { id: string; all: boolean }) {

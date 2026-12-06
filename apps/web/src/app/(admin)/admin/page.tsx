@@ -2653,7 +2653,7 @@ export default async function AdminPage({
         {section === "moods" ? <MoodsSection /> : null}
         {section === "world" ? <WorldSection /> : null}
         {section === "blog" ? (
-          <BlogSection userId={user.id} all={scope === "ALL"} open={open} />
+          <BlogSection open={open} />
         ) : null}
         {section === "interests" ? <InterestsSection /> : null}
 
