@@ -37,6 +37,7 @@ import { SCROLL_CLOCK_H, ScrollClock, clockMinutes } from "../../components/scro
 import { useScrollLock } from "../../lib/scroll-lock";
 import { Split } from "../../components/split";
 import { LIST_WINDOW } from "../../lib/list-window";
+import { useGreeting } from "../../lib/greeting";
 
 const COVER = COVER_HEIGHT;
 
@@ -60,6 +61,7 @@ const rubber = (dy: number) => (dy <= 0 ? 0 : PULL_MAX * (1 - Math.exp(-dy / 119
 const COVER_THREAD = 22;
 
 export function Timeline({ lens }: { lens?: { with: string } } = {}) {
+  const greeting = useGreeting();
   // بجانب العمود الجانبيّ في iPhone Duo (القاعدة ٥١٤).
   const duoPad = useDuoPad();
   // المحتوى يمرّ تحت الشريط الزجاجيّ، وآخرُه يُقرأ فوقه (القاعدة ٢٢٨).
@@ -583,8 +585,21 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
             */}
             <View style={{ flex: 1, paddingBottom: 6, marginRight: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                {/* التحيّةُ بساعة الجهاز قبل الاسم (القاعدة ٥٢٠) — نصٌّ منفصل فلا يقلب اسمٌ لاتينيّ ترتيبَها. */}
                 <Text
                   style={{
+                    color: "#fff",
+                    fontSize: 14,
+                    fontWeight: "600",
+                    textShadowColor: "rgba(14,26,36,.62)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6,
+                  }}
+                >
+                  {greeting}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    flexShrink: 1,
                     color: "#fff",
                     fontSize: 14,
                     fontWeight: "600",

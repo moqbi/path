@@ -77,6 +77,18 @@ export function TimelineHead({
     set(0);
   }
 
+  // تحيّةُ الرأس (القاعدة ٥٢٠): بساعة الجهاز، وتتبدّل والصفحةُ مفتوحة.
+  const [greeting, setGreeting] = useState("");
+  useEffect(() => {
+    const pick = () => {
+      const hour = new Date().getHours();
+      setGreeting(hour >= 4 && hour < 12 ? "☀️ صباح الخير" : "🌙 مساء الخير");
+    };
+    pick();
+    const tick = setInterval(pick, 60_000);
+    return () => clearInterval(tick);
+  }, []);
+
   // اللمس: المتصفح يملك الإيماءة ما لم نمنعه، فالمستمع أصليّ لا React.
   useEffect(() => {
     const el = scroll.current;
@@ -198,7 +210,9 @@ export function TimelineHead({
                 className="flex items-center gap-1.5 truncate text-[16px] font-bold"
                 style={{ color: "#fff", textShadow: "0 1px 2px rgba(14,26,36,.6), 0 0 12px rgba(14,26,36,.45)" }}
               >
-                {name}
+                {/* التحيّةُ بعد التركيب لا على الخادم (القاعدة ١٤): ساعةُ الخادم غيرُ ساعة القارئ. */}
+                {greeting ? <span className="shrink-0">{greeting}</span> : null}
+                <span dir="auto" className="min-w-0 truncate">{name}</span>
                 {tag}
               </p>
               {/* تحت الاسم: كم لك معنا. الساعة يعرفها الجهاز، والمدة لا. */}
