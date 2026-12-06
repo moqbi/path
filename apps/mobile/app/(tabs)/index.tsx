@@ -203,6 +203,30 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
   const [searchShown, setSearchShown] = useState(false);
   const searchShownRef = useRef(false);
   searchShownRef.current = searchShown;
+  /*
+    قيمةٌ واحدة على الخيط الأصليّ تُثبّته بعد الإفلات، والسحبُ يُضاف إليها — لا نمطان يتبدّلان
+    بحالة React (ظاهر/يسحب/يحدّث): التبديلُ بينهما كان يقفز بالشريط في منتصف حركته.
+  */
+  const held = useRef(new Animated.Value(0)).current;
+  const showSearch = (on: boolean) => {
+    setSearchShown(on);
+    if (on) Animated.spring(held, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 5 }).start();
+    else Animated.timing(held, { toValue: 0, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  };
+  // تُبنى مرّةً لا مع كلّ رسمة (القاعدة ٣٥٠): عقدةٌ جديدةٌ والحركةُ جاريةٌ ترمش.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { searchVis, searchOpacity } = useMemo(() => {
+  const searchVis = Animated.add(
+    held,
+    pull.interpolate({ inputRange: [4, SEARCH_TRIP], outputRange: [0, 1], extrapolate: "clamp" }),
+  ).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" });
+  // يذوب قبل حدّ التحديث فيُخلي المكانَ لشعار التحديث.
+  const searchOpacity = Animated.multiply(
+    searchVis,
+    pull.interpolate({ inputRange: [PULL_TRIP - 14, PULL_TRIP], outputRange: [1, 0], extrapolate: "clamp" }),
+  );
+  return { searchVis, searchOpacity };
+  }, []);
   // الإصبعُ يسحب: القوسُ يدور حول علامةٍ ثابتة حتى يُفلت (القاعدة ٣٤٧).
   const [gripped, setGripped] = useState(false);
 
@@ -252,11 +276,12 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
       onPanResponderRelease: (_event, gesture) => {
         setGripped(false);
         if (rubber(gesture.dy) < PULL_TRIP) {
-          if (rubber(gesture.dy) >= SEARCH_TRIP && DEV_FEATURES) setSearchShown(true);
+          if (rubber(gesture.dy) >= SEARCH_TRIP && DEV_FEATURES) showSearch(true);
           return settle();
         }
 
         setPulling(true);
+        if (searchShownRef.current) showSearch(false);
         playRefresh();
         // دورةٌ كاملة تدور ما دام الجلب جارياً، ثم يعود كلُّ شيء مكانه.
         spin.setValue(0);
@@ -440,25 +465,17 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
                 left: 16,
                 right: 16,
                 zIndex: 3,
-                opacity:
-                  searchShown && !pulling
-                    ? pull.interpolate({ inputRange: [0, PULL_TRIP - 6, PULL_TRIP], outputRange: [1, 1, 0], extrapolate: "clamp" })
-                    : pulling
-                      ? 0
-                      : pull.interpolate({ inputRange: [6, SEARCH_TRIP, PULL_TRIP - 6, PULL_TRIP], outputRange: [0, 1, 1, 0], extrapolate: "clamp" }),
+                opacity: searchOpacity,
                 transform: [
-                  {
-                    translateY: searchShown
-                      ? 0
-                      : pull.interpolate({ inputRange: [0, SEARCH_TRIP], outputRange: [-10, 0], extrapolate: "clamp" }),
-                  },
+                  { translateY: searchVis.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) },
+                  { scale: searchVis.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
                 ],
               }}
             >
               <Pressable
                 accessibilityLabel="البحث الذكي"
                 onPress={() => {
-                  setSearchShown(false);
+                  showSearch(false);
                   openSearch();
                 }}
                 style={{
@@ -704,7 +721,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           onScroll={(event) => {
             const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
             atTop.current = contentOffset.y <= 1;
-            if (searchShownRef.current && contentOffset.y > 24) setSearchShown(false);
+            if (searchShownRef.current && contentOffset.y > 24) showSearch(false);
             if (DEV_FEATURES) {
               const room = layoutMeasurement.height - SCROLL_CLOCK_H - 20 - barSpace;
               const span = Math.max(1, contentSize.height - layoutMeasurement.height);

@@ -82,7 +82,7 @@ export function TimelineHead({
   useEffect(() => {
     const pick = () => {
       const hour = new Date().getHours();
-      setGreeting(hour >= 4 && hour < 12 ? "☀️ صباح الخير" : "🌙 مساء الخير");
+      setGreeting(hour < 12 ? "☀️ صباح الخير" : "🌙 مساء الخير");
     };
     pick();
     const tick = setInterval(pick, 60_000);

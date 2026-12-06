@@ -37,7 +37,7 @@ export function useSheetScroll(key: string) {
 /** قائمةٌ تُمرَّر داخل النافذة وتُبلغها أهي في أعلاها. */
 export function SheetScrollView({ name, ...props }: ScrollViewProps & { name: string }) {
   const onScroll = useSheetScroll(name);
-  return <ScrollView {...props} onScroll={onScroll} scrollEventThrottle={16} />;
+  return <ScrollView {...props} style={[{ flexShrink: 1 }, props.style]} onScroll={onScroll} scrollEventThrottle={16} />;
 }
 
 export function GlassSheet({
@@ -164,6 +164,9 @@ export function GlassSheet({
         >
           <View
             style={{
+              // ينكمش داخل `maxHeight` فتُمرَّر قائمتُه إلى آخرها — كان يطول بطول محتواه ويُقصّ،
+              // فيختفي آخرُ صفٍّ ولا يصله التمرير.
+              flexShrink: 1,
               borderRadius: 30,
               overflow: "hidden",
               borderWidth: 1,

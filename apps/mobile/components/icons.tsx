@@ -548,3 +548,13 @@ export const BookmarkIcon = ({ size = 20, color = "currentColor", filled = false
     <Path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-4.2L5.5 20V5a1 1 0 0 1 1-1z" fill={filled ? color : "none"} />
   </Svg>
 );
+
+/** وجهٌ مبتسم: زرُّ التفاعل مع التعليق (القاعدة ٥٢٤). */
+export const SmileIcon = ({ size = 20, color = "currentColor" }: Props) => (
+  <Svg {...stroke(size, color)}>
+    <Circle cx={12} cy={12} r={8.6} />
+    <Path d="M8.6 14.2a4.3 4.3 0 0 0 6.8 0" />
+    <Circle cx={9.2} cy={10} r={0.6} fill={color} />
+    <Circle cx={14.8} cy={10} r={0.6} fill={color} />
+  </Svg>
+);

@@ -723,6 +723,8 @@ export function MomentCard({
                     moderate={moderate}
                     ownerId={moment.author.id}
                     people={mentionPeople(moment, null)}
+                    momentId={moment.id}
+                    replyHere={here}
                   />
                   {moment._count.comments > moment.comments.length ? (
                     <Pressable onPress={open} style={{ marginTop: 8 }}>
