@@ -37,6 +37,7 @@ import { AddSheet, openAddSheet } from "../components/add-sheet";
 import { SearchSheet } from "../components/search-sheet";
 import { InterestsSheet } from "../components/interests-sheet";
 import { BadgeSheet } from "../components/badge-sheet";
+import { FacesSheet } from "../components/faces";
 import { AccountsSheet, SwitchToast } from "../components/accounts-sheet";
 import { DEV_FEATURES } from "../lib/dev-features";
 import { OfflineBanner } from "../components/offline-banner";
@@ -408,6 +409,15 @@ function Gate() {
         النشرُ نافذةٌ تطفو فوق ما فُتحت منه لا صفحة (القاعدة ٤٩٩) — كالمود والسؤال. ولا سحبَ
         يُغلقها: الإغلاقُ بـ«×» أو بالضغط خارجها، ويسأل إن كان فيها ما يضيع.
       */}
+      {/* اللحظةُ نافذةٌ تصعد فوق ما فُتحت منه (القاعدة ٥٢٥)، وسحبُها إلى أسفل يُغلقها. */}
+      <Stack.Screen
+        name="m/[id]"
+        options={{
+          presentation: "transparentModal",
+          animation: "slide_from_bottom",
+          contentStyle: { backgroundColor: "transparent", direction: "rtl" },
+        }}
+      />
       <Stack.Screen
         name="compose"
         options={{
@@ -440,6 +450,7 @@ function Gate() {
     <SearchSheet />
     <InterestsSheet />
     <BadgeSheet />
+    <FacesSheet />
     <AccountsSheet />
     <SwitchToast />
     {/* «ما فيه اتصال» زجاجٌ في أعلى الشاشة (القاعدة ٣٢١). */}

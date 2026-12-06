@@ -21,6 +21,7 @@ import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
 import { PHOTO_RATIO } from "./photo-frame";
 import { AuthorFaces, Bubble, CommentList, Reactors } from "./reactors";
+import { FaceRows, MomentActions } from "./faces";
 import { colors } from "../theme/tokens";
 import { openIn } from "../lib/browse";
 import { openMaps } from "../lib/maps";
@@ -704,7 +705,10 @@ export function MomentCard({
           extra={head}
           footer={
             <View style={{ paddingHorizontal: 14, paddingBottom: 12, paddingTop: 8 }}>
-              {moment.author.id === viewerId ? (
+              {moment.faces ? (
+                /* صفّان للجميع: من تفاعل ومن علّق ومن شاهد (القاعدة ٥٢٦). */
+                <FaceRows momentId={moment.id} faces={moment.faces} people={moment.people ?? moment.faces.length} />
+              ) : moment.author.id === viewerId ? (
                 /* لصاحبها صفٌّ واحد: من تفاعل ومن شاهد باهتاً (القاعدة ٢٠٢). */
                 <AuthorFaces momentId={moment.id} count={moment._count.reactions} />
               ) : moment.reactions.length > 0 ? (
@@ -723,11 +727,14 @@ export function MomentCard({
                   {moment._count.comments > moment.comments.length ? (
                     <Pressable onPress={open} style={{ marginTop: 8 }}>
                       <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "600" }}>
-                        كل التعليقات ({ar(moment._count.comments)})
+                        عرض كل التعليقات ({ar(moment._count.comments)})
                       </Text>
                     </Pressable>
                   ) : null}
                 </View>
+              ) : null}
+              {moment.faces ? (
+                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} onComments={open} />
               ) : null}
             </View>
           }

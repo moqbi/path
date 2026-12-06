@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FaceRows } from "./faces";
 import { mentionPeople, splitMentions, type MentionPerson } from "../lib/mentions";
 import { View, Pressable } from "react-native";
 import { RtlStrip } from "./rtl-strip";
@@ -7,7 +8,8 @@ import { api } from "../lib/api";
 import { Text } from "./type";
 import { useRouter } from "expo-router";
 import { Avatar, frameBleed } from "./avatar";
-import { ReactionGlyph } from "./reactions";
+import { facesFor, ReactionGlyph } from "./reactions";
+import { openFaces } from "./faces";
 import { FlagIcon, ModDeleteIcon, PencilIcon, TrashIcon } from "./icons";
 import { openEdit } from "./edit-sheet";
 import { DEV_FEATURES } from "../lib/dev-features";
@@ -19,7 +21,7 @@ import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
 import { colors } from "../theme/tokens";
 import { ar, relative } from "../lib/format";
-import { keys, useAudience, type Moment } from "../lib/queries";
+import { keys, useAudience, type CommentReaction, type Moment } from "../lib/queries";
 import { go } from "../lib/pane";
 
 /**
@@ -152,6 +154,127 @@ export function AuthorFaces({ momentId, count }: { momentId: string; count?: num
   );
 }
 
+/** التعليقُ وردودُه بعده (القاعدة ٥٢٤): كلُّ ردٍّ تحت جذر سلسلته، بترتيب كتابته. */
+function threaded(comments: Moment["comments"]) {
+  const byId = new Map(comments.map((comment) => [comment.id, comment]));
+  const rootOf = (comment: Moment["comments"][number]) => {
+    let at = comment;
+    for (let hop = 0; hop < 20 && at.replyToId && byId.has(at.replyToId); hop++) at = byId.get(at.replyToId)!;
+    return at.id;
+  };
+  const replies = new Map<string, Moment["comments"]>();
+  const roots: Moment["comments"] = [];
+  for (const comment of comments) {
+    const root = comment.replyToId ? rootOf(comment) : comment.id;
+    if (root === comment.id) roots.push(comment);
+    else (replies.get(root) ?? replies.set(root, []).get(root)!).push(comment);
+  }
+  return roots.flatMap((root) => [{ comment: root, reply: false }, ...(replies.get(root.id) ?? []).map((comment) => ({ comment, reply: true }))]);
+}
+
+/** الوجهُ الافتراضيّ على زرّ تفاعل التعليق — القلب. */
+const DEFAULT_FACE = "LOVE";
+
+/**
+ * زرّا التعليق (القاعدة ٥٢٤) — **برسم المالك**: زرُّ التفاعل بالوجه الافتراضيّ وحده (أو وجهِك إن
+ * تفاعلت) والضغطُ المطوّل يفتح الوجوه كلّها، ثمّ أعدادُ ما وصل «٤ ❤️ ٣ 😄» والضغطُ عليها يفتح
+ * نافذتَها بتبويباتها.
+ */
+function CommentReacts({ commentId, initial, viewerId }: { commentId: string; initial: CommentReaction[]; viewerId: string }) {
+  const [reactions, setReactions] = useState(initial);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => setReactions(initial), [initial]);
+  const mine = reactions.find((one) => one.userId === viewerId);
+  const react = useMutation({
+    mutationFn: (input: { kind: string; emoji?: string | null }) =>
+      api<{ reactions: CommentReaction[] }>(`/v1/comments/${commentId}/react`, {
+        method: "POST",
+        body: JSON.stringify(input.emoji ? input : { kind: input.kind }),
+      }),
+    onMutate: (input) => {
+      // في الحال لا بعد الخادم: الضغطةُ ترى أثرها.
+      setReactions((list) => {
+        const rest = list.filter((one) => one.userId !== viewerId);
+        const same = mine && mine.kind === input.kind && (mine.emoji ?? null) === (input.emoji ?? null);
+        return same ? rest : [...rest, { kind: input.kind, emoji: input.emoji ?? null, userId: viewerId }];
+      });
+    },
+    onSuccess: (res) => setReactions(res.reactions),
+    onError: () => setReactions(initial),
+  });
+  const groups = useMemo(() => {
+    const map = new Map<string, { kind: string; emoji: string | null; count: number }>();
+    for (const one of reactions) {
+      const key = one.kind === "CUSTOM" ? `CUSTOM:${one.emoji}` : one.kind;
+      const row = map.get(key) ?? { kind: one.kind, emoji: one.emoji, count: 0 };
+      row.count += 1;
+      map.set(key, row);
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }, [reactions]);
+
+  return (
+    <View style={{ marginTop: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={mine ? "ألغِ تفاعلك" : "تفاعل مع التعليق"}
+          onPress={() => react.mutate(mine ? { kind: mine.kind, emoji: mine.emoji } : { kind: DEFAULT_FACE })}
+          onLongPress={() => setPicking((open) => !open)}
+          delayLongPress={300}
+          hitSlop={6}
+          style={{
+            height: 26,
+            minWidth: 34,
+            paddingHorizontal: 8,
+            borderRadius: 13,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: mine ? "rgba(255,122,90,.14)" : colors.chip,
+          }}
+        >
+          <View style={{ opacity: mine ? 1 : 0.55 }}>
+            <ReactionGlyph kind={mine?.kind ?? DEFAULT_FACE} emoji={mine?.emoji} size={16} />
+          </View>
+        </Pressable>
+        {groups.length ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="من تفاعل مع التعليق"
+            onPress={() => openFaces({ kind: "comment", id: commentId })}
+            hitSlop={6}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 26, paddingHorizontal: 8, borderRadius: 13, backgroundColor: colors.chip }}
+          >
+            {groups.map((group) => (
+              <View key={`${group.kind}:${group.emoji ?? ""}`} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                <Text style={{ color: colors.ink2, fontSize: 11.5, fontWeight: "700" }}>{ar(group.count)}</Text>
+                <ReactionGlyph kind={group.kind} emoji={group.emoji} size={15} />
+              </View>
+            ))}
+          </Pressable>
+        ) : null}
+      </View>
+      {picking ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+          {facesFor().map((kind) => (
+            <Pressable
+              key={kind}
+              accessibilityLabel={kind}
+              onPress={() => {
+                setPicking(false);
+                react.mutate({ kind });
+              }}
+              style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: mine?.kind === kind ? "rgba(255,122,90,.18)" : colors.chip }}
+            >
+              <ReactionGlyph kind={kind} size={24} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * التعليقات داخل الخط الزمني.
  * تُعرض ثلاثة، وما زاد يُقرأ بفتح اللحظة — فلا تبتلع لحظةٌ واحدة الشاشة.
@@ -202,11 +325,12 @@ export function CommentList({
     onSettled: refresh,
   });
 
+  const rows = useMemo(() => threaded(comments), [comments]);
   if (comments.length === 0) return null;
 
   return (
     <View style={{ gap: 8 }}>
-      {comments.map((comment) => {
+      {rows.map(({ comment, reply }) => {
         const mine = comment.user.id === viewerId;
         // تعليقي، أو تعليقٌ على لحظتي: يُحذف من بابي بسلّة.
         const own = mine || ownerId === viewerId;
@@ -216,7 +340,8 @@ export function CommentList({
           // ضغطةٌ مطوّلة على تعليق غيرك تفتح الإبلاغ — والسحبُ يكشفه أيضاً.
           onLongPress={mine ? undefined : () => setReporting(comment.id)}
           delayLongPress={350}
-          style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}
+          // الردُّ تحت تعليقه بمسافةٍ في البداية (القاعدة ٥٢٤).
+          style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginStart: reply ? size + 8 : 0 }}
         >
           <Pressable
             onPress={() =>
@@ -257,6 +382,16 @@ export function CommentList({
                 {comment.editedAt ? " · عُدّل" : ""}
               </Text>
             </View>
+            {comment.replyTo ? (
+              // الاقتباسُ: من رُدّ عليه وأوّلُ كلامه — خطٌّ باللمسة في البداية (القاعدة ٥٢٤).
+              <View style={{ flexDirection: "row", gap: 6, marginBottom: 4 }}>
+                <View style={{ width: 2.5, borderRadius: 2, backgroundColor: colors.clay }} />
+                <Text numberOfLines={1} style={{ flex: 1, color: colors.muted, fontSize: 11.5 }}>
+                  <Text style={{ color: colors.clayInk, fontWeight: "700" }}>{comment.replyTo.user.name}: </Text>
+                  {comment.replyTo.body}
+                </Text>
+              </View>
+            ) : null}
             {comment.sticker ? (
               // الملصقُ رسمُه وحده تحت الاسم (القاعدة ٢٩١).
               <View style={{ marginTop: 2 }}>
@@ -296,6 +431,7 @@ export function CommentList({
                 <LinkPreview text={comment.body} style={{ marginTop: 6, marginBottom: 2 }} />
               </>
             )}
+            {comment.reactions ? <CommentReacts commentId={comment.id} initial={comment.reactions} viewerId={viewerId} /> : null}
           </View>
         </Pressable>
         );
@@ -363,10 +499,14 @@ export function Bubble({
 }) {
   const router = useRouter();
   const mine = moment.author.id === viewerId;
-  const audience = useAudience(moment.id, mine);
+  const audience = useAudience(moment.id, mine && !moment.faces);
   const hasComments = moment.comments.length > 0;
   // لصاحبها: من شاهد يكفي ليُرسم القالب — المشاهدون صفُّه وإن لم يتفاعل أحد.
-  const hasReactions = mine ? (audience.data?.people.length ?? 0) > 0 : moment.reactions.length > 0;
+  const hasReactions = moment.faces
+    ? moment.faces.length > 0
+    : mine
+      ? (audience.data?.people.length ?? 0) > 0
+      : moment.reactions.length > 0;
   if (!hasComments && !hasReactions) return null;
 
   return (
@@ -382,7 +522,9 @@ export function Bubble({
       }}
     >
       {hasReactions ? (
-        mine ? (
+        moment.faces ? (
+          <FaceRows momentId={moment.id} faces={moment.faces} people={moment.people ?? moment.faces.length} size={36} />
+        ) : mine ? (
           <AuthorFaces momentId={moment.id} />
         ) : (
           <Reactors reactions={moment.reactions} viewerId={viewerId} momentId={moment.id} total={moment._count.reactions} />
@@ -405,7 +547,7 @@ export function Bubble({
       {moment._count.comments > moment.comments.length ? (
         <Pressable onPress={() => go(router, `/m/${moment.id}` as never)} style={{ marginTop: 8 }}>
           <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "600" }}>
-            كل التعليقات ({ar(moment._count.comments)})
+            عرض كل التعليقات ({ar(moment._count.comments)})
           </Text>
         </Pressable>
       ) : null}

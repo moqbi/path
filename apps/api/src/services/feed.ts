@@ -270,9 +270,15 @@ function orderTouches(rows: Touch[], skip: Set<string>, hideAnswers: boolean) {
 async function withFaces<T extends { id: string; author: { id: string }; answersPrivate?: boolean }>(
   moments: T[],
   viewerId: string,
-): Promise<(T & { faces: Face[]; people: number })[]> {
+): Promise<(T & { faces: Face[]; people: number; saved: boolean })[]> {
   if (!moments.length) return [];
-  const [touches, blocked] = await Promise.all([touchesOf(moments.map((m) => m.id)), blockedWith(viewerId)]);
+  const [touches, blocked, saves] = await Promise.all([
+    touchesOf(moments.map((m) => m.id)),
+    blockedWith(viewerId),
+    // في مفضّلة القارئ؟ (القاعدة ٥٢٥) — لزرّ الحفظ في أسفل البطاقة.
+    prisma.momentSave.findMany({ where: { userId: viewerId, momentId: { in: moments.map((m) => m.id) } }, select: { momentId: true } }),
+  ]);
+  const savedIds = new Set(saves.map((row) => row.momentId));
   const byMoment = new Map<string, Touch[]>();
   for (const row of touches) (byMoment.get(row.momentId) ?? byMoment.set(row.momentId, []).get(row.momentId)!).push(row);
   const ordered = moments.map((moment) =>
@@ -287,7 +293,7 @@ async function withFaces<T extends { id: string; author: { id: string }; answers
       const user = userById.get(one.userId);
       return user ? [{ ...user, reaction: one.reaction, commented: one.commented }] : [];
     });
-    return { ...moment, faces, people: list.length };
+    return { ...moment, faces, people: list.length, saved: savedIds.has(moment.id) };
   });
 }
 

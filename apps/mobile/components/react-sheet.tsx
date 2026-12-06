@@ -1,6 +1,6 @@
 import { Spinner } from "./spinner";
 import { MentionPicker } from "./mention-picker";
-import { insertMention, mentionIds, mentionQuery, type MentionPerson } from "../lib/mentions";
+import { insertMention, mentionIds, replyTarget, mentionQuery, type MentionPerson } from "../lib/mentions";
 import { useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { appUrl } from "@athar/shared";
@@ -98,7 +98,8 @@ function Body({ target, close }: { target: ReactTarget; close: () => void }) {
     setBody("");
     close();
     const mentions = mentionIds(text, picked);
-    comment.mutate(mentions.length ? { body: text, mentions } : text);
+    const replyTo = replyTarget(text, picked);
+    comment.mutate(mentions.length || replyTo ? { body: text, mentions, replyTo } : text);
   }
 
   function sendSticker(stickerId: string) {

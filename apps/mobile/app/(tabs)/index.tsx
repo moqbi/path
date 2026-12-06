@@ -18,7 +18,7 @@ import { MomentCard, SPINE_W, SpineThread } from "../../components/moment-card";
 import { COVER_HEIGHT, CoverLayer } from "../../components/cover";
 import { Avatar } from "../../components/avatar";
 import { AthrMark } from "../../components/brand";
-import { BellIcon, ClockIcon, HomeIcon, PrivateIcon, RefreshIcon, SearchIcon, SparkIcon, StarIcon, WithIcon } from "../../components/icons";
+import { BellIcon, BookmarkIcon, ClockIcon, HomeIcon, PrivateIcon, RefreshIcon, SearchIcon, SparkIcon, StarIcon, WithIcon } from "../../components/icons";
 import { openSearch } from "../../components/search-sheet";
 import { WorldButton } from "../../components/world-button";
 import { ComposerFan } from "../../components/composer-fan";
@@ -44,6 +44,8 @@ const COVER = COVER_HEIGHT;
 /** أقصى ما ينزل به الغلاف، والمسافة التي يُحسب بعدها التحديث. */
 const PULL_MAX = 96;
 const PULL_TRIP = 62;
+/** سحبةٌ خفيفة تكشف شريطَ البحث (القاعدة ٥٢٧)، وما تجاوز `PULL_TRIP` تحديث. */
+const SEARCH_TRIP = 26;
 /**
  * السحبُ يُقاوَم كالمطّاط (القاعدة ٣٤٢): أوّلُه يتبع الإصبع وآخرُه يثقل نحو `PULL_MAX`
  * ولا يقف عنده فجأة — الخطُّ المستقيم ثمّ الحدُّ كان يُحسّ صدمةً تحت الإصبع.
@@ -85,7 +87,11 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
     نفسه لا شيءَ تحتها، فكان السحبُ يكشف صفحةً بيضاء.
   */
   const stacked = Boolean(lens);
-  const view = stacked ? "together" : params.view === "private" || params.view === "together" ? params.view : "";
+  const view = stacked
+    ? "together"
+    : params.view === "private" || params.view === "together" || params.view === "saved"
+      ? params.view
+      : "";
   const withId = stacked ? lens!.with : "";
   // رابطٌ قديمٌ إلى العدسة بصديقٍ بعينه يُفتح شاشتَه في المكدّس فوق القائمة.
   const legacyWith = !stacked && params.view === "together" ? (params.with ?? "") : "";
@@ -95,7 +101,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
     router.push(`/together/${legacyWith}` as never);
   }, [legacyWith, router]);
 
-  const feed = useFeed(view === "private" ? "private" : "");
+  const feed = useFeed(view === "private" || view === "saved" ? view : "");
   const together = useTogether(withId);
   const circle = useCircle();
   const unread = useUnreadDm();
@@ -193,6 +199,10 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
   // الضغطةُ على «اللحظات» وهو ظاهرٌ ترجع إلى أعلاه.
   useTabTop(() => list.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true }));
   const [pulling, setPulling] = useState(false);
+  // شريطُ البحث فوق الغلاف (القاعدة ٥٢٧): مخفيٌّ حتى سحبةٍ خفيفة، والتمريرُ إلى أسفل يُخفيه.
+  const [searchShown, setSearchShown] = useState(false);
+  const searchShownRef = useRef(false);
+  searchShownRef.current = searchShown;
   // الإصبعُ يسحب: القوسُ يدور حول علامةٍ ثابتة حتى يُفلت (القاعدة ٣٤٧).
   const [gripped, setGripped] = useState(false);
 
@@ -241,7 +251,10 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
       },
       onPanResponderRelease: (_event, gesture) => {
         setGripped(false);
-        if (rubber(gesture.dy) < PULL_TRIP) return settle();
+        if (rubber(gesture.dy) < PULL_TRIP) {
+          if (rubber(gesture.dy) >= SEARCH_TRIP && DEV_FEATURES) setSearchShown(true);
+          return settle();
+        }
 
         setPulling(true);
         playRefresh();
@@ -336,18 +349,6 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           </Pressable>
           </Spot>
 
-          {/* البحثُ الذكيّ بين آثار+ والإشعارات (القاعدة ٣٣٥) — في نسخة التطوير وحدها. */}
-          {DEV_FEATURES ? (
-            <Pressable
-              onPress={openSearch}
-              hitSlop={6}
-              accessibilityLabel="البحث الذكي"
-              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.08)" }}
-            >
-              <SearchIcon size={19} color={colors.chromeInk} />
-            </Pressable>
-          ) : null}
-
           {/* «اكتشف العالم» بين البحث والإشعارات (القاعدة ٥٠١) — للبالغين وحدهم، والخادمُ يحكم. */}
           {me?.worldAccess && me.worldAccess !== "minor" ? <WorldButton /> : null}
 
@@ -424,6 +425,59 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           >
             <CoverLayer mediaId={me.coverMediaId} themeMediaId={me.background?.coverMediaId} spec={me.background?.spec} height={COVER} x={me.coverX} y={me.coverY} zoom={me.coverZoom} />
           </Animated.View>
+
+          {/*
+            شريطُ البحث الذكيّ فوق الغلاف (القاعدة ٥٢٧) — **بقرار المالك**: مخفيٌّ، وسحبةٌ خفيفة
+            تُظهره مع الإصبع ويثبت إن أُفلتت قبل حدّ التحديث، وما بعده يمدّ الغلاف ويُحدّث
+            ويُخفيه. والتمريرُ إلى أسفل يُخفيه. وضغطُه يفتح نافذةَ البحث.
+          */}
+          {DEV_FEATURES ? (
+            <Animated.View
+              pointerEvents={searchShown ? "auto" : "none"}
+              style={{
+                position: "absolute",
+                top: 12,
+                left: 16,
+                right: 16,
+                zIndex: 3,
+                opacity:
+                  searchShown && !pulling
+                    ? pull.interpolate({ inputRange: [0, PULL_TRIP - 6, PULL_TRIP], outputRange: [1, 1, 0], extrapolate: "clamp" })
+                    : pulling
+                      ? 0
+                      : pull.interpolate({ inputRange: [6, SEARCH_TRIP, PULL_TRIP - 6, PULL_TRIP], outputRange: [0, 1, 1, 0], extrapolate: "clamp" }),
+                transform: [
+                  {
+                    translateY: searchShown
+                      ? 0
+                      : pull.interpolate({ inputRange: [0, SEARCH_TRIP], outputRange: [-10, 0], extrapolate: "clamp" }),
+                  },
+                ],
+              }}
+            >
+              <Pressable
+                accessibilityLabel="البحث الذكي"
+                onPress={() => {
+                  setSearchShown(false);
+                  openSearch();
+                }}
+                style={{
+                  height: 40,
+                  borderRadius: 20,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  paddingHorizontal: 14,
+                  backgroundColor: "rgba(14,26,36,.62)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,.16)",
+                }}
+              >
+                <SearchIcon size={17} color="#fff" />
+                <Text style={{ flex: 1, color: "rgba(255,255,255,.82)", fontSize: 14, fontWeight: "600" }}>ابحث في لحظات دائرتك…</Text>
+              </Pressable>
+            </Animated.View>
+          ) : null}
 
           {/*
             الشعارُ مؤشّرُ التحديث في أعلى الغلاف (القاعدة ٣٢١): يظهر مع السحب ويبقى
@@ -650,6 +704,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           onScroll={(event) => {
             const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
             atTop.current = contentOffset.y <= 1;
+            if (searchShownRef.current && contentOffset.y > 24) setSearchShown(false);
             if (DEV_FEATURES) {
               const room = layoutMeasurement.height - SCROLL_CLOCK_H - 20 - barSpace;
               const span = Math.max(1, contentSize.height - layoutMeasurement.height);
@@ -707,14 +762,18 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
             ) : view === "together" && !friend ? null : (
               <View style={{ marginTop: 40, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, padding: 24 }}>
                 <Text style={{ color: colors.ink, fontSize: 14, fontWeight: "700", textAlign: "center", marginBottom: 6 }}>
-                  {view === "private"
+                  {view === "saved"
+                    ? "ما حفظت شيئاً بعد"
+                    : view === "private"
                     ? "ما فيه لحظات خاصة"
                     : view === "together"
                       ? "ما فيه آثار بعد"
                       : "خطك الزمني فارغ"}
                 </Text>
                 <Text style={{ color: colors.muted, fontSize: 12.5, textAlign: "center", lineHeight: 22 }}>
-                  {view === "private"
+                  {view === "saved"
+                    ? "اضغط علامة الحفظ أسفل أيّ لحظة لتجدها هنا."
+                    : view === "private"
                     ? "عند النشر اختر «من يراها» — تصنيفاً من أصدقائك أو أشخاصاً بأعيانهم."
                     : view === "together"
                       ? "أشِر إليه في لحظة، أو تفاعل مع لحظاته — وسيبدأ الخطّ المشترك."
@@ -789,7 +848,7 @@ function LensHead({
   onClear: () => void;
 }) {
   // بلا سطر شرحٍ فوق الخاصّة — **بقرار المالك** (القاعدة ٣٣٤): العينُ المشطوبة على كلّ لحظةٍ تقوله.
-  if (view === "private") return null;
+  if (view === "private" || view === "saved") return null;
 
   // العدسةُ الأولى: بطاقةُ اليوم — ذكرياتٌ ومناسباتٌ و«آثرك» (القاعدة ٢٣٥).
   // ومعها ترحيبُ الحساب الجديد (القاعدة ٢٤٦) وملخّصُ الجمعة (القاعدة ٢٤٥).
@@ -897,6 +956,7 @@ function Lenses({ view, isPlus, stacked = false }: { view: string; isPlus: boole
   const items = [
     { key: "", label: "اللحظات", Icon: HomeIcon },
     { key: "private", label: "الخاصة", Icon: PrivateIcon },
+    { key: "saved", label: "المفضلة", Icon: BookmarkIcon },
     { key: "together", label: "آثارنا", Icon: WithIcon },
   ] as const;
   return (
@@ -934,7 +994,7 @@ function Lenses({ view, isPlus, stacked = false }: { view: string; isPlus: boole
                 alignItems: "center",
                 gap: 4,
                 height: 28,
-                paddingHorizontal: 9,
+                paddingHorizontal: 7,
                 borderRadius: 14,
                 backgroundColor: on ? colors.card : "transparent",
               }}
