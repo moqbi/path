@@ -121,7 +121,7 @@ function PersonRow({
             <span dir="auto" className="truncate text-[14.5px] font-bold text-white">
               {alias ? aliasOf(person) : person.name}
             </span>
-            <NameTag isPlus={person.isPlus} tag={person.tag} size={10} />
+            <NameTag isPlus={person.isPlus} tag={person.tag} size={10} userId={person.id} />
           </span>
           <span className="block text-[11.5px]" style={{ color: "rgba(255,255,255,.55)" }}>
             عضوية رقم {ar(person.memberNo)}

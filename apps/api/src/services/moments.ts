@@ -5,7 +5,8 @@ import { badRequest, forbidden, notFound } from "../lib/errors";
 import { reverseGeocode } from "../lib/places";
 import { expandMusicUrl, pickMusicUrl, resolveTrack } from "../lib/music-link";
 import { guard } from "../lib/moderation";
-import { canInteract, canReachMoment, canSeeMoment, circleIds, moderatorReach } from "./visibility";
+import { blockedWith, canInteract, canReachMoment, canSeeMoment, circleIds, moderatorReach } from "./visibility";
+import { answersFor, COMMENT_EXTRA } from "./feed";
 import { dropMedia, posterFor, squareMomentPhoto } from "./media";
 import { push } from "./push";
 import { canRunGroups } from "./groups";
@@ -159,10 +160,10 @@ export async function createMoment(userId: string, input: MomentInput) {
   });
   if (!me) throw notFound("لا يوجد هذا الحساب");
   /*
-    لحظةُ آثار+ بنسبتها لا مربّعة (القاعدة ٤٧٤): لا يُقصّ ملفُّها، وتُرسم بنسبة صورتها
-    (`fullRatio`) — وحالُ صاحبها ساعةَ النشر تُكتب `fullFrame` فلا تنكمش بعد انتهاء اشتراكه.
+    صورةُ اللحظة مربّعةٌ للجميع (القاعدة ٥١٩) — **بقرار المالك**، ونقضاً لنسبة آثار+ في ٤٧٤:
+    ميزةُ المشترك جودةٌ أعلى في المربّع نفسه (١٦٠٠ بـ٩٠) وفي المقطع، لا شكلٌ آخر في الخطّ.
   */
-  const full = me.isPlus && input.kind === "PHOTO";
+  const plus = me.isPlus && input.kind === "PHOTO";
 
   const text = input.text?.trim() || null;
   if (!text && input.kind === "THOUGHT") throw badRequest("اكتب شيئاً");
@@ -226,7 +227,7 @@ export async function createMoment(userId: string, input: MomentInput) {
     });
     if (!video) throw notFound("الملف غير موجود");
     videoId = video.id;
-    posterId = await posterFor(userId, video.id, full);
+    posterId = await posterFor(userId, video.id, plus);
   }
   const mediaId = videoId ? posterId : input.mediaId ? await ownMedia(userId, input.mediaId) : null;
   /*
@@ -260,7 +261,7 @@ export async function createMoment(userId: string, input: MomentInput) {
     فيصير الموضعُ الوسطَ. وما لم يُقصّ يبقى بموضعه يُقصّ عند العرض.
   */
   const squared = new Set<string>();
-  if (input.square && !full && kind === "PHOTO" && mediaId && !videoId) {
+  if (input.square && kind === "PHOTO" && mediaId && !videoId) {
     const jobs = [
       { id: mediaId, x: input.photoX ?? 50, y: input.photoY ?? 50 },
       ...extra.map((id) => {
@@ -268,7 +269,7 @@ export async function createMoment(userId: string, input: MomentInput) {
         return { id, x: pos?.x ?? 50, y: pos?.y ?? 50 };
       }),
     ];
-    const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y)));
+    const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y, plus)));
     jobs.forEach((job, index) => done[index] && squared.add(job.id));
   }
 
@@ -279,7 +280,7 @@ export async function createMoment(userId: string, input: MomentInput) {
       text,
       mediaId,
       videoId,
-      fullFrame: full && kind === "PHOTO" && Boolean(mediaId),
+      fullFrame: false,
       photoX: mediaId ? (squared.has(mediaId) ? 50 : (input.photoX ?? null)) : null,
       photoY: mediaId ? (squared.has(mediaId) ? 50 : (input.photoY ?? null)) : null,
       photos: extra.length
@@ -539,8 +540,9 @@ export async function react(
     update: { kind: input.kind as never, emoji },
   });
 
-  // ولا يُنبَّه أحدٌ على تفاعله بنفسه.
-  if (moment.authorId !== userId) {
+  // ولا يُنبَّه أحدٌ على تفاعله بنفسه، ولا من كتم اللحظة (القاعدة ٥٢٥).
+  const silenced = await prisma.momentMute.findUnique({ where: { userId_momentId: { userId: moment.authorId, momentId } }, select: { id: true } });
+  if (moment.authorId !== userId && !silenced) {
     const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const face = input.kind === "CUSTOM" ? (emoji ?? "") : (REACTION_EMOJI[input.kind] ?? "");
     const gist = await momentGist(momentId);
@@ -690,7 +692,14 @@ async function notifyThread(
   }
 }
 
-export async function addComment(userId: string, momentId: string, body: string, stickerId?: string, mentions: string[] = []) {
+export async function addComment(
+  userId: string,
+  momentId: string,
+  body: string,
+  stickerId?: string,
+  mentions: string[] = [],
+  replyTo?: string,
+) {
   // الملصقُ يحلّ محلّ النصّ، و«ملصق» نصُّه لما لا يرسمه (القاعدة ٢٩١).
   // اللحظةُ أوّلاً: من لا يراها يُقال له «غير موجودة» قبل أيّ سؤالٍ عن الملصق.
   const moment = await assertCanInteract(userId, momentId);
@@ -706,11 +715,20 @@ export async function addComment(userId: string, momentId: string, body: string,
   const mentionIds = sticker
     ? []
     : await mentionTargets(userId, momentId, moment.authorId, text, mentions, moment.answersPrivate);
+  /*
+    الردُّ المقتبِس (القاعدة ٥٢٤): يجلس تحت تعليق من أُشير إليه. يُقبل إن كان التعليقُ على اللحظة
+    نفسها وكاتبُه ممّن أُشير إليهم فعلاً — وإلّا كتب التعليقُ في آخر القائمة كما كان، بلا خطأ.
+  */
+  const target = replyTo
+    ? await prisma.comment.findFirst({ where: { id: replyTo, momentId }, select: { id: true, userId: true } })
+    : null;
+  const replyToId = target && mentionIds.includes(target.userId) ? target.id : null;
   const comment = await prisma.comment.create({
-    data: { momentId, userId, body: text, stickerId: sticker, mentionIds },
+    data: { momentId, userId, body: text, stickerId: sticker, mentionIds, replyToId },
     select: {
       id: true,
       body: true,
+      ...COMMENT_EXTRA,
       sticker: { select: { mediaId: true } },
       createdAt: true,
       user: {
@@ -728,7 +746,10 @@ export async function addComment(userId: string, momentId: string, body: string,
     },
   });
 
-  if (moment.authorId !== userId) {
+  const muted = new Set(
+    (await prisma.momentMute.findMany({ where: { momentId }, select: { userId: true } })).map((row) => row.userId),
+  );
+  if (moment.authorId !== userId && !muted.has(moment.authorId)) {
     void push({
       userId: moment.authorId,
       kind: "COMMENT",
@@ -759,7 +780,7 @@ export async function addComment(userId: string, momentId: string, body: string,
   }
   // إجابةٌ لصاحب السؤال وحده لا تُقرع لغيره من المجيبين (القاعدة ٤٨٤).
   if (!moment.answersPrivate) {
-    void notifyThread(userId, momentId, moment.authorId, mentionIds, comment.user.name, comment.body, comment.sticker?.mediaId ?? moment.mediaId);
+    void notifyThread(userId, momentId, moment.authorId, [...mentionIds, ...muted], comment.user.name, comment.body, comment.sticker?.mediaId ?? moment.mediaId);
   }
 
   return { ...comment, mentionIds };
@@ -880,4 +901,120 @@ export async function lockComments(userId: string, momentId: string, locked: boo
   });
   if (done.count === 0) throw notFound("اللحظة غير موجودة");
   return { commentsLocked: locked };
+}
+
+/* ─────────────── تفاعلُ التعليق (القاعدة ٥٢٤) ─────────────── */
+
+/** التعليقُ كما يقرؤه القارئ — شرطُ اللحظة و«الإجاباتُ لي وحدي» معاً، وإلّا «غير موجود». */
+async function readableComment(userId: string, commentId: string) {
+  const comment = await prisma.comment.findFirst({
+    where: { id: commentId, ...answersFor(userId) },
+    select: { id: true, userId: true, momentId: true, body: true },
+  });
+  if (!comment || !(await canReachMoment(userId, comment.momentId))) throw notFound("التعليق غير موجود");
+  return comment;
+}
+
+/**
+ * تفاعلٌ واحدٌ لكلّ شخصٍ على التعليق بأنواع تفاعل اللحظة، والضغطُ على نفسه يلغيه. الإيموجي الحرّ
+ * لآثار+ كما على اللحظة. وكاتبُ التعليق يُنبَّه بتفاعله ما لم يكن هو المتفاعل.
+ */
+export async function reactComment(userId: string, commentId: string, input: { kind: string; emoji?: string }) {
+  const comment = await readableComment(userId, commentId);
+  await assertCanInteract(userId, comment.momentId);
+  if (input.kind === "SLEEPY") throw badRequest("هذا التفاعل لم يعد متاحاً");
+  if (input.kind === "CUSTOM") {
+    const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
+    if (!me?.isPlus) throw forbidden("الإيموجي الحر لمشتركي آثار+");
+    if (!input.emoji) throw badRequest("اختر رمزاً");
+  }
+  const emoji = input.kind === "CUSTOM" ? (input.emoji ?? null) : null;
+  const existing = await prisma.commentReaction.findUnique({
+    where: { commentId_userId: { commentId, userId } },
+    select: { id: true, kind: true, emoji: true },
+  });
+  if (existing && existing.kind === input.kind && existing.emoji === emoji) {
+    await prisma.commentReaction.delete({ where: { id: existing.id } });
+  } else {
+    await prisma.commentReaction.upsert({
+      where: { commentId_userId: { commentId, userId } },
+      create: { commentId, userId, kind: input.kind as never, emoji },
+      update: { kind: input.kind as never, emoji },
+    });
+    if (!existing && comment.userId !== userId) {
+      const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+      const face = input.kind === "CUSTOM" ? (emoji ?? "") : (REACTION_EMOJI[input.kind] ?? "");
+      void push({
+        userId: comment.userId,
+        kind: "REACTION",
+        title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
+        body: comment.body.slice(0, 120),
+        path: `/m/${comment.momentId}`,
+      });
+    }
+  }
+  const reactions = await prisma.commentReaction.findMany({
+    where: { commentId },
+    orderBy: { createdAt: "asc" },
+    select: { kind: true, emoji: true, userId: true },
+  });
+  return { reactions };
+}
+
+/** من تفاعل مع التعليق — لنافذته بتبويباتها. */
+export async function commentReactors(userId: string, commentId: string) {
+  await readableComment(userId, commentId);
+  const blocked = await blockedWith(userId);
+  const rows = await prisma.commentReaction.findMany({
+    where: { commentId, userId: { notIn: blocked } },
+    orderBy: { createdAt: "asc" },
+    select: {
+      kind: true,
+      emoji: true,
+      user: { select: { id: true, name: true, avatarMediaId: true, frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } } } },
+    },
+  });
+  return { people: rows.map((row) => ({ ...row.user, reaction: { kind: row.kind, emoji: row.emoji }, commented: false })) };
+}
+
+/* ─────────────── المفضّلة وكتمُ اللحظة (القاعدة ٥٢٥) ─────────────── */
+
+/** حفظُ لحظةٍ في المفضّلة أو نزعُها — لمن يراها. والنزعُ يمضي ولو لم يعد يراها. */
+export async function saveMoment(userId: string, momentId: string, on: boolean) {
+  if (!on) {
+    await prisma.momentSave.deleteMany({ where: { userId, momentId } });
+    return { saved: false };
+  }
+  if (!(await canReachMoment(userId, momentId))) throw notFound("اللحظة غير موجودة");
+  await prisma.momentSave.upsert({
+    where: { userId_momentId: { userId, momentId } },
+    create: { userId, momentId },
+    update: {},
+  });
+  return { saved: true };
+}
+
+/** كتمُ تنبيه الردود والتفاعل على لحظةٍ بعينها — لمن يراها. */
+export async function muteMoment(userId: string, momentId: string, on: boolean) {
+  if (!on) {
+    await prisma.momentMute.deleteMany({ where: { userId, momentId } });
+    return { muted: false };
+  }
+  if (!(await canReachMoment(userId, momentId))) throw notFound("اللحظة غير موجودة");
+  await prisma.momentMute.upsert({
+    where: { userId_momentId: { userId, momentId } },
+    create: { userId, momentId },
+    update: {},
+  });
+  return { muted: true };
+}
+
+/** حالُ اللحظة لقائمة «…»: في المفضّلة؟ مكتومة؟ */
+export async function momentFlags(userId: string, momentId: string) {
+  if (!(await canReachMoment(userId, momentId))) throw notFound("اللحظة غير موجودة");
+  const [saved, muted] = await Promise.all([
+    prisma.momentSave.findUnique({ where: { userId_momentId: { userId, momentId } }, select: { id: true } }),
+    prisma.momentMute.findUnique({ where: { userId_momentId: { userId, momentId } }, select: { id: true } }),
+  ]);
+  return { saved: Boolean(saved), muted: Boolean(muted) };
 }

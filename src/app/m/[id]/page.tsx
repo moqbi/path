@@ -69,7 +69,7 @@ export default async function MomentPage({
               <div className="min-w-0 grow">
                 <p dir="auto" className="flex items-center gap-1.5 truncate text-[14px] font-semibold">
                   {moment.author.name}
-                  <NameTag isPlus={moment.author.isPlus} tag={moment.author.tag} size={10} />
+                  <NameTag isPlus={moment.author.isPlus} tag={moment.author.tag} size={10} userId={moment.author.id} />
                 </p>
                 <p className="text-[11px] text-faint">
                   {timeOfDay(moment.createdAt)}

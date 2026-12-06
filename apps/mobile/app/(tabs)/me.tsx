@@ -32,6 +32,7 @@ import { useStatusNotes } from "../../lib/status-notes";
 import { colors } from "../../theme/tokens";
 import { useScrollLock } from "../../lib/scroll-lock";
 import { Split } from "../../components/split";
+import { LIST_WINDOW } from "../../lib/list-window";
 
 const COVER = COVER_HEIGHT;
 
@@ -284,6 +285,7 @@ export function Me() {
       <View style={{ flex: 1 }}>
       <Animated.SectionList
         ref={list as never}
+        {...LIST_WINDOW}
         scrollEnabled={!scrollLocked}
         // حقلُ التعليق داخل القائمة: آبل تُزيح المحتوى بقدر الكيبورد وتُظهر
         // الحقلَ المركَّز فوقه، فيرى الكاتبُ ما يكتب.
@@ -336,6 +338,7 @@ export function Me() {
             <ProfileHead
                   note={statusNotes.data?.notes.find((row) => row.authorId === me.id) ?? null}
               name={me.name}
+              userId={me.id}
               isPlus={me.isPlus}
               tag={me.tag}
               handle={me.handle}

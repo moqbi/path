@@ -1,4 +1,4 @@
-import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, PrivateIcon, StickerIcon, StoreIcon, VerifiedIcon, WithIcon, GlobeIcon } from "./icons";
+import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, PrivateIcon, StickerIcon, StoreIcon, WithIcon, GlobeIcon } from "./icons";
 import { TagPill } from "./name-tag";
 import { Text } from "./type";
 import { SUPPORTER_TAG } from "@athar/shared";
@@ -8,14 +8,9 @@ import { DEV_FEATURES } from "../lib/dev-features";
 /** مزايا آثار+ — قائمةٌ واحدة تقرؤها صفحةُ الاشتراك وبطاقتُه في المتجر، فلا تختلفان. */
 export const PERKS = [
   /*
-    ما يُرى بجانب الاسم أوّلاً: النجمةُ توثيقاً، ووسمُ «داعم» — والرسمُ هو
-    الشيءُ نفسه كما يظهر في الخطّ الزمنيّ لا أيقونةٌ عنه.
+    ما يُرى بجانب الاسم أوّلاً: وسمُ «داعم» — والرسمُ هو الشيءُ نفسه كما يظهر في الخطّ الزمنيّ
+    لا أيقونةٌ عنه. **ولا شارةَ توثيق** — **بقرار المالك** (القاعدة ٥٢٣): الشاراتُ تُمنح من اللوحة.
   */
-  {
-    title: "شارة التوثيق",
-    body: "بجانب اسمك في كل مكان — في اللحظات والتعليقات والأصدقاء",
-    icon: <VerifiedIcon size={24} color={colors.clay} />,
-  },
   {
     title: "وسم «داعم»",
     body: "يظهر بجانب اسمك ما دام اشتراكك قائماً",
@@ -24,7 +19,7 @@ export const PERKS = [
   {
     // جودةُ اللحظة ونسبتُها (القاعدة ٤٧٤) — بقرار المالك.
     title: "صور وفيديو بجودة عالية",
-    body: "لحظاتك تظهر بحجمها الكامل لا مقصوصة مربعاً · فيديو ١٠٨٠",
+    body: "صور لحظاتك بدقة أعلى ووضوح أكبر · فيديو ١٠٨٠",
     icon: <CameraIcon size={18} color={colors.gold} />,
   },
   {

@@ -85,7 +85,7 @@ export function BroadcastCard() {
             {card.mediaId ? (
               <View style={{ aspectRatio: shape(ratio), backgroundColor: colors.paper }}>
                 {/* ما زاد عن حدَّي النسبة تملؤه نسخةٌ مغبّشة (القاعدة ٢٨٥). */}
-                <MediaImage mediaId={card.mediaId} blurRadius={18} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                <MediaImage size={160} mediaId={card.mediaId} blurRadius={18} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
                 <MediaImage
                   mediaId={card.mediaId}
                   style={{ width: "100%", height: "100%" }}

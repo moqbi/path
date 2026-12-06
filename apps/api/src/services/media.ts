@@ -2,7 +2,7 @@ import { prisma } from "@athar/db";
 import { cloudReady, deleteObjects, getObject, putObject } from "@athar/storage";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { processImage, squareCrop, videoPoster } from "../lib/process";
+import { squareCrop, videoPoster } from "../lib/process";
 
 /**
  * حذفٌ لا يُبقي أثراً.
@@ -89,7 +89,7 @@ export async function copyMedia(
  * المنشور هو ما ضبطه صاحبُه، ولا يبقى في الدلو غيرُه. المتحرّكةُ تُترك كما هي
  * (القاعدة ٨٢)، والفشلُ يردّ `false` فتبقى الصورةُ كاملةً بموضعها ولا يسقط النشر.
  */
-export async function squareMomentPhoto(id: string, x: number, y: number): Promise<boolean> {
+export async function squareMomentPhoto(id: string, x: number, y: number, plus = false): Promise<boolean> {
   const media = await prisma.media.findUnique({
     where: { id },
     select: { mime: true, key: true, bytes: true },
@@ -109,7 +109,7 @@ export async function squareMomentPhoto(id: string, x: number, y: number): Promi
     const meta = await sharp(Buffer.from(input), { animated: true }).metadata();
     if ((meta.pages ?? 1) > 1) return false;
 
-    const out = await squareCrop(input, x, y);
+    const out = await squareCrop(input, x, y, plus);
     if (media.key) {
       await putObject(media.key, out.bytes, out.mime);
       await prisma.media.update({ where: { id }, data: { mime: out.mime, width: out.width, height: out.height } });
@@ -131,7 +131,7 @@ export async function squareMomentPhoto(id: string, x: number, y: number): Promi
  * ملفٌّ مستقلٌّ لصاحبه يُكتب `Moment.mediaId`. والفشلُ `null` — لحظةٌ بمقطعٍ بلا
  * غلاف خيرٌ من مقطعٍ لا يُنشر، والسطرُ في السجلّ يقول السبب.
  */
-export async function posterFor(ownerId: string, videoId: string, full = false): Promise<string | null> {
+export async function posterFor(ownerId: string, videoId: string, plus = false): Promise<string | null> {
   try {
     const video = await prisma.media.findUnique({ where: { id: videoId }, select: { key: true, bytes: true } });
     if (!video) return null;
@@ -145,8 +145,8 @@ export async function posterFor(ownerId: string, videoId: string, full = false):
     else return null;
 
     const frame = await videoPoster(input, "mp4");
-    // ولحظةُ آثار+ غلافُها بنسبة مقطعها لا مربّعاً (القاعدة ٤٧٤).
-    const out = full ? await processImage(frame, "image/jpeg", { side: 2048, quality: 88 }) : await squareCrop(frame, 50, 50);
+    // مربّعٌ للجميع (القاعدة ٥١٩)، وغلافُ آثار+ بجودته الأعلى.
+    const out = await squareCrop(frame, 50, 50, plus);
     if (cloudReady()) {
       const key = `${ownerId}/${randomUUID()}.${EXT[out.mime] ?? "bin"}`;
       await putObject(key, out.bytes, out.mime);

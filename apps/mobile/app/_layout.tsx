@@ -24,7 +24,7 @@ import { useShareIn } from "../lib/share-in";
 import { useQuickActions } from "../lib/quick-actions";
 import { claimSavedInviter, watchInviteLinks } from "../lib/invite-ref";
 import { primeAccess } from "../lib/api";
-import { markFirstSeen } from "../lib/rate";
+import { markFirstSeen, useRatePrompt } from "../lib/rate";
 import { watchCity } from "../lib/arrive";
 import { Suspended } from "../components/suspended";
 import { PhotoViewer } from "../components/photo-viewer";
@@ -36,6 +36,8 @@ import { MoodSheet } from "../components/mood-sheet";
 import { AddSheet, openAddSheet } from "../components/add-sheet";
 import { SearchSheet } from "../components/search-sheet";
 import { InterestsSheet } from "../components/interests-sheet";
+import { BadgeSheet } from "../components/badge-sheet";
+import { FacesSheet } from "../components/faces";
 import { AccountsSheet, SwitchToast } from "../components/accounts-sheet";
 import { DEV_FEATURES } from "../lib/dev-features";
 import { OfflineBanner } from "../components/offline-banner";
@@ -134,6 +136,9 @@ function Gate() {
 
   // اختصاراتُ الضغط المطوّل على الأيقونة تفتح شاشةَ النشر بنوعها (القاعدة ٣٧٠).
   useQuickActions(Boolean(me));
+
+  // طلبُ التقييم بعد خمس دقائق من التسجيل ثمّ كلَّ أربعة أشهر (القاعدة ١٠٤ب).
+  useRatePrompt(me?.createdAt);
 
   // رابطُ ملفٍّ فُتح قبل التسجيل يقول من دعاه (القاعدة ٢٤٣).
   useEffect(() => watchInviteLinks(), []);
@@ -404,6 +409,15 @@ function Gate() {
         النشرُ نافذةٌ تطفو فوق ما فُتحت منه لا صفحة (القاعدة ٤٩٩) — كالمود والسؤال. ولا سحبَ
         يُغلقها: الإغلاقُ بـ«×» أو بالضغط خارجها، ويسأل إن كان فيها ما يضيع.
       */}
+      {/* اللحظةُ نافذةٌ تصعد فوق ما فُتحت منه (القاعدة ٥٢٥)، وسحبُها إلى أسفل يُغلقها. */}
+      <Stack.Screen
+        name="m/[id]"
+        options={{
+          presentation: "transparentModal",
+          animation: "slide_from_bottom",
+          contentStyle: { backgroundColor: "transparent", direction: "rtl" },
+        }}
+      />
       <Stack.Screen
         name="compose"
         options={{
@@ -435,6 +449,8 @@ function Gate() {
     <AddSheet />
     <SearchSheet />
     <InterestsSheet />
+    <BadgeSheet />
+    <FacesSheet />
     <AccountsSheet />
     <SwitchToast />
     {/* «ما فيه اتصال» زجاجٌ في أعلى الشاشة (القاعدة ٣٢١). */}

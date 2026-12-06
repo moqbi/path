@@ -89,7 +89,7 @@ export function CommentList({
                 <Link href={href} dir="auto" className="truncate text-[12px] font-semibold">
                   {comment.user.name}
                 </Link>
-                <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} />
+                <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} userId={comment.user.id} />
                 <span className="shrink-0 text-[10px] text-faint">
                   {relative(comment.createdAt)}
                   {comment.editedAt ? " · عُدّل" : ""}

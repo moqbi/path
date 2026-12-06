@@ -1,29 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { buyStickerPack, stickerPacks } from "@/app/actions";
 import { BASE } from "@/lib/base";
 import { ar } from "@/lib/format";
 import { LockIcon, SparkIcon } from "@/components/icons";
 import type { StickerPack } from "@/lib/stickers";
 
-/** ثمانيةٌ في الصفحة: صفّان بأربعة (القاعدة ٢٩١). */
-const PER_PAGE = 8;
-
-/** قفلُ الصفحة: «plus» مجموعةٌ مع آثار+ لغير مشترك، و«buy» مجموعةٌ مدفوعة لم تُشترَ. */
+/** قفلُ المجموعة: «plus» مع آثار+ لغير مشترك، و«buy» مدفوعةٌ لم تُشترَ. */
 type Lock = "plus" | "buy" | null;
 
-type Page = {
-  key: string;
-  packId: string;
-  pack: string;
+type Pack = {
+  id: string;
+  name: string;
   price: number;
   owned: boolean;
   lock: Lock;
-  index: number;
-  count: number;
-  /** ترتيبُ المجموعة بين المجموعات — لنقاطها في أسفل اللوحة. */
-  packIndex: number;
   stickers: StickerPack["stickers"];
 };
 
@@ -74,10 +66,9 @@ export function StickerPanel({
 }) {
   const [packs, setPacks] = useState<StickerPack[] | null>(null);
   const [coins, setCoins] = useState(0);
-  const [current, setCurrent] = useState(0);
+  const [packId, setPackId] = useState<string | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ packId: string; text: string } | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -112,151 +103,120 @@ export function StickerPanel({
     }
   };
 
-  const pages = useMemo<Page[]>(() => {
-    const out: Page[] = [];
-    for (const [packIndex, pack] of (packs ?? []).entries()) {
-      const count = Math.ceil(pack.stickers.length / PER_PAGE);
-      const price = pack.priceCoins;
-      const lock: Lock = pack.owned ? null : price > 0 ? "buy" : isPlus ? null : "plus";
-      for (let index = 0; index < count; index++) {
-        out.push({
-          key: `${pack.id}:${index}`,
-          packId: pack.id,
-          pack: pack.name,
-          price,
+  const list = useMemo<Pack[]>(
+    () =>
+      (packs ?? [])
+        .filter((pack) => pack.stickers.length > 0)
+        .map((pack) => ({
+          id: pack.id,
+          name: pack.name,
+          price: pack.priceCoins,
           owned: pack.owned,
-          lock,
-          index,
-          count,
-          packIndex,
-          stickers: pack.stickers.slice(index * PER_PAGE, (index + 1) * PER_PAGE),
-        });
-      }
-    }
-    return out;
-  }, [packs, isPlus]);
+          lock: pack.owned ? null : pack.priceCoins > 0 ? "buy" : isPlus ? null : "plus",
+          stickers: pack.stickers,
+        })),
+    [packs, isPlus],
+  );
+  // المختارةُ ما ضُغط تبويبُها، وإلّا أوّلُ مجموعةٍ مفتوحة، وإلّا الأولى.
+  const pack = list.find((one) => one.id === packId) ?? list.find((one) => !one.lock) ?? list[0];
 
   const dark = tone === "dark";
   // على الورق اللوحةُ على الأرضية لا في بطاقة، فحبرُها حبرُ الأرضية (القاعدة ٢٦٢).
   const ink = dark ? "#fff" : "var(--color-ground-ink)";
   const soft = dark ? "rgba(255,255,255,.55)" : "var(--color-ground-muted)";
   const cell = dark ? "rgba(255,255,255,.06)" : "var(--color-paper)";
-  const page = pages[current] ?? pages[0];
-  // أوّلُ صفحةٍ لكلّ مجموعة: نقطتُها تقفز إليها.
-  const firsts = pages.flatMap((one, at) => (one.index === 0 ? [at] : []));
-  const dots = firsts.length > 1;
-
-  const jump = (at: number) => {
-    const box = strip.current;
-    if (!box) return;
-    // في RTL تمضي الإزاحةُ سالبةً.
-    const sign = getComputedStyle(box).direction === "rtl" ? -1 : 1;
-    box.scrollTo({ left: sign * at * box.clientWidth, behavior: "smooth" });
-  };
+  const tabBg = dark ? "rgba(255,255,255,.08)" : "var(--color-paper)";
+  const tabs = list.length > 1;
 
   return (
-    <div className="relative overflow-hidden rounded-[18px]" style={{ height: dots ? 206 : 188 }}>
+    <div className="relative" style={{ height: 28 + 158 + (tabs ? 50 : 0) }}>
       {packs === null ? (
         <p className="pt-16 text-center text-[12.5px]" style={{ color: soft }}>
           …
         </p>
-      ) : pages.length === 0 ? (
+      ) : !pack ? (
         <p className="pt-16 text-center text-[12.5px]" style={{ color: soft }}>
           ما فيه ملصقات بعد
         </p>
       ) : (
         <>
-          {/* الصفحةُ الظاهرة من الإزاحة مطلقةً: في RTL تمضي سالبةً. */}
-          <div
-            ref={strip}
-            onScroll={(event) => {
-              const box = event.currentTarget;
-              setCurrent(Math.round(Math.abs(box.scrollLeft) / Math.max(1, box.clientWidth)));
-            }}
-            className="no-bar flex snap-x snap-mandatory overflow-x-auto"
-          >
-            {pages.map((item) => (
-              <div key={item.key} className="relative w-full shrink-0 snap-start" style={{ height: 186 }}>
-              <PageHead page={item} ink={ink} soft={soft} />
-              <div className="grid grid-cols-4 gap-y-2.5">
-                {item.stickers.map((sticker) => (
-                  <button
-                    key={sticker.id}
-                    type="button"
-                    aria-label="أرسل الملصق"
-                    disabled={item.lock !== null}
-                    onClick={() => onPick(sticker.id)}
-                    className="flex h-[74px] items-center justify-center transition-transform active:scale-90"
-                  >
-                    <span className="flex h-[68px] w-[68px] items-center justify-center rounded-[14px]" style={{ background: cell }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`${BASE}/api/media/${sticker.mediaId}`} alt="" width={60} height={60} className="object-contain" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {item.lock ? (
-                <PackLock
-                  page={item}
-                  coins={coins}
-                  busy={buying === item.packId}
-                  problem={problem?.packId === item.packId ? problem.text : null}
-                  onBuy={() => buy(item.packId)}
-                />
-              ) : null}
-              </div>
-            ))}
+          <PackHead pack={pack} ink={ink} soft={soft} />
+          {/* المجموعةُ الظاهرة شبكةٌ تُمرَّر إلى أسفل، وتبويباتُ المجموعات تحتها (القاعدة ٥٢١). */}
+          <div className="relative overflow-hidden rounded-[14px]" style={{ height: 158 }}>
+            <div key={pack.id} className="no-bar grid h-full grid-cols-4 content-start gap-y-2.5" style={{ overflowY: pack.lock ? "hidden" : "auto" }}>
+              {pack.stickers.map((sticker) => (
+                <button
+                  key={sticker.id}
+                  type="button"
+                  aria-label="أرسل الملصق"
+                  disabled={pack.lock !== null}
+                  onClick={() => onPick(sticker.id)}
+                  className="flex h-[74px] items-center justify-center transition-transform active:scale-90"
+                >
+                  <span className="flex h-[68px] w-[68px] items-center justify-center rounded-[14px]" style={{ background: cell }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`${BASE}/api/media/${sticker.mediaId}`} alt="" width={60} height={60} className="object-contain" />
+                  </span>
+                </button>
+              ))}
+            </div>
+            {pack.lock ? (
+              <PackLock
+                pack={pack}
+                coins={coins}
+                busy={buying === pack.id}
+                problem={problem?.packId === pack.id ? problem.text : null}
+                onBuy={() => buy(pack.id)}
+              />
+            ) : null}
           </div>
 
-          {/* نقطةٌ لكلّ مجموعة: تقول إنّ بعد هذه مجموعاتٍ أخرى، وتقفز إليها. */}
-          {dots ? (
-            <div className="flex h-[18px] items-center justify-center gap-1.5">
-              {firsts.map((at, packIndex) => {
-                const on = page?.packIndex === packIndex;
+          {tabs ? (
+            <div className="no-bar flex h-[50px] items-center gap-2 overflow-x-auto px-1">
+              {list.map((one) => {
+                const on = one.id === pack.id;
                 return (
                   <button
-                    key={at}
+                    key={one.id}
                     type="button"
-                    aria-label={`مجموعة ${pages[at]?.pack ?? ""}`}
-                    onClick={() => jump(at)}
-                    className="block h-1.5 rounded-full transition-all"
-                    style={{ width: on ? 16 : 6, background: on ? ink : soft, opacity: on ? 1 : 0.6 }}
-                  />
+                    aria-label={`مجموعة ${one.name}`}
+                    aria-pressed={on}
+                    onClick={() => setPackId(one.id)}
+                    className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[12px]"
+                    style={{ background: on ? "rgba(255,122,90,.18)" : tabBg, boxShadow: on ? "inset 0 0 0 1.5px var(--color-clay)" : undefined }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`${BASE}/api/media/${one.stickers[0].mediaId}`} alt="" width={30} height={30} className="object-contain" style={{ opacity: one.lock ? 0.55 : 1 }} />
+                    {one.lock ? (
+                      <span className="absolute bottom-0.5 left-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full" style={{ background: "rgba(10,18,26,.85)", color: "#fff" }}>
+                        <LockIcon size={8} />
+                      </span>
+                    ) : null}
+                  </button>
                 );
               })}
             </div>
           ) : null}
         </>
       )}
-
     </div>
   );
 }
 
-/** رأسُ الصفحة: اسمُ المجموعة في الوسط، والسعرُ أو «مملوكة» في طرفٍ ونقاطُ صفحاتها في الآخر. */
-function PageHead({ page, ink, soft }: { page: Page; ink: string; soft: string }) {
+/** رأسُ المجموعة: اسمُها في الوسط، والسعرُ أو «مملوكة» في طرف. */
+function PackHead({ pack, ink, soft }: { pack: Pack; ink: string; soft: string }) {
   return (
     <div className="flex h-7 items-center gap-2 px-1">
-      <span className="flex flex-1 basis-0">
-        {page.price > 0 || page.owned ? (
-          <span className="text-[11px] font-bold" style={{ color: page.owned ? soft : "var(--color-clay-ink)" }}>
-            {page.owned ? "مملوكة" : `${ar(page.price)} نقطة`}
+      <span className="flex-1 basis-0" />
+      <span className="min-w-0 truncate text-center text-[13px] font-bold" style={{ color: ink }}>
+        {pack.name}
+      </span>
+      <span className="flex flex-1 basis-0 justify-end">
+        {pack.price > 0 || pack.owned ? (
+          <span className="text-[11px] font-bold" style={{ color: pack.owned ? soft : "var(--color-clay-ink)" }}>
+            {pack.owned ? "مملوكة" : `${ar(pack.price)} نقطة`}
           </span>
         ) : null}
-      </span>
-      <span className="min-w-0 truncate text-center text-[13px] font-bold" style={{ color: ink }}>
-        {page.pack}
-      </span>
-      <span className="flex flex-1 basis-0 justify-end gap-1">
-        {page.count > 1
-          ? Array.from({ length: page.count }, (_, i) => (
-              <span
-                key={i}
-                className="block h-1 rounded-full"
-                style={{ width: i === page.index ? 12 : 4, background: i === page.index ? "var(--color-clay)" : soft }}
-              />
-            ))
-          : null}
       </span>
     </div>
   );
@@ -264,13 +224,13 @@ function PageHead({ page, ink, soft }: { page: Page; ink: string; soft: string }
 
 /** حجابُ المجموعة المقفولة: اشتراكٌ لما مع آثار+، وشراءٌ بسعرها لما يُشترى. */
 function PackLock({
-  page,
+  pack: page,
   coins,
   busy,
   problem,
   onBuy,
 }: {
-  page: Page;
+  pack: Pack;
   coins: number;
   busy: boolean;
   problem: string | null;
@@ -286,7 +246,7 @@ function PackLock({
     >
       <LockIcon size={24} />
       <p className="max-w-full truncate text-[12px] font-bold" style={{ color: "rgba(255,255,255,.7)" }}>
-        {page.pack}
+        {page.name}
       </p>
       {page.lock === "plus" ? (
         <>

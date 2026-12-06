@@ -43,7 +43,9 @@ export default function PrivacyPage() {
               kept for your private "My Map" and never shown to anyone else (to show a city or landmark photo
               on that map, our server — not your device — asks Wikipedia/Wikidata using only the city or
               country name, with nothing that identifies you); your friends list; last-seen time; and your
-              IP address and a random app-generated device ID used only to fight fake accounts.
+              IP address and a random app-generated device ID used only to fight fake accounts. Who
+              viewed a moment is shown under it to everyone who can see that moment; the moments you save
+              to Favorites and the moments you mute are visible to you alone.
             </li>
             <li>
               <strong>Sign in with Apple, Google, Snapchat or TikTok:</strong> if you choose one of these,
@@ -259,6 +261,14 @@ export default function PrivacyPage() {
             </li>
             <li>المحادثات الخاصة: ثلاثون يوماً، ثم تُحذف من القاعدة — لا تُخفى.</li>
             <li>اللحظات والتعليقات: حتى تحذفها أنت أو تحذف حسابك.</li>
+            <li>
+              من شاهد اللحظة: من فتح لحظةً يظهر وجهُه تحتها لكلّ من يرى تلك اللحظة — من تفاعل
+              بوجه تفاعله، ومن علّق بفقاعة التعليق، ومن شاهد بلا شيء. ولا يظهر لمن لا يرى اللحظة.
+            </li>
+            <li>
+              المفضلة وكتمُ لحظة: ما حفظته من لحظات، وما كتمتَ تنبيهاته، يُحفظ لك وحدك ولا يراه أحد —
+              ولا صاحبُ اللحظة.
+            </li>
             <li>
               البلاغات: يبقى صفُّ البلاغ سجلّاً بعد حذف المحتوى المُبلَّغ عنه،
               حتى يُرى تكرارُ المخالفة.

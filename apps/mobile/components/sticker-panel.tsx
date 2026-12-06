@@ -1,10 +1,12 @@
 import { Spinner } from "./spinner";
-import { useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, View, type ListViewToken } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Text } from "./type";
 import { MediaImage } from "./media-image";
+import { RtlStrip } from "./rtl-strip";
+import { useSheetScroll } from "./glass-sheet";
 import { LockIcon, SparkIcon } from "./icons";
 import { useStickers } from "../lib/stickers";
 import { api } from "../lib/api";
@@ -12,37 +14,37 @@ import { useSession } from "../lib/session";
 import { ar } from "../lib/format";
 import { colors } from "../theme/tokens";
 
-/** ثمانيةٌ في الصفحة: صفّان بأربعة (القاعدة ٢٩١). */
-const PER_PAGE = 8;
+/** صفّان بأربعة يُريان، وما زاد يُمرَّر إلى أسفل (القاعدة ٥٢١). */
 const COLUMNS = 4;
 const CELL = 74;
+const HEAD = 28;
+const GRID = CELL * 2 + 10;
+const TABS = 50;
 
-/** قفلُ الصفحة: «plus» مجموعةٌ مع آثار+ لغير مشترك، و«buy» مجموعةٌ مدفوعة لم تُشترَ. */
+/** قفلُ المجموعة: «plus» مع آثار+ لغير مشترك، و«buy» مدفوعةٌ لم تُشترَ. */
 type Lock = "plus" | "buy" | null;
 
-type Page = {
-  key: string;
-  packId: string;
-  pack: string;
+type Pack = {
+  id: string;
+  name: string;
   price: number;
   owned: boolean;
   lock: Lock;
-  index: number;
-  count: number;
-  /** ترتيبُ المجموعة بين المجموعات — لنقاطها في أسفل اللوحة. */
-  packIndex: number;
   stickers: { id: string; mediaId: string }[];
 };
 
 /**
- * لوحةُ الملصقات تحت حقل الكتابة (القاعدة ٢٩١) — **بقرار المالك**: ثمانيةٌ في
- * الصفحة، والسحبُ يميناً ويساراً يقلّب الصفحات، واسمُ المجموعة في أعلاها مع
- * نقاطِ صفحاتها. والضغطةُ ترسل الملصق في الحال — لا معاينةَ ولا زرَّ ثانٍ.
+ * لوحةُ الملصقات تحت حقل الكتابة (القاعدة ٢٩١).
  *
- * والقفلُ لكلّ مجموعةٍ لا للّوحة (القاعدة ٢٩٤): مجموعةٌ مع آثار+ تُرسم لغير المشترك
- * خلف حجابٍ بزرِّ اشتراك، ومجموعةٌ مدفوعة خلف حجابٍ بسعرها وزرِّ شرائها — والسحبُ
- * يمرّ على الحجاب إلى ما بعده. والخادمُ يردّ الإرسال (`assertSticker`)، فالحجابُ
- * دعوةٌ لا حارس.
+ * **مجموعةٌ واحدةٌ ظاهرة، وتبويباتُ المجموعات في أسفلها** (القاعدة ٥٢١) — **بقرار المالك**، ونقضاً
+ * لتقليب الصفحات بالسحب: لكلّ مجموعةٍ قرصٌ برسم أحد ملصقاتها لا باسمها، والضغطُ ينقل إليها،
+ * وملصقاتُها شبكةٌ تُمرَّر إلى أسفل. كانت القائمةُ الأفقيّة تُفتح في جذرٍ من اليمين على إزاحةٍ لا
+ * شيءَ فيها (القاعدة ٤٣٣) — فتظهر الملصقاتُ في أوّل فتحٍ وتغيب في الثاني.
+ * والضغطةُ على ملصقٍ ترسله في الحال.
+ *
+ * والقفلُ لكلّ مجموعةٍ لا للّوحة (القاعدة ٢٩٤): مجموعةٌ مع آثار+ تُرسم لغير المشترك خلف حجابٍ
+ * بزرِّ اشتراك، ومدفوعةٌ خلف حجابٍ بسعرها وزرِّ شرائها. والخادمُ يردّ الإرسال (`assertSticker`)،
+ * فالحجابُ دعوةٌ لا حارس.
  */
 export function StickerPanel({
   tone,
@@ -63,20 +65,21 @@ export function StickerPanel({
   const refreshSession = useSession((state) => state.refresh);
   const stickers = useStickers(true);
   const [width, setWidth] = useState(0);
-  const [current, setCurrent] = useState(0);
+  const [packId, setPackId] = useState<string | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ packId: string; text: string } | null>(null);
+  const onScroll = useSheetScroll("stickers");
 
-  const buy = async (packId: string) => {
+  const buy = async (id: string) => {
     if (buying) return;
-    setBuying(packId);
+    setBuying(id);
     setProblem(null);
     try {
-      await api(`/v1/stickers/packs/${packId}/buy`, { method: "POST" });
+      await api(`/v1/stickers/packs/${id}/buy`, { method: "POST" });
       // الرصيدُ من الجلسة والملكيّةُ من القائمة — كلاهما تغيّر.
       await Promise.all([client.invalidateQueries({ queryKey: ["stickers"] }), refreshSession()]);
     } catch (error) {
-      setProblem({ packId, text: error instanceof Error ? error.message : "تعذّر الشراء" });
+      setProblem({ packId: id, text: error instanceof Error ? error.message : "تعذّر الشراء" });
     } finally {
       setBuying(null);
     }
@@ -87,85 +90,60 @@ export function StickerPanel({
     router.push(to as never);
   };
 
-  const pages = useMemo<Page[]>(() => {
-    const out: Page[] = [];
-    for (const [packIndex, pack] of (stickers.data?.packs ?? []).entries()) {
-      const count = Math.ceil(pack.stickers.length / PER_PAGE);
-      const price = pack.priceCoins ?? 0;
-      const owned = pack.owned ?? false;
-      const lock: Lock = owned ? null : price > 0 ? "buy" : isPlus ? null : "plus";
-      for (let index = 0; index < count; index++) {
-        out.push({
-          key: `${pack.id}:${index}`,
-          packId: pack.id,
-          pack: pack.name,
-          price,
-          owned,
-          lock,
-          index,
-          count,
-          packIndex,
-          stickers: pack.stickers.slice(index * PER_PAGE, (index + 1) * PER_PAGE),
-        });
-      }
-    }
-    return out;
-  }, [stickers.data, isPlus]);
+  const packs = useMemo<Pack[]>(
+    () =>
+      (stickers.data?.packs ?? [])
+        .filter((pack) => pack.stickers.length > 0)
+        .map((pack) => {
+          const price = pack.priceCoins ?? 0;
+          const owned = pack.owned ?? false;
+          return {
+            id: pack.id,
+            name: pack.name,
+            price,
+            owned,
+            lock: owned ? null : price > 0 ? "buy" : isPlus ? null : "plus",
+            stickers: pack.stickers,
+          };
+        }),
+    [stickers.data, isPlus],
+  );
 
-  // الصفحةُ الظاهرة من القائمة نفسها لا من الإزاحة: الإزاحةُ في جذرٍ من اليمين لا تُحسب ببساطة.
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-    const first = viewableItems[0];
-    if (first?.index != null) setCurrent(first.index);
-  }).current;
+  // المختارةُ ما ضُغط تبويبُها، وإلّا أوّلُ مجموعةٍ مفتوحة، وإلّا الأولى.
+  const pack = packs.find((one) => one.id === packId) ?? packs.find((one) => !one.lock) ?? packs[0];
 
   // على الورق اللوحةُ على الأرضية لا في بطاقة، فحبرُها حبرُ الأرضية (القاعدة ٢٦٢).
   const ink = tone === "dark" ? "#fff" : colors.groundInk;
   const soft = tone === "dark" ? "rgba(255,255,255,.55)" : colors.groundMuted;
   const cell = tone === "dark" ? "rgba(255,255,255,.06)" : colors.paper;
-  const page = pages[current] ?? pages[0];
-  // أوّلُ صفحةٍ لكلّ مجموعة: نقطتُها تقفز إليها.
-  const firsts = useMemo(() => pages.flatMap((one, at) => (one.index === 0 ? [at] : [])), [pages]);
-  const list = useRef<FlatList<Page>>(null);
-  const DOTS = firsts.length > 1 ? 18 : 0;
-  const height = 28 + CELL * 2 + 10 + DOTS;
+  const tabBg = tone === "dark" ? "rgba(255,255,255,.08)" : colors.paper;
+  const height = HEAD + GRID + (packs.length > 1 ? TABS : 0);
 
   return (
-    <View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ height, borderRadius: 18, overflow: "hidden" }}
-    >
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height }}>
       {stickers.isLoading ? (
         <Spinner style={{ marginTop: 40 }} color={soft} />
-      ) : pages.length === 0 ? (
+      ) : !pack ? (
         <Text style={{ color: soft, fontSize: 12.5, textAlign: "center", marginTop: 50 }}>ما فيه ملصقات بعد</Text>
       ) : (
         <>
-          {width > 0 ? (
-            <FlatList
-              ref={list}
-              data={pages}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={(item) => item.key}
-              onViewableItemsChanged={onViewable}
-              viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-              getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-              extraData={{ buying, problem, coins }}
-              renderItem={({ item }) => (
-                /*
-                  الصفحةُ كلُّها تأخذ اللمسة من أوّلها — رأسُها وفراغُها — فالسحبُ يبدأ من أيّ موضعٍ فيها:
-                  كان الفراغُ بلا مستجيب فتأخذ النافذةُ الزجاجيّة اللمسةَ (القاعدة ٢٤٧)، ولا يُقلَّب
-                  إلا من فوق ملصق. والقائمةُ تأخذها منها حين يثبت السحبُ أفقيّاً.
-                */
-                <View onStartShouldSetResponder={() => true} style={{ width, height: 28 + CELL * 2 + 10 }}>
-                <PageHead page={item} ink={ink} soft={soft} />
-                <View style={{ width, flexDirection: "row", flexWrap: "wrap", rowGap: 10 }}>
-                  {item.stickers.map((sticker) => (
+          <PackHead pack={pack} ink={ink} soft={soft} />
+          <View style={{ height: GRID, borderRadius: 14, overflow: "hidden" }}>
+            <ScrollView
+              key={pack.id}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              scrollEnabled={!pack.lock}
+              contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", rowGap: 10 }}
+            >
+              {width > 0
+                ? pack.stickers.map((sticker) => (
                     <Pressable
                       key={sticker.id}
                       accessibilityLabel="أرسل الملصق"
-                      disabled={item.lock !== null}
+                      disabled={pack.lock !== null}
                       onPress={() => onPick(sticker.id)}
                       style={({ pressed }) => ({
                         width: width / COLUMNS,
@@ -179,71 +157,75 @@ export function StickerPanel({
                         <MediaImage mediaId={sticker.mediaId} resizeMode="contain" style={{ width: CELL - 14, height: CELL - 14 }} />
                       </View>
                     </Pressable>
-                  ))}
-                </View>
-                {item.lock ? (
-                  <PackLock
-                    page={item}
-                    coins={coins}
-                    busy={buying === item.packId}
-                    problem={problem?.packId === item.packId ? problem.text : null}
-                    onBuy={() => buy(item.packId)}
-                    onPlus={() => leave("/subscribe")}
-                    onTopUp={() => leave("/coins")}
-                  />
-                ) : null}
-                </View>
-              )}
-            />
-          ) : null}
+                  ))
+                : null}
+            </ScrollView>
+            {pack.lock ? (
+              <PackLock
+                pack={pack}
+                coins={coins}
+                busy={buying === pack.id}
+                problem={problem?.packId === pack.id ? problem.text : null}
+                onBuy={() => buy(pack.id)}
+                onPlus={() => leave("/subscribe")}
+                onTopUp={() => leave("/coins")}
+              />
+            ) : null}
+          </View>
 
-          {/* نقطةٌ لكلّ مجموعة: تقول إنّ بعد هذه مجموعاتٍ أخرى، وتقفز إليها. */}
-          {DOTS ? (
-            <View style={{ height: DOTS, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
-              {firsts.map((at, packIndex) => {
-                const on = page?.packIndex === packIndex;
+          {/* تبويبٌ لكلّ مجموعة برسم أوّل ملصقٍ فيها — من اليمين (القاعدة ٤٣٣). */}
+          {packs.length > 1 ? (
+            <RtlStrip style={{ height: TABS }} contentContainerStyle={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
+              {packs.map((one) => {
+                const on = one.id === pack.id;
                 return (
                   <Pressable
-                    key={at}
-                    accessibilityLabel={`مجموعة ${pages[at]?.pack ?? ""}`}
-                    hitSlop={6}
-                    onPress={() => list.current?.scrollToIndex({ index: at, animated: true })}
-                    style={{ width: on ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: on ? ink : soft, opacity: on ? 1 : 0.6 }}
-                  />
+                    key={one.id}
+                    accessibilityLabel={`مجموعة ${one.name}`}
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setPackId(one.id)}
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 12,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: on ? "rgba(255,122,90,.18)" : tabBg,
+                      borderWidth: on ? 1.5 : 0,
+                      borderColor: colors.clay,
+                    }}
+                  >
+                    <MediaImage mediaId={one.stickers[0].mediaId} resizeMode="contain" style={{ width: 30, height: 30, opacity: one.lock ? 0.55 : 1 }} />
+                    {one.lock ? (
+                      <View style={{ position: "absolute", bottom: 2, left: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(10,18,26,.85)", alignItems: "center", justifyContent: "center" }}>
+                        <LockIcon size={8} color="#fff" />
+                      </View>
+                    ) : null}
+                  </Pressable>
                 );
               })}
-            </View>
+            </RtlStrip>
           ) : null}
         </>
       )}
-
     </View>
   );
 }
 
-/** رأسُ الصفحة: اسمُ المجموعة في الوسط، والسعرُ أو «مملوكة» في طرفٍ ونقاطُ صفحاتها في الآخر. */
-function PageHead({ page, ink, soft }: { page: Page; ink: string; soft: string }) {
+/** رأسُ المجموعة: اسمُها في الوسط، والسعرُ أو «مملوكة» في طرف. */
+function PackHead({ pack, ink, soft }: { pack: Pack; ink: string; soft: string }) {
   return (
-    <View style={{ height: 28, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
-      <View style={{ flex: 1, flexDirection: "row" }}>
-        {page.price > 0 || page.owned ? (
-          <Text style={{ color: page.owned ? soft : colors.clay, fontSize: 11, fontWeight: "700" }}>
-            {page.owned ? "مملوكة" : `${ar(page.price)} نقطة`}
+    <View style={{ height: HEAD, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
+      <View style={{ flex: 1 }} />
+      <Text numberOfLines={1} style={{ flexShrink: 1, color: ink, fontSize: 13, fontWeight: "700", textAlign: "center" }}>
+        {pack.name}
+      </Text>
+      <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end" }}>
+        {pack.price > 0 || pack.owned ? (
+          <Text style={{ color: pack.owned ? soft : colors.clay, fontSize: 11, fontWeight: "700" }}>
+            {pack.owned ? "مملوكة" : `${ar(pack.price)} نقطة`}
           </Text>
         ) : null}
-      </View>
-      <Text numberOfLines={1} style={{ flexShrink: 1, color: ink, fontSize: 13, fontWeight: "700", textAlign: "center" }}>
-        {page.pack}
-      </Text>
-      <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 4 }}>
-        {page.count > 1
-          ? Array.from({ length: page.count }, (_, i) => (
-              <View
-                key={i}
-                style={{ width: i === page.index ? 12 : 4, height: 4, borderRadius: 2, backgroundColor: i === page.index ? colors.clay : soft }}
-              />
-            ))
-          : null}
       </View>
     </View>
   );
@@ -251,7 +233,7 @@ function PageHead({ page, ink, soft }: { page: Page; ink: string; soft: string }
 
 /** حجابُ المجموعة المقفولة: اشتراكٌ لما مع آثار+، وشراءٌ بسعرها لما يُشترى. */
 function PackLock({
-  page,
+  pack: page,
   coins,
   busy,
   problem,
@@ -259,7 +241,7 @@ function PackLock({
   onPlus,
   onTopUp,
 }: {
-  page: Page;
+  pack: Pack;
   coins: number;
   busy: boolean;
   problem: string | null;
@@ -298,7 +280,7 @@ function PackLock({
     >
       <LockIcon size={24} color="#fff" />
       <Text numberOfLines={1} style={{ color: "rgba(255,255,255,.7)", fontSize: 12, fontWeight: "700" }}>
-        {page.pack}
+        {page.name}
       </Text>
       {page.lock === "plus" ? (
         <>

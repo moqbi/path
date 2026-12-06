@@ -49,6 +49,7 @@ export function GlassSheet({
   overlay,
   centered = false,
   width,
+  bare = false,
 }: {
   icon?: React.ReactNode;
   title: string;
@@ -64,6 +65,8 @@ export function GlassSheet({
   centered?: boolean;
   /** عرضٌ بعينه للبطاقة المتوسّطة — نافذتا «مود» و«سؤال» (القاعدة ٤٨٤): أنيقةٌ لا بعرض الشاشة. */
   width?: number;
+  /** المقبضُ وحده بلا سطر العنوان — نافذةُ الشارة تكتب اسمَها في وسطها (القاعدة ٥٢٣). */
+  bare?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const drag = useRef(new Animated.Value(0)).current;
@@ -174,6 +177,8 @@ export function GlassSheet({
 
             <View>
               <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,.3)", alignSelf: "center", marginTop: 10 }} />
+              {bare ? null : (
+              <>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 14 }}>
                 {icon ? (
                   <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.1)" }}>
@@ -201,6 +206,8 @@ export function GlassSheet({
                 </Pressable>
               </View>
               <View style={{ height: 1, backgroundColor: "rgba(255,255,255,.1)", marginHorizontal: 18 }} />
+              </>
+              )}
             </View>
 
             <Scrolls.Provider value={report}>{children}</Scrolls.Provider>

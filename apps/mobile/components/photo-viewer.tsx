@@ -354,7 +354,7 @@ function ViewerBody() {
                   ],
                 }}
               >
-                <MediaImage mediaId={id} resizeMode="contain" style={area} />
+                <MediaImage full mediaId={id} resizeMode="contain" style={area} />
               </Animated.View>
             );
           })}

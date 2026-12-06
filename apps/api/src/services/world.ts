@@ -248,8 +248,8 @@ export async function consent(userId: string, on: boolean, via: string) {
 }
 
 /**
- * الأصدقاءُ وحدهم يُستثنون من النتائج (القاعدة ٥٠٦) — لا المتابَع: كلُّ حسابٍ يتابع حسابَ الإدارة
- * (القاعدة ٣٧٢)، فكان `circleIds` يُخفيه عن الجميع إن وافق على الظهور.
+ * أصدقاءُ صاحب الطلب — **يظهرون في النتائج** (القاعدة ٥٢٢) — **بقرار المالك**، ونقضاً لاستثنائهم في
+ * ٥٠٦ — وعلى بطاقتهم «صديقك» لا «إضافة». والمتابَعُ ليس صديقاً (القاعدة ٢٦٣).
  */
 async function friendIds(userId: string): Promise<string[]> {
   const rows = await prisma.friendship.findMany({
@@ -307,14 +307,16 @@ const CARD_SELECT = {
 /** البطاقاتُ بترتيب معرّفاتها، ومعها حالُ الطلب والحفظ لصاحب الطلب. */
 async function cards(userId: string, ids: string[]) {
   if (ids.length === 0) return [];
-  const [people, pending, saves] = await Promise.all([
+  const [people, pending, saves, friends] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: ids } }, select: CARD_SELECT }),
     prisma.friendship.findMany({
       where: { status: "PENDING", requesterId: userId, addresseeId: { in: ids } },
       select: { addresseeId: true },
     }),
     prisma.discoverSave.findMany({ where: { userId, targetId: { in: ids } }, select: { targetId: true } }),
+    friendIds(userId),
   ]);
+  const friend = new Set(friends);
   const sent = new Set(pending.map((p) => p.addresseeId));
   const saved = new Set(saves.map((p) => p.targetId));
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -325,7 +327,7 @@ async function cards(userId: string, ids: string[]) {
     const { isPlus, plusUntil, discoverBoost, ...rest } = person;
     // `rank` المركزُ اليدويّ (١ الأعلى، ٠ لا مركز) — للتاج الذهبيّ/الفضّيّ/النحاسيّ للمراكز ١/٢/٣.
     // و`pinned` يبقى لبناء المتجر القائم الذي يرسم «مثبّت» (القاعدة ٥١٣): جوّالٌ قديمٌ لا يعرف `rank`.
-    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), rank: discoverBoost, pinned: discoverBoost > 0, sent: sent.has(id), saved: saved.has(id) }];
+    return [{ ...rest, isPlus: plusNow({ isPlus, plusUntil }, now), rank: discoverBoost, pinned: discoverBoost > 0, sent: sent.has(id), saved: saved.has(id), friend: friend.has(id) }];
   });
 }
 
@@ -359,8 +361,8 @@ export async function list(userId: string, offset: number, seed: string, interes
   const filter = [...new Set(interests)].slice(0, 25);
   if (filter.length) await requirePlus(userId, "التصفية بالاهتمامات");
   const now = new Date();
-  const [blocked, friends, declined] = await Promise.all([blockedWith(userId), friendIds(userId), declinedBy(userId, now)]);
-  const skip = [userId, ...blocked, ...friends, ...declined];
+  const [blocked, declined] = await Promise.all([blockedWith(userId), declinedBy(userId, now)]);
+  const skip = [userId, ...blocked, ...declined];
   const key = `${userId}:${seed}:${now.toISOString().slice(0, 10)}`;
   const day = new Date(now.getTime() - 86_400_000);
   const week = new Date(now.getTime() - 7 * 86_400_000);
@@ -395,13 +397,13 @@ export async function list(userId: string, offset: number, seed: string, interes
 
 /**
  * المحفوظون (القاعدة ٥٠٢): لمشتركي آثار+، الأحدثُ حفظاً أوّلاً. **ومن سحب موافقتَه أو لم يعد
- * مؤهّلاً لا يُعرض** — الحفظُ لا يتجاوز الظهور — ولا المحجوبُ ولا من صار صديقاً.
+ * مؤهّلاً لا يُعرض** — الحفظُ لا يتجاوز الظهور — ولا المحجوب.
  */
 export async function saved(userId: string) {
   await requireAccess(userId);
   await requirePlus(userId, "الحسابات المحفوظة");
-  const [blocked, friends] = await Promise.all([blockedWith(userId), friendIds(userId)]);
-  const skip = [userId, ...blocked, ...friends];
+  const blocked = await blockedWith(userId);
+  const skip = [userId, ...blocked];
   const now = new Date();
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT u.id FROM "DiscoverSave" s JOIN "User" u ON u.id = s."targetId"

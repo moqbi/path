@@ -100,6 +100,11 @@ export type Moment = {
     editedAt?: string | null;
     /** من أُشير إليه بـ@ (القاعدة ٣٨٧) — خادمٌ قديم لا يرسله. */
     mentionIds?: string[];
+    /** الردُّ المقتبِس تحت تعليقٍ (القاعدة ٥٢٤). */
+    replyToId?: string | null;
+    replyTo?: { id: string; body: string; user: { id: string; name: string } } | null;
+    /** التفاعلُ على التعليق (القاعدة ٥٢٤). */
+    reactions?: CommentReaction[];
     /*
       الخادم يرسل الاشتراك والوسم مع كل تعليق منذ بُني، والجوّال كان
       يُسقطهما من النوع فلا يُرسمان — والويب يرسمهما (القاعدة ٥٨).
@@ -115,7 +120,26 @@ export type Moment = {
     };
   }[];
   _count: { views: number; comments: number; reactions: number };
+  /** وجوهُ اللحظة في صفّين (القاعدة ٥٢٦) — خادمٌ قديمٌ لا يرسلها فيُرسم الصفُّ القديم. */
+  faces?: Face[];
+  /** عددُ من لمسها كلّهم — لـ«+N». */
+  people?: number;
+  /** في مفضّلة القارئ (القاعدة ٥٢٥). */
+  saved?: boolean;
 };
+
+/** وجهٌ تحت اللحظة: تفاعلُه، أو فقاعةُ تعليقٍ إن علّق بلا تفاعل، أو لا شيء إن شاهد فقط. */
+export type Face = {
+  id: string;
+  name: string;
+  avatarMediaId: string | null;
+  frame?: { spec: string; mediaId: string | null; frameHole?: number | null } | null;
+  reaction: { kind: string; emoji: string | null } | null;
+  commented: boolean;
+};
+
+/** تفاعلُ تعليق (القاعدة ٥٢٤). */
+export type CommentReaction = { kind: string; emoji: string | null; userId: string };
 
 type Page = { moments: Moment[]; nextCursor?: string };
 
@@ -162,12 +186,13 @@ export function usePagedMoments(queryKey: readonly unknown[], path: string, enab
   };
 }
 
-export function useFeed(view: "" | "private" = "") {
+export function useFeed(view: "" | "private" | "saved" = "") {
   return useInfiniteQuery({
     queryKey: keys.feed(view),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => {
-      const path = view === "private" ? "/v1/feed/private" : "/v1/feed";
+      // «المفضلة» (القاعدة ٥٢٥): ما حفظه القارئ بعلامة أسفل البطاقة.
+      const path = view === "private" ? "/v1/feed/private" : view === "saved" ? "/v1/feed/saved" : "/v1/feed";
       const query = new URLSearchParams({ limit: "20" });
       if (pageParam) query.set("cursor", pageParam);
       return api<Page>(`${path}?${query}`);
@@ -375,7 +400,7 @@ export function useComment(momentId: string) {
   return useMutation({
     // نصٌّ أو ملصق (القاعدة ٢٩١): الملصقُ يُرسَل بمعرّفه والخادمُ يكتب نصَّه.
     // ومعه من أُشير إليه بـ@ (القاعدة ٣٨٧).
-    mutationFn: (input: string | { stickerId: string } | { body: string; mentions: string[] }) =>
+    mutationFn: (input: string | { stickerId: string } | { body: string; mentions?: string[]; replyTo?: string }) =>
       api(`/v1/moments/${momentId}/comments`, {
         method: "POST",
         body: JSON.stringify(typeof input === "string" ? { body: input } : input),

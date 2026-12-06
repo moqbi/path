@@ -20,7 +20,7 @@ import { VideoWindowBar, VideoWindowPreview } from "../components/video-window";
 import { maybeAskToRate } from "../lib/rate";
 import { useCircle } from "../lib/queries";
 import { useSession } from "../lib/session";
-import { fullRatio, MOMENT_PHOTOS_MAX, MOMENT_VIDEO_SECONDS, STORY_VIDEO_SOURCE, POLL_DAYS, POLL_DAYS_DEFAULT, POLL_OPTION_MAX } from "@athar/shared";
+import { MOMENT_PHOTOS_MAX, MOMENT_VIDEO_SECONDS, STORY_VIDEO_SOURCE, POLL_DAYS, POLL_DAYS_DEFAULT, POLL_OPTION_MAX } from "@athar/shared";
 import { DEV_FEATURES } from "../lib/dev-features";
 import { ar } from "../lib/format";
 import { appleNearby, appleSearch } from "../lib/apple-places";
@@ -133,7 +133,8 @@ export default function Compose() {
   const windowHeight = screenHeight - insets.top - Math.max(insets.bottom, 12) - 24;
   const screenWidth = Math.min(windowWidth, 600, Math.max(280, screenHeight - 100));
   // مقطعُ لحظة آثار+ بنسبته كما سيُرى (القاعدة ٤٧٤)، وغيرُه مربّع.
-  const clipHeight = (screenWidth - 40) / ((plus && clip ? fullRatio(clip.width, clip.height) : null) ?? 1);
+  // مربّعٌ للجميع (القاعدة ٥١٩): آثار+ جودةٌ أعلى في المربّع نفسه لا نسبةٌ أخرى.
+  const clipHeight = screenWidth - 40;
   const [asking, setAsking] = useState(false);
   const [withIds, setWithIds] = useState<string[]>([]);
   const [audience, setAudience] = useState("CIRCLE");
@@ -429,7 +430,7 @@ export default function Compose() {
           photoPositions: photos.length ? extras.map((one) => posOf(one.uri)) : undefined,
           // مربّعٌ مقصوصٌ بموضعه في الملفّ (القاعدة ٣٦٤).
           // ولمشترك آثار+ لا قصّ: الخادمُ يتجاهله ويحفظها بنسبتها (القاعدة ٤٧٤).
-          square: mediaId && DEV_FEATURES && !plus ? true : undefined,
+          square: mediaId && DEV_FEATURES ? true : undefined,
           musicUrl: kind === "MUSIC" ? musicUrl.trim() : undefined,
           poll: poll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
           pollDays: poll ? pollDays : undefined,
@@ -460,7 +461,7 @@ export default function Compose() {
         — لا عند الإقلاع. من سُئل وهو يفعل شيئاً أحبّه أجاب، ومن سُئل
         وهو يبحث عن زرّ أغلق. ولا يُنتظر: السؤال بعد الانتقال لا قبله.
       */
-      void maybeAskToRate();
+      void maybeAskToRate(useSession.getState().me?.createdAt);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "تعذّر النشر");
     } finally {
@@ -608,7 +609,7 @@ export default function Compose() {
                       setPositions((now) => ({ ...now, [uri]: value }));
                     }}
                     frameWidth={screenWidth - 40}
-                    ratio={plus ? fullRatio(picture.width, picture.height) : null}
+                    ratio={null}
                     onActive={setFraming}
                   />
                 </View>

@@ -179,7 +179,7 @@ export function Preview({ item }: { item: StoreItem }) {
 export function FilledImage({ mediaId, height = 62 }: { mediaId: string; height?: number | `${number}%` }) {
   return (
     <View style={{ width: "100%", height }}>
-      <MediaImage mediaId={mediaId} blurRadius={18} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }} />
+      <MediaImage size={160} mediaId={mediaId} blurRadius={18} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }} />
       <MediaImage mediaId={mediaId} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
     </View>
   );

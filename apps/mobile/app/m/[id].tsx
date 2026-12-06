@@ -1,6 +1,6 @@
 import { Spinner } from "../../components/spinner";
 import { MentionPicker } from "../../components/mention-picker";
-import { insertMention, mentionIds, mentionPeople, mentionQuery, type MentionPerson } from "../../lib/mentions";
+import { insertMention, mentionIds, replyTarget, mentionPeople, mentionQuery, type MentionPerson } from "../../lib/mentions";
 import { useEffect, useState } from "react";
 import { scrolled } from "../../lib/scrolled";
 import { markSeen } from "../../lib/seen";
@@ -8,9 +8,8 @@ import { View, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardInset } from "../../lib/keyboard";
 import { Text, TextInput } from "../../components/type";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { MomentCard } from "../../components/moment-card";
-import { ScreenHeader } from "../../components/screen-header";
+import { MomentFrame, MomentMenu } from "../../components/moment-frame";
 import { useComment, useMoment } from "../../lib/queries";
 import { useSession } from "../../lib/session";
 import { colors } from "../../theme/tokens";
@@ -45,10 +44,9 @@ export default function MomentPage() {
 
   if (moment.isLoading) {
     return (
-      <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
-        <ScreenHeader title="لحظة" back="/" />
+      <MomentFrame>
         <Spinner style={{ marginTop: 50 }} color={colors.clay} />
-      </SafeAreaView>
+      </MomentFrame>
     );
   }
 
@@ -59,24 +57,23 @@ export default function MomentPage() {
     const text = body.trim();
     if (!text) return;
     const mentions = mentionIds(text, picked);
-    comment.mutate(mentions.length ? { body: text, mentions } : text);
+    const replyTo = replyTarget(text, picked);
+    comment.mutate(mentions.length || replyTo ? { body: text, mentions, replyTo } : text);
     setBody("");
     setPicked([]);
   }
   if (!data) {
     return (
-      <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
-        <ScreenHeader title="لحظة" back="/" />
+      <MomentFrame>
         <Text style={{ color: colors.muted, fontSize: 13.5, textAlign: "center", marginTop: 50 }}>
           اللحظة غير موجودة.
         </Text>
-      </SafeAreaView>
+      </MomentFrame>
     );
   }
 
   return (
-    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
-      <ScreenHeader title="لحظة" back="/" />
+    <MomentFrame menu={me ? <MomentMenu momentId={data.id} author={data.author} mine={data.author.id === me.id} /> : null}>
 
       {/*
         حقلُ التعليق **خارج** التمرير ومثبّتٌ في أسفل الشاشة، ويصعد مع
@@ -286,6 +283,6 @@ export default function MomentPage() {
         </View>
         )}
       </View>
-    </SafeAreaView>
+    </MomentFrame>
   );
 }

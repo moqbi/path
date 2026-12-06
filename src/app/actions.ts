@@ -500,8 +500,8 @@ export async function postSimple(formData: FormData): Promise<void> {
       kind: posted as MomentKind,
       text: text || null,
       mediaId,
-      // لحظةُ آثار+ بنسبة صورتها (القاعدة ٤٧٤) — بحال صاحبها ساعةَ النشر.
-      fullFrame: Boolean(user.isPlus && mediaId && posted === "PHOTO"),
+      // صورةُ اللحظة بإطار البطاقة للجميع (القاعدة ٥١٩) — نسبةُ آثار+ أُلغيت.
+      fullFrame: false,
       // موضعُ الصورة في إطار البطاقة كما ضبطه صاحبُها بالسحب (٠–١٠٠).
       photoX: mediaId ? percent(formData.get("photoX")) : null,
       photoY: mediaId ? percent(formData.get("photoY")) : null,
@@ -2866,6 +2866,27 @@ export async function shareRecapAction(year: number): Promise<{ ok: boolean; err
  * مجموعاتُ الملصقات للوحة (القاعدة ٢٩١) — والإرسالُ وحده يُفحص. و`allowed` يقول هل
  * يُرسم زرُّها: الواجهةُ في الويب للمالك وممنوحي اللوحة كلّها حتى تُرفع عن الجوّال.
  */
+/** خريطةُ الشارات وحامليها (القاعدة ٥٢٣) — كبابِ الخادم `/v1/site/badges`، نصف دقيقةٍ في الذاكرة. */
+type BadgeMap = {
+  badges: { id: string; name: string; description: string; note: string; color: string; mediaId: string | null }[];
+  holders: Record<string, string[]>;
+};
+let badgeCache: { at: number; value: BadgeMap } | null = null;
+
+export async function badgeMap(): Promise<BadgeMap> {
+  await requireUser();
+  if (badgeCache && Date.now() - badgeCache.at < 30_000) return badgeCache.value;
+  const badges = await prisma.badge.findMany({
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, name: true, description: true, note: true, color: true, mediaId: true, holders: { select: { userId: true } } },
+  });
+  const holders: Record<string, string[]> = {};
+  for (const badge of badges) for (const { userId } of badge.holders) (holders[userId] ??= []).push(badge.id);
+  const value = { badges: badges.map(({ holders: _, ...rest }) => rest), holders };
+  badgeCache = { at: Date.now(), value };
+  return value;
+}
+
 export async function stickerPacks(): Promise<{ allowed: boolean; packs: StickerPack[]; coins: number }> {
   const user = await requireUser();
   if (!canTryStickers(user)) return { allowed: false, packs: [], coins: 0 };

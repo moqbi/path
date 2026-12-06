@@ -31,6 +31,7 @@ import { useStatusNotes } from "../../lib/status-notes";
 import { colors } from "../../theme/tokens";
 import { useScrollLock } from "../../lib/scroll-lock";
 import { go, useRouteId, useReplace, useEdgePad } from "../../lib/pane";
+import { LIST_WINDOW } from "../../lib/list-window";
 
 type Person = {
   id: string;
@@ -257,6 +258,7 @@ function Profile() {
       ) : (
         <View style={{ flex: 1 }}>
         <Animated.FlatList
+          {...LIST_WINDOW}
           onScroll={onScroll}
           scrollEnabled={!scrollLocked}
           onScrollBeginDrag={scrolled}
@@ -335,6 +337,7 @@ function Profile() {
                 <ProfileHead
                   note={statusNotes.data?.notes.find((row) => row.authorId === who.id) ?? null}
                   name={who.name}
+                  userId={who.id}
                   isPlus={who.isPlus}
                   tag={who.tag}
                   handle={who.handle}

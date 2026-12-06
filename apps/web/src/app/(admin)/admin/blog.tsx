@@ -10,11 +10,10 @@ const SOLID = { background: "var(--color-clay)", color: "var(--color-on-brand)" 
 
 /**
  * قسمُ المدونة (القاعدة ٤٩٠): المقالاتُ بأحدثها، وما يُفتح منها يُحرَّر في مكانه.
- * المالكُ وممنوحُ اللوحة يحرّرون كلَّ مقال، وممنوحُ المدونة ما كتبه هو — والإجراءُ يفحص ذلك بنفسه.
+ * كلُّ من له صلاحيةُ المدونة يرى كلَّ مقالاتها ويحرّرها — والإجراءُ يفحص الصلاحيةَ بنفسه.
  */
-export async function BlogSection({ userId, all, open }: { userId: string; all: boolean; open?: string }) {
+export async function BlogSection({ open }: { open?: string }) {
   const posts = await prisma.blogPost.findMany({
-    where: all ? {} : { authorId: userId },
     orderBy: [{ updatedAt: "desc" }],
     select: {
       id: true, title: true, slug: true, excerpt: true, category: true, published: true,
@@ -23,7 +22,7 @@ export async function BlogSection({ userId, all, open }: { userId: string; all: 
     },
   });
   const editing = open ? await prisma.blogPost.findFirst({
-    where: { id: open, ...(all ? {} : { authorId: userId }) },
+    where: { id: open },
   }) : null;
 
   if (editing) {

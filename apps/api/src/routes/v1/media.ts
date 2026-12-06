@@ -33,6 +33,58 @@ async function grayOf(id: string, bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 /**
+ * نسخةٌ بمقاس ما يُعرض (`?w=`): الجهازُ كان ينزّل صورةَ اللحظة ٢٠٤٨ ليرسمها في قرصٍ ٤٠ أو بطاقةٍ ٣٨٠،
+ * ثمّ يصغّرها expo-image على الخيط الرئيسيّ (`resize`) — فيعلق التطبيقُ ثوانيَ مع كلّ قائمة (Sentry
+ * ATHAR-MOBILE-7) ويسخن الجهاز. والمقاساتُ قائمةٌ مغلقة فلا يُطلب منها ما لا يُحصى، والمتحرّكةُ كما هي
+ * (القاعدة ٨٢ تحدّها ٣٢٠ أصلاً). والذاكرةُ بسقف بايتاتٍ لا بعدد.
+ */
+export const WIDTHS = [96, 192, 320, 480, 720, 1080, 1440] as const;
+const sized = new Map<string, Uint8Array>();
+let sizedBytes = 0;
+const SIZED_CAP = 128 * 1024 * 1024;
+const making = new Map<string, Promise<Uint8Array | null>>();
+
+function bucketOf(raw: string | undefined): number | null {
+  const want = Number(raw);
+  if (!Number.isFinite(want) || want <= 0) return null;
+  return WIDTHS.find((w) => w >= want) ?? null;
+}
+
+async function sizedOf(id: string, width: number, bytes: Uint8Array): Promise<Uint8Array | null> {
+  const key = `${id}:${width}`;
+  const hit = sized.get(key);
+  if (hit) {
+    sized.delete(key);
+    sized.set(key, hit);
+    return hit;
+  }
+  const pending = making.get(key);
+  if (pending) return pending;
+  const job = (async () => {
+    const image = sharp(Buffer.from(bytes));
+    const meta = await image.metadata();
+    if ((meta.pages ?? 1) > 1) return null;
+    // أصغرُ من المقاس أصلاً: لا تكبير، والأصلُ يُقدَّم.
+    if (Math.max(meta.width ?? 0, meta.height ?? 0) <= width) return null;
+    const out = new Uint8Array(
+      await image.rotate().resize(width, width, { fit: "inside", withoutEnlargement: true }).webp({ quality: 80, alphaQuality: 90 }).toBuffer(),
+    );
+    sized.set(key, out);
+    sizedBytes += out.byteLength;
+    while (sizedBytes > SIZED_CAP && sized.size) {
+      const [oldKey, oldOut] = sized.entries().next().value as [string, Uint8Array];
+      sized.delete(oldKey);
+      sizedBytes -= oldOut.byteLength;
+    }
+    return out;
+  })()
+    .catch(() => null)
+    .finally(() => making.delete(key));
+  making.set(key, job);
+  return job;
+}
+
+/**
  * تقديم الملفات.
  *
  * خلف التوكن دائماً: الدلو مغلق ولا رابط مباشر يخرج منه، فكل بايتٍ يمرّ
@@ -123,6 +175,27 @@ export const mediaRoutes = new Hono()
             headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=31536000, immutable" },
           });
         }
+      }
+    }
+
+    const width = media.mime.startsWith("image/") && media.mime !== "image/gif" ? bucketOf(c.req.query("w")) : null;
+    if (width) {
+      let raw: Uint8Array | null = media.bytes ? new Uint8Array(media.bytes) : null;
+      if (!raw && media.key) {
+        const answer = await getObject(media.key);
+        if (answer.ok) raw = new Uint8Array(await answer.arrayBuffer());
+      }
+      const out = raw ? await sizedOf(id, width, raw) : null;
+      if (out) {
+        return new Response(out, {
+          headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=31536000, immutable" },
+        });
+      }
+      // أصغرُ من المقاس أو متحرّكة: الأصلُ كما هو — والجسمُ قُرئ فيُقدَّم منه لا من الدلو ثانيةً.
+      if (raw) {
+        return new Response(raw, {
+          headers: { "Content-Type": media.mime, "Cache-Control": "private, max-age=31536000, immutable" },
+        });
       }
     }
 

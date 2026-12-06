@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { cancelPlus, subscribe } from "@/app/actions";
-import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, SparkIcon, PrivateIcon, StickerIcon, StoreIcon, VerifiedIcon, WithIcon, GlobeIcon } from "@/components/icons";
+import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, SparkIcon, PrivateIcon, StickerIcon, StoreIcon, WithIcon, GlobeIcon } from "@/components/icons";
 import { canTryStickers } from "@/lib/stickers";
 import { TagPill } from "@/components/ui";
 import { SUPPORTER_TAG } from "@/lib/supporter";
@@ -15,12 +15,7 @@ const STICKERS = {
 };
 
 const PERKS = [
-  // كما في الجوّال: الشارةُ والوسمُ أوّلاً، مرسومَين كما يظهران بجانب الاسم.
-  {
-    title: "شارة التوثيق",
-    body: "بجانب اسمك في كل مكان — في اللحظات والتعليقات والأصدقاء",
-    icon: <VerifiedIcon size={24} />,
-  },
+  // كما في الجوّال: الوسمُ أوّلاً مرسوماً كما يظهر بجانب الاسم — ولا شارةَ توثيق (القاعدة ٥٢٣).
   {
     title: "وسم «داعم»",
     body: "يظهر بجانب اسمك ما دام اشتراكك قائماً",
@@ -29,7 +24,7 @@ const PERKS = [
   {
     // جودةُ اللحظة ونسبتُها (القاعدة ٤٧٤).
     title: "صور وفيديو بجودة عالية",
-    body: "لحظاتك تظهر بحجمها الكامل لا مقصوصة مربعاً · فيديو ١٠٨٠",
+    body: "صور لحظاتك بدقة أعلى ووضوح أكبر · فيديو ١٠٨٠",
     icon: <CameraIcon size={18} />,
   },
   {

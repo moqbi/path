@@ -9,6 +9,8 @@ import { colors } from "../theme/tokens";
 type Worn = { spec: string; mediaId: string | null; frameHole?: number | null } | null;
 
 export type ChatPerson = {
+  /** للشارات بجانب الاسم (القاعدة ٥٢٣) — ما لا يحمله يبقى بلا شارة. */
+  id?: string;
   name: string;
   avatarMediaId: string | null;
   frame?: Worn;
@@ -97,7 +99,7 @@ export function ChatLine({
               >
                 {person.name}
               </Text>
-              <NameTag isPlus={person.isPlus} tag={person.tag ?? null} size={10} />
+              <NameTag isPlus={person.isPlus} tag={person.tag ?? null} size={10} userId={person.id} />
             </View>
             <View style={{ flex: 1 }} />
             <Text style={{ color: colors.groundFaint, fontSize: 11 }}>{stamp(at)}</Text>

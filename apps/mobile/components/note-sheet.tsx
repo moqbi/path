@@ -251,7 +251,11 @@ function Viewers({ noteId, hasTrack }: { noteId: string; hasTrack: boolean }) {
       ) : rows.length === 0 ? (
         <Text style={{ color: "rgba(255,255,255,.5)", fontSize: 12.5, paddingVertical: 8 }}>ما أحد شافها بعد.</Text>
       ) : (
-        <SheetScrollView name="note-viewers" style={{ maxHeight: 260 }}>
+        /*
+          القائمةُ في جسم النافذة نفسه لا في قائمةٍ ثانيةٍ داخله: المتداخلةُ بسقف ٢٦٠ كانت تُري خمسةً
+          ولا تأخذ السحبة — فلا يُرى من بعدهم أحد. والجسمُ يُمرَّر بهم كلّهم.
+        */
+        <View>
           {rows.map((row) => (
             <View key={row.user.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7 }}>
               <View>
@@ -271,7 +275,7 @@ function Viewers({ noteId, hasTrack }: { noteId: string; hasTrack: boolean }) {
               {row.listenedAt ? <MusicIcon size={15} color="#F6B93B" /> : null}
             </View>
           ))}
-        </SheetScrollView>
+        </View>
       )}
     </View>
   );

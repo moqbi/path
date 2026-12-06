@@ -344,6 +344,13 @@ model User {
   reactions         Reaction[]
   pollVotes         PollVote[]
   views             View[]
+  /// الشاراتُ الممنوحة من اللوحة (القاعدة ٥٢٣).
+  badges            UserBadge[]
+  /// تفاعلُه على التعليقات (القاعدة ٥٢٤).
+  commentReactions  CommentReaction[]
+  /// لحظاتٌ في مفضّلته، ولحظاتٌ كتم تنبيهَ ردودها (القاعدة ٥٢٥).
+  momentSaves       MomentSave[]
+  momentMutes       MomentMute[]
   comments          Comment[]
   tags              MomentTag[]
   purchases         Purchase[]
@@ -707,6 +714,8 @@ model Moment {
   reactions Reaction[]
   pollVotes PollVote[]
   views     View[]
+  saves     MomentSave[]
+  mutes     MomentMute[]
   comments  Comment[]
 
   @@index([authorId, createdAt])
@@ -808,6 +817,11 @@ model Comment {
   editedAt   DateTime?
   /// من أُشير إليه بـ@ (القاعدة ٣٨٧): معلّقو اللحظة وصاحبُها وحدهم، ويُفحصون عند الكتابة.
   mentionIds String[]  @default([])
+  /// الردُّ يجلس تحت تعليق من أُشير إليه مقتبِساً منه (القاعدة ٥٢٤). حذفُ الأصل يُبقي الردَّ في مكانه.
+  replyToId  String?
+  replyTo    Comment?  @relation("CommentReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies    Comment[] @relation("CommentReply")
+  reactions  CommentReaction[]
 
   moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1398,6 +1412,7 @@ model Media {
   sticker        Sticker?      @relation("StickerMedia")
   broadcast      Broadcast?    @relation("BroadcastMedia")
   mood           Mood?         @relation("MoodMedia")
+  badge          Badge?        @relation("BadgeMedia")
   blogCover      BlogPost?     @relation("BlogCover")
   blogImage      BlogImage?    @relation("BlogImageMedia")
 
@@ -2044,4 +2059,75 @@ model DiscoverDecline {
 
   @@id([requesterId, addresseeId])
   @@index([addresseeId])
+}
+
+/// تفاعلٌ على تعليق (القاعدة ٥٢٤): واحدٌ لكلّ شخصٍ على التعليق، بأنواع التفاعل نفسها.
+model CommentReaction {
+  id        String       @id @default(cuid())
+  commentId String
+  userId    String
+  kind      ReactionKind
+  /// يُملأ حين kind = CUSTOM — لمشتركي آثار+ كالتفاعل على اللحظة.
+  emoji     String?
+  createdAt DateTime     @default(now())
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+}
+
+/// مفضّلةُ صاحبها (القاعدة ٥٢٥): لحظاتُه أو لحظاتُ أصدقائه، تُقرأ في عدسة «المفضلة» بشرط الرؤية.
+model MomentSave {
+  id        String   @id @default(cuid())
+  userId    String
+  momentId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, momentId])
+  @@index([userId, createdAt])
+}
+
+/// كتمُ تنبيه الردود على لحظةٍ بعينها (القاعدة ٥٢٥).
+model MomentMute {
+  id        String   @id @default(cuid())
+  userId    String
+  momentId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, momentId])
+}
+
+/// شارةٌ بجانب الاسم (القاعدة ٥٢٣): صورةٌ واسمٌ ووصفٌ ولون، يمنحها المشرفُ ويسحبها، وللحساب أكثرُ من واحدة.
+model Badge {
+  id          String      @id @default(cuid())
+  name        String
+  description String      @default("")
+  /// لونُ سطر «شارة خاصة…» في نافذتها (`#RRGGBB`).
+  color       String      @default("#F6B93B")
+  /// السطرُ تحت الوصف — بلونها.
+  note        String      @default("")
+  mediaId     String?     @unique
+  media       Media?      @relation("BadgeMedia", fields: [mediaId], references: [id], onDelete: SetNull)
+  sortOrder   Int         @default(0)
+  createdAt   DateTime    @default(now())
+  holders     UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  grantedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
 }

@@ -5,6 +5,7 @@ import { initial } from "@/lib/format";
 import { VerifiedIcon } from "@/components/icons";
 import { AthrPageMark } from "@/components/brand";
 import { BackButton, BackSwipe } from "@/components/nav";
+import { NameBadges } from "@/components/name-badges";
 import { BASE } from "@/lib/base";
 
 /**
@@ -487,21 +488,21 @@ export function NameTag({
   isPlus,
   tag,
   size = 11,
+  userId,
 }: {
   isPlus?: boolean;
   tag?: { name: string; bg: string; fg: string } | null;
   size?: number;
+  /** صاحبُ الاسم — لشاراته (القاعدة ٥٢٣). */
+  userId?: string;
 }) {
-  if (!isPlus && !tag) return null;
+  const pill = tag ?? (isPlus ? SUPPORTER_TAG : null);
+  if (!pill && !userId) return null;
   return (
     <>
-      {isPlus ? (
-        <span className="shrink-0 text-gold" aria-label="مشترك في آثار+" title="مشترك في آثار+">
-          <VerifiedIcon size={Math.min(20, Math.max(13, Math.round(size * 1.3)))} />
-        </span>
-      ) : null}
-      {/* وسمُ المشرف يسبق، وإلّا «داعم» لكل مشترك (`SUPPORTER_TAG`). */}
-      <TagPill tag={tag ?? (isPlus ? SUPPORTER_TAG : null)} size={size} />
+      {/* وسمُ المشرف يسبق، وإلّا «داعم» لكل مشترك (`SUPPORTER_TAG`) — ولا شارةَ توثيق (القاعدة ٥٢٣). */}
+      <TagPill tag={pill} size={size} />
+      {userId ? <NameBadges userId={userId} size={size} /> : null}
     </>
   );
 }

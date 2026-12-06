@@ -540,7 +540,7 @@ function ProfileHead({
           <div className="shrink-0">{avatar}</div>
           <h1 className="flex min-w-0 grow items-center gap-2 pb-3 text-[20px] font-bold text-ground-ink">
             <span dir="auto" className="truncate">{person.name}</span>
-            <NameTag isPlus={person.isPlus} tag={person.tag} size={12} />
+            <NameTag isPlus={person.isPlus} tag={person.tag} size={12} userId={person.id} />
           </h1>
           {actions ? <div className="flex shrink-0 items-center gap-1.5 pb-2">{actions}</div> : null}
         </div>

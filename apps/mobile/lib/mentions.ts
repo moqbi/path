@@ -1,20 +1,31 @@
 import type { Moment } from "./queries";
 
 /** من يُشار إليه في تعليق (القاعدة ٣٨٧): معلّقو اللحظة وصاحبُها، بلا تكرار وبلا نفسك. */
-export type MentionPerson = { id: string; name: string; avatarMediaId: string | null };
+export type MentionPerson = {
+  id: string;
+  name: string;
+  avatarMediaId: string | null;
+  /** آخرُ تعليقٍ له على اللحظة — الردُّ عليه يجلس تحته مقتبساً (القاعدة ٥٢٤). */
+  commentId?: string;
+};
 
 export function mentionPeople(moment: Pick<Moment, "author" | "comments">, viewerId: string | null): MentionPerson[] {
   // `null`: الكلُّ ومعهم القارئ — لرسم «@الاسم» في التعليق، وفيه اسمُه هو أيضاً.
   const seen = new Set<string>(viewerId ? [viewerId] : []);
   const people: MentionPerson[] = [];
-  const add = (person: { id: string; name: string; avatarMediaId?: string | null }) => {
-    if (seen.has(person.id)) return;
+  const add = (person: { id: string; name: string; avatarMediaId?: string | null }, commentId?: string) => {
+    if (seen.has(person.id)) {
+      // صاحبُ اللحظة أُضيف أوّلاً بلا تعليق — وأوّلُ ما يُرى له في المقلوب أحدثُ تعليقاته.
+      const known = people.find((one) => one.id === person.id);
+      if (known && commentId && !known.commentId) known.commentId = commentId;
+      return;
+    }
     seen.add(person.id);
-    people.push({ id: person.id, name: person.name, avatarMediaId: person.avatarMediaId ?? null });
+    people.push({ id: person.id, name: person.name, avatarMediaId: person.avatarMediaId ?? null, commentId });
   };
   add(moment.author);
   // الأحدثُ تعليقاً أوّلاً: من يُردّ عليه غالباً آخرُ من كتب.
-  for (const comment of [...moment.comments].reverse()) add(comment.user);
+  for (const comment of [...moment.comments].reverse()) add(comment.user, comment.id);
   return people;
 }
 
@@ -32,6 +43,11 @@ export function insertMention(text: string, person: MentionPerson): string {
 /** من بقي اسمُه في النصّ ممّن اختيروا — ما مُحي لا يُشار إليه. */
 export function mentionIds(text: string, picked: MentionPerson[]): string[] {
   return picked.filter((person) => text.includes(`@${person.name}`)).map((person) => person.id);
+}
+
+/** التعليقُ الذي يُردّ عليه: آخرُ تعليقٍ لأوّل من بقي اسمُه في النصّ (القاعدة ٥٢٤). */
+export function replyTarget(text: string, picked: MentionPerson[]): string | undefined {
+  return picked.find((person) => person.commentId && text.includes(`@${person.name}`))?.commentId;
 }
 
 /** المطابقةُ بالحروف مطويّةً: «ا» و«أ» و«إ» واحدة، و«ة» «ه»، و«ى» «ي». */

@@ -135,7 +135,7 @@ function PersonRow({
           <Text numberOfLines={1} style={{ color: "#fff", fontSize: 14.5, fontWeight: "700", writingDirection: "auto", flexShrink: 1 }}>
             {alias ? aliasOf(person) : person.name}
           </Text>
-          <NameTag isPlus={person.isPlus} tag={person.tag} />
+          <NameTag isPlus={person.isPlus} tag={person.tag} userId={person.id} />
         </View>
         <Text style={{ color: "rgba(255,255,255,.55)", fontSize: 11.5 }}>
           عضوية رقم {ar(person.memberNo)}

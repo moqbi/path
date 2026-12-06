@@ -197,7 +197,7 @@ export default async function TimelinePage({
         coverZoom={user.coverZoom}
         name={user.name}
         since={membership(user.createdAt)}
-        tag={<NameTag isPlus={user.isPlus} tag={user.tag} size={10} />}
+        tag={<NameTag isPlus={user.isPlus} tag={user.tag} size={10} userId={user.id} />}
         avatar={
           <Avatar
             name={user.name}
