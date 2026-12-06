@@ -51,6 +51,8 @@ type Person = {
   coverY: number;
   sent: boolean;
   saved?: boolean;
+  /** صديقٌ أصلاً (القاعدة ٥٢٢) — خادمٌ قديمٌ لا يرسله فلا يظهر صديقٌ أصلاً. */
+  friend?: boolean;
   isPlus?: boolean;
   tag?: Tag;
   frame?: Frame;
@@ -525,7 +527,8 @@ function BirthGate({ onDone }: { onDone: (state: State) => void }) {
 }
 
 /**
- * البطاقةُ تنقلب بحركةٍ ثلاثيّة: الوجهُ للتعريف، والظهرُ للأفعال — والبلاغُ في الظهر وحده.
+ * البطاقةُ تنقلب بحركةٍ ثلاثيّة: الوجهُ للتعريف وتحت نبذته «إضافة» و«المزيد»، والمزيدُ يقلبها إلى
+ * عرض الملف والحفظ والبلاغ والرجوع (القاعدة ٥٢٢) — **بقرار المالك**: الإضافةُ لا تحتاج قلباً.
  * **ومشتركُ آثار+ بإطارٍ ذهبيّ وتاجٍ** فوق شارته ووسمه بجانب اسمه (القاعدة ٥٠٢).
  */
 function FlipCard({
@@ -576,7 +579,8 @@ function FlipCard({
   const front = useMemo(() => flip.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }), [flip]);
   const rear = useMemo(() => flip.interpolate({ inputRange: [0, 1], outputRange: ["180deg", "360deg"] }), [flip]);
 
-  const height = Math.round(width * 1.5);
+  // أطولُ قليلاً من ١٫٥ ليتّسع صفُّ «إضافة» و«المزيد» تحت النبذة (القاعدة ٥٢٢).
+  const height = Math.round(width * 1.62);
   const cover = Math.round(width * 0.62);
   const face = Math.round(width * 0.44);
   const gold = Boolean(person.isPlus);
@@ -601,7 +605,7 @@ function FlipCard({
   return (
     <View style={{ width, height }}>
       <Animated.View pointerEvents={back ? "none" : "auto"} style={[shell, { transform: [{ perspective: 900 }, { rotateY: front }] }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={person.name} onPress={() => turn(true)} style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <View style={{ height: cover, backgroundColor: "#2a3a46" }}>
             {person.coverMediaId ? (
               <MediaImage mediaId={person.coverMediaId} position={{ x: person.coverX, y: person.coverY }} style={{ width: "100%", height: "100%" }} />
@@ -627,7 +631,18 @@ function FlipCard({
               </Text>
             ) : null}
           </View>
-        </Pressable>
+          {/* «إضافة» و«المزيد» في أسفل الوجه — مكانُهما واحدٌ مهما طالت النبذة. */}
+          <View style={{ position: "absolute", left: 8, right: 8, bottom: 8, flexDirection: "row", gap: 6 }}>
+            <Pill
+              strong={!sent && !person.friend}
+              busy={add.isPending}
+              label={person.friend ? "صديقك" : sent ? "أُرسل" : "إضافة"}
+              icon={person.friend || sent ? <CheckIcon size={14} color="#B7791F" /> : <UserPlusIcon size={14} color="#fff" />}
+              onPress={person.friend ? onProfile : onAdd}
+            />
+            <Pill label="المزيد" onPress={() => turn(true)} />
+          </View>
+        </View>
       </Animated.View>
 
       <Animated.View pointerEvents={back ? "auto" : "none"} style={[shell, { backgroundColor: "#13222D", borderColor: gold ? GOLD : GLASS_LINE, transform: [{ perspective: 900 }, { rotateY: rear }] }]}>
@@ -637,15 +652,6 @@ function FlipCard({
           </Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Action icon={<UserIcon size={20} color="#fff" />} label="عرض الملف" onPress={onProfile} />
-            <Action
-              icon={sent ? <CheckIcon size={20} color={AMBER} /> : <UserPlusIcon size={20} color={INK} />}
-              label={sent ? "أُرسل" : "إضافة"}
-              strong={!sent}
-              busy={add.isPending}
-              onPress={onAdd}
-            />
-          </View>
-          <View style={{ flexDirection: "row", gap: 8 }}>
             <Action
               icon={<BookmarkIcon size={20} color={saved ? AMBER : "#fff"} filled={saved} />}
               label={saved ? "محفوظ" : "حفظ"}
@@ -657,6 +663,8 @@ function FlipCard({
                 else save.mutate(!saved);
               }}
             />
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
             <Action icon={<FlagIcon size={19} color="#FF9D84" />} label="بلاغ" onPress={onReport} />
           </View>
           <Pressable
@@ -688,6 +696,21 @@ function FlipCard({
         onSend={(note) => add.mutate(note || undefined)}
       />
     </View>
+  );
+}
+
+/** زرُّ وجه البطاقة: صغيرٌ يتّسع لعمودٍ من ستّة (القاعدة ٥٢٢). */
+function Pill({ icon, label, onPress, strong = false, busy = false }: { icon?: React.ReactNode; label: string; onPress: () => void; strong?: boolean; busy?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ flex: 1, height: 34, borderRadius: 17, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: strong ? INK : "rgba(30,35,40,.06)", borderWidth: strong ? 0 : 1, borderColor: "rgba(30,35,40,.14)" }}
+    >
+      {busy ? <Spinner size="small" color={strong ? "#fff" : INK} /> : icon}
+      <Text numberOfLines={1} style={{ color: strong ? "#fff" : INK, fontSize: 12, fontWeight: "700" }}>{label}</Text>
+    </Pressable>
   );
 }
 
