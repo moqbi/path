@@ -97,7 +97,7 @@ export function StorePromo() {
           {item.promoMediaId ? (
             <>
               {/* ما زاد عن حدَّي النسبة تملؤه نسخةٌ مغبّشة لا شريطٌ فارغ (القاعدة ٢٨٥). */}
-              <MediaImage mediaId={item.promoMediaId} blurRadius={18} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              <MediaImage size={160} mediaId={item.promoMediaId} blurRadius={18} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <MediaImage
                 mediaId={item.promoMediaId}
                 style={{ width: "100%", height: "100%" }}

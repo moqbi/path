@@ -36,6 +36,7 @@ import { DEV_FEATURES } from "../../lib/dev-features";
 import { SCROLL_CLOCK_H, ScrollClock, clockMinutes } from "../../components/scroll-clock";
 import { useScrollLock } from "../../lib/scroll-lock";
 import { Split } from "../../components/split";
+import { LIST_WINDOW } from "../../lib/list-window";
 
 const COVER = COVER_HEIGHT;
 
@@ -608,6 +609,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
         <Animated.View style={{ flex: 1, transform: [{ translateY: pull }] }}>
         <SectionList
           ref={list}
+          {...LIST_WINDOW}
           scrollEnabled={!scrollLocked}
           // حقلُ التعليق داخل القائمة: آبل تُزيح المحتوى بقدر الكيبورد وتُظهر
           // الحقلَ المركَّز فوقه، فيرى الكاتبُ ما يكتب.

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, type TextStyle, type StyleProp } from "react-native";
 import { Text, TextInput } from "./type";
 import { DEV_FEATURES } from "../lib/dev-features";
@@ -22,6 +22,11 @@ import { onScrolled } from "../lib/scrolled";
  * حين تبدأ تمريرها فيصله `onPressOut` في أقلّ من ربع ثانية — فكانت كلُّ سحبةٍ سريعة
  * تبدأ من وسط اللحظة تفتحها. فالنقرةُ تُردّ إن تحرّك الإصبعُ أكثرَ من ثمانية، أو بدأ
  * تمريرٌ بعد النزول (`onScrolled`)، والقرارُ بعد إطارين يصل فيهما نداءُ التمرير.
+ *
+ * **والحقلُ لا يُبنى إلا حين يُطلب التحديد**: `UITextView` لكلّ لحظةٍ وتعليق كان يُنشأ مع كلّ
+ * صفٍّ يدخل الشاشة، وبناؤه ثقيل (TextKit 2) — فعلّق الخيطَ الرئيسيّ ثوانيَ (Sentry
+ * ATHAR-MOBILE-17/1X). فالنصُّ `Text` عاديّ، والضغطُ المطوّل يُبدله حقلاً محدَّداً كلُّه بمقبضيه
+ * وتظهر قائمةُ آبل بلمسةٍ عليه، والتمريرُ يُعيده نصّاً.
  */
 export function SelectableText({
   text,
@@ -35,12 +40,22 @@ export function SelectableText({
   const downAt = useRef(0);
   const downXY = useRef({ x: 0, y: 0 });
   const scrolledSince = useRef(false);
-  useEffect(() => onScrolled(() => {
-    scrolledSince.current = true;
-  }), []);
+  const [picking, setPicking] = useState(false);
+  // التحديدُ الأوّل كلُّه، كائنٌ ثابت: كائنٌ جديدٌ مع كلّ رسمةٍ يُعيد المقبضين إلى طرفي النصّ.
+  const all = useMemo(() => ({ start: 0, end: text.length }), [text.length]);
+  // الحقلُ يعود نصّاً مع أوّل تمرير — والمستمعُ للمحدَّد وحده لا لكلّ نصٍّ على الشاشة.
+  useEffect(() => (picking ? onScrolled(() => setPicking(false)) : undefined), [picking]);
 
   if (!DEV_FEATURES) {
     return <Text style={style}>{text}</Text>;
+  }
+
+  if (Platform.OS === "ios" && !picking) {
+    return (
+      <Text style={style} onPress={onTap} onLongPress={() => setPicking(true)} suppressHighlighting>
+        {text}
+      </Text>
+    );
   }
 
   if (Platform.OS !== "ios") {
@@ -55,6 +70,8 @@ export function SelectableText({
     <TextInput
       value={text}
       editable={false}
+      selection={all}
+      onBlur={() => setPicking(false)}
       multiline
       scrollEnabled={false}
       // حقلٌ للقراءة: لا لوحةَ مفاتيح ولا تصحيحَ ولا روابطُ تفتح سفاري (القاعدة ٦٢).

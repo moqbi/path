@@ -94,7 +94,7 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
   const [ready, setReady] = useState(false);
   /*
     درجتان: الكاملةُ (الجهازُ الافتراضيّ وقيودُه)، ثمّ البسيطةُ (جهازُ الجهة الافتراضيّ بلا قيود).
-    جلسةٌ لا تبدأ في ثلاث ثوانٍ ونصف أو تردّ خطأً تنزل درجةً — معاينةٌ سوداء بلا سببٍ يُقرأ أسوأ
+    جلسةٌ لا تبدأ في ستّ ثوانٍ أو تردّ خطأً تنزل درجةً — معاينةٌ سوداء بلا سببٍ يُقرأ أسوأ
     من كاميرا بلا HDR. والخطأُ يُكتب في Sentry ويُقال على الشاشة إن سقطت البسيطةُ أيضاً.
   */
   const [plain, setPlain] = useState(false);
@@ -103,9 +103,17 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
   plainRef.current = plain;
   const fail = (error: unknown, where: string) => {
     const message = error instanceof Error ? error.message : String(error);
-    Sentry.captureException(error instanceof Error ? error : new Error(message), {
-      tags: { area: "camera", stage: plainRef.current ? "plain" : "full", where },
-    });
+    /*
+      الدرجةُ الكاملة تسقط إلى البسيطة وتعمل — أثرٌ لا عطل، فيُكتب أثراً. والعطلُ ما سقط بعدها:
+      كان كلُّ فتحٍ بطيءٍ للعدسات الثلاث يُرسل خطأً (Sentry ATHAR-MOBILE-8) والكاميرا تعمل.
+    */
+    if (!plainRef.current) {
+      Sentry.addBreadcrumb({ category: "camera", level: "warning", message: `full → plain (${where}): ${message}` });
+    } else {
+      Sentry.captureException(error instanceof Error ? error : new Error(message), {
+        tags: { area: "camera", stage: "plain", where },
+      });
+    }
     if (!plainRef.current) setPlain(true);
     else setFailure(message);
   };
@@ -160,10 +168,11 @@ export function useCameraRig({ mode, limit }: { mode: Mode; limit: number }) {
     return list;
   }, [device, mode, hdr, plain]);
 
-  // مهلةُ البدء: لا `onStarted` في ثلاث ثوانٍ ونصف = درجةٌ أبسط.
+  // مهلةُ البدء: لا `onStarted` في ستّ ثوانٍ = درجةٌ أبسط. ثلاثٌ ونصفٌ لم تكفِ العدساتِ الثلاث
+  // في أوّل فتحٍ ووضعِ توفير الطاقة، فكانت تسقط إلى البسيطة وهي تكاد تبدأ.
   useEffect(() => {
     if (ready || !device || !active) return;
-    const timer = setTimeout(() => fail(new Error("camera did not start"), "timeout"), 3500);
+    const timer = setTimeout(() => fail(new Error("camera did not start"), "timeout"), 6000);
     return () => clearTimeout(timer);
   }, [ready, device?.id, active, plain]); // eslint-disable-line react-hooks/exhaustive-deps
 

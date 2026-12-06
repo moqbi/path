@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Animated, Platform, View } from "react-native";
+import { Animated, Dimensions, Platform, View } from "react-native";
 import { MediaImage } from "./media-image";
 import { firstColor } from "./avatar";
 import { colors } from "../theme/tokens";
@@ -131,6 +131,8 @@ function CoverImage({
       >
         <MediaImage
           mediaId={mediaId}
+          // مقاسٌ ثابت لا من الإطار: الإطارُ يُحسب من مقاس الصورة، فلو حُسب المقاسُ منه لأُعيد طلبُها.
+          size={Dimensions.get("window").width * Math.max(1, zoom / 100)}
           style={{ position: "absolute", left: frame.left, top: frame.top, width: frame.width || "100%", height: frame.height }}
           onSize={(w, h) => {
             /*

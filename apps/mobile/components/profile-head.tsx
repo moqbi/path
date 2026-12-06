@@ -93,7 +93,11 @@ export function ProfileHead({
       */}
       <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: -size / 2 }}>
         <View>
+          {/* الحلقتان تحت الصورة لا فوقها: التشارمُ يعلو الحلقةَ ولا تحجبه (القاعدة ٥٩). */}
           {story?.fresh ? <PulseRing size={size} /> : null}
+          {story && !story.fresh ? (
+            <View pointerEvents="none" style={{ position: "absolute", left: -4, top: -4, width: size + 8, height: size + 8, borderRadius: size, borderWidth: 2, borderColor: colors.groundInk, opacity: 0.35 }} />
+          ) : null}
           <AvatarMenu
             name={name}
             size={size}
@@ -108,11 +112,7 @@ export function ProfileHead({
               accessibilityLabel={`قصة ${name}`}
               onPress={story.open}
               style={{ position: "absolute", left: 0, top: 0, width: size, height: size, borderRadius: size / 2, zIndex: 2 }}
-            >
-              {story.fresh ? null : (
-                <View pointerEvents="none" style={{ position: "absolute", left: -4, top: -4, right: -4, bottom: -4, borderRadius: size, borderWidth: 2, borderColor: colors.groundInk, opacity: 0.35 }} />
-              )}
-            </Pressable>
+            />
           ) : null}
           {note ? (
             <Pressable

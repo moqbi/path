@@ -478,7 +478,7 @@ export default function StoryViewer() {
       {staged ? (
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, overflow: "hidden", opacity: veil }}>
           {video ? null : (
-            <MediaImage mediaId={story.mediaId} style={{ width: win.width, height: win.height, opacity: 0.7 }} resizeMode="cover" blurRadius={50} />
+            <MediaImage size={160} mediaId={story.mediaId} style={{ width: win.width, height: win.height, opacity: 0.7 }} resizeMode="cover" blurRadius={50} />
           )}
           <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(11,18,25,.35)" }} />
         </Animated.View>
@@ -494,7 +494,7 @@ export default function StoryViewer() {
         height={screen.height}
         backdrop={
           video ? null : (
-            <MediaImage mediaId={story.mediaId} style={{ width: screen.width, height: screen.height }} resizeMode="cover" blurRadius={40} />
+            <MediaImage size={160} mediaId={story.mediaId} style={{ width: screen.width, height: screen.height }} resizeMode="cover" blurRadius={40} />
           )
         }
       >
