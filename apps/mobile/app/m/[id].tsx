@@ -1,7 +1,9 @@
 import { Spinner } from "../../components/spinner";
 import { MentionPicker } from "../../components/mention-picker";
 import { insertMention, mentionIds, replyTarget, mentionPeople, mentionQuery, type MentionPerson } from "../../lib/mentions";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useReplyDraft } from "../../lib/reply";
+import type { TextInputInstance } from "react-native";
 import { scrolled } from "../../lib/scrolled";
 import { markSeen } from "../../lib/seen";
 import { View, ScrollView, Pressable } from "react-native";
@@ -16,7 +18,7 @@ import { colors } from "../../theme/tokens";
 import { LockIcon, SendIcon, StickerIcon } from "../../components/icons";
 import { StickerPanel } from "../../components/sticker-panel";
 import { DEV_FEATURES } from "../../lib/dev-features";
-import { useRouteId, useEdgePad } from "../../lib/pane";
+import { useRouteId, useEdgePad, usePaneRoute } from "../../lib/pane";
 
 /**
  * صفحة اللحظة: بطاقةٌ واحدة ثمّ حقلُ التعليق.
@@ -31,6 +33,8 @@ export default function MomentPage() {
   const me = useSession((state) => state.me);
   const listPad = useEdgePad(0);
   const id = useRouteId();
+  // في النافذة الزجاجيّة (القاعدة ٥٢٥) شريطُ التعليق شفّافٌ على الزجاج؛ وفي لوحة الشاشة العريضة على الأرضية.
+  const glass = usePaneRoute() === null;
   const moment = useMoment(id);
   const comment = useComment(id);
   const [body, setBody] = useState("");
@@ -41,6 +45,19 @@ export default function MomentPage() {
   const keyboard = useKeyboardInset();
 
   useEffect(() => markSeen([id]), [id]);
+
+  // «رد» تحت تعليق (القاعدة ٥٢٤): «@فلان » في الحقل والتركيزُ عليه — ويُرسَل تحت تعليقه.
+  const input = useRef<TextInputInstance>(null);
+  const draft = useReplyDraft((s) => s.draft);
+  useEffect(() => {
+    if (!draft || draft.momentId !== id) return;
+    useReplyDraft.setState({ draft: null });
+    const person = draft.person;
+    setBody(`@${person.name} `);
+    setPicked([person]);
+    setStickers(false);
+    setTimeout(() => input.current?.focus(), 350);
+  }, [draft, id]);
 
   if (moment.isLoading) {
     return (
@@ -114,13 +131,13 @@ export default function MomentPage() {
               paddingTop: 12,
               paddingBottom: Math.max(insets.bottom, 12),
               borderTopWidth: 1,
-              borderTopColor: colors.line,
               // على الأرضية لا على ورق الحقول: في ثيمٍ داكن الأرضية كان شريطاً فاتحاً يذوب فيه حبرُها (القاعدة ٢٦٢).
-              backgroundColor: colors.groundSolid,
+              backgroundColor: glass ? "transparent" : colors.groundSolid,
+              borderTopColor: glass ? "rgba(255,255,255,.14)" : colors.line,
             }}
           >
-            <LockIcon size={14} color={colors.groundMuted} />
-            <Text style={{ color: colors.groundMuted, fontSize: 12.5, fontWeight: "600" }}>أقفل صاحبُ اللحظة التعليقات</Text>
+            <LockIcon size={14} color={glass ? "rgba(255,255,255,.7)" : colors.groundMuted} />
+            <Text style={{ color: glass ? "rgba(255,255,255,.7)" : colors.groundMuted, fontSize: 12.5, fontWeight: "600" }}>أقفل صاحبُ اللحظة التعليقات</Text>
           </View>
         ) : (
         <View
@@ -132,15 +149,15 @@ export default function MomentPage() {
             // والكيبورد مفتوحٌ لا حاجة لهامش الشريط السفليّ: الكيبورد يغطّيه.
             paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 12),
             borderTopWidth: 1,
-            borderTopColor: colors.line,
             // شريطُ التعليق ولوحةُ ملصقاته على الأرضية، فيُقرأ اسمُ المجموعة بحبرها (القاعدة ٢٦٢).
-            backgroundColor: colors.groundSolid,
+            backgroundColor: glass ? "transparent" : colors.groundSolid,
+            borderTopColor: glass ? "rgba(255,255,255,.14)" : colors.line,
           }}
         >
           {query !== null ? (
             <View style={{ marginBottom: 8 }}>
               <MentionPicker
-                tone="light"
+                tone={glass ? "dark" : "light"}
                 people={people}
                 query={query}
                 onPick={(person) => {
@@ -170,6 +187,7 @@ export default function MomentPage() {
               }}
             >
               <TextInput
+                ref={input}
                 value={body}
                 onChangeText={setBody}
                 onFocus={() => setStickers(false)}
@@ -272,7 +290,7 @@ export default function MomentPage() {
           )}
           {DEV_FEATURES && stickers ? (
             <StickerPanel
-              tone="light"
+              tone={glass ? "dark" : "light"}
               isPlus={me?.isPlus ?? false}
               onPick={(stickerId) => {
                 setStickers(false);

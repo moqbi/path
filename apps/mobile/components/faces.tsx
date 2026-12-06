@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
@@ -120,6 +121,7 @@ export function FacesSheet() {
 
 function FacesBody({ target, close }: { target: Target; close: () => void }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const viewerId = useSession((s) => s.me?.id ?? "");
   const [tab, setTab] = useState<string>("all");
   const people = useQuery({
@@ -198,14 +200,20 @@ function FacesBody({ target, close }: { target: Target; close: () => void }) {
             )
           : null}
       </RtlStrip>
-      <SheetScrollView name="faces" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 24 }}>
+      {/* آخرُ صفٍّ فوق حافّة الجهاز لا تحتها: كان يختفي خلف شريط الإيماءة. */}
+      <SheetScrollView name="faces" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 48 }}>
         {people.isLoading ? <Spinner color="#fff" style={{ marginTop: 24 }} /> : null}
         {shown.map((one, index) => (
           <Pressable
             key={one.id}
             onPress={() => {
               close();
-              go(router, (one.id === viewerId ? "/me" : `/u/${one.id}`) as never);
+              /*
+                النافذةُ `Modal` تُغلق أوّلاً ثمّ يُفتح الملفّ: دفعُ شاشةٍ وآبل ما زالت تُنزل
+                النافذةَ — وأكثرُه فوق نافذة اللحظة (القاعدة ٥٢٥) — كان لا يفتح شيئاً، ويُبقي
+                حاجبَها الشفّاف فوق التطبيق فلا يستجيب الرجوعُ ولا غيرُه (القاعدة ٤٧٦).
+              */
+              setTimeout(() => go(router, (one.id === viewerId ? "/me" : `/u/${one.id}`) as never), 450);
             }}
             style={{
               flexDirection: "row",

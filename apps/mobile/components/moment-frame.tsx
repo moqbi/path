@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,10 @@ import { api } from "../lib/api";
 import { chatRefused } from "../lib/dm-closed";
 import { go, usePaneRoute } from "../lib/pane";
 import { colors } from "../theme/tokens";
+
+/** داخل النافذة الزجاجيّة (لا لوحة الشاشة العريضة): ما يُرسم تحتها يكون شفّافاً بحبرٍ فاتح. */
+const GlassContext = createContext(false);
+export const useMomentGlass = () => useContext(GlassContext);
 
 /**
  * اللحظةُ نافذةٌ زجاجيّة لا صفحة (القاعدة ٥٢٥) — **برسم المالك**: تصعد فوق ما فُتحت منه
@@ -35,39 +39,45 @@ export function MomentFrame({ children, menu }: { children: ReactNode; menu?: Re
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <Pressable accessibilityLabel="أغلق" onPress={close} style={{ height: insets.top + 36, backgroundColor: "rgba(0,0,0,.35)" }} />
-      <View
-        style={{
-          flex: 1,
-          borderTopLeftRadius: 26,
-          borderTopRightRadius: 26,
-          overflow: "hidden",
-          backgroundColor: colors.ground,
-        }}
-      >
-        <View style={{ overflow: "hidden" }}>
-          <BlurView intensity={60} tint="systemThickMaterialDark" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
-          <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.night, opacity: 0.55 }} />
-          <View style={{ alignItems: "center", paddingTop: 8 }}>
-            <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,.35)" }} />
+    <GlassContext.Provider value>
+      <View style={{ flex: 1 }}>
+        <Pressable accessibilityLabel="أغلق" onPress={close} style={{ height: insets.top + 36 }} />
+        <View style={{ flex: 1, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: "hidden" }}>
+          {/* الزجاجُ تحت النافذة كلِّها لا تحت رأسها وحده — زجاجُ الشريط السفليّ نفسه (القاعدة ٢٢٨). */}
+          <BlurView intensity={80} tint="systemUltraThinMaterialDark" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
+          <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(14,26,36,.55)" }} />
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1,
+              backgroundColor: "rgba(255,255,255,.22)",
+            }}
+          />
+          {/* الرأسُ بلا قصّ وفوق ما تحته: قائمةُ «…» تتدلّى منه فوق البطاقة. */}
+          <View style={{ zIndex: 20, elevation: 20 }}>
+            <View style={{ alignItems: "center", paddingTop: 8 }}>
+              <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,.35)" }} />
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, gap: 10 }}>
+              <Pressable
+                accessibilityLabel="رجوع"
+                onPress={close}
+                hitSlop={8}
+                style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.12)" }}
+              >
+                <BackIcon size={20} color="#fff" />
+              </Pressable>
+              <Text style={{ flex: 1, color: "#fff", fontSize: 17, fontWeight: "800", textAlign: "center" }}>لحظة</Text>
+              {menu ?? <View style={{ width: 38 }} />}
+            </View>
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, gap: 10 }}>
-            <Pressable
-              accessibilityLabel="رجوع"
-              onPress={close}
-              hitSlop={8}
-              style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.12)" }}
-            >
-              <BackIcon size={20} color="#fff" />
-            </Pressable>
-            <Text style={{ flex: 1, color: "#fff", fontSize: 17, fontWeight: "800", textAlign: "center" }}>لحظة</Text>
-            {menu ?? <View style={{ width: 38 }} />}
-          </View>
+          {children}
         </View>
-        {children}
       </View>
-    </View>
+    </GlassContext.Provider>
   );
 }
 
