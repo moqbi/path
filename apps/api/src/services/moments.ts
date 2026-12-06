@@ -159,10 +159,10 @@ export async function createMoment(userId: string, input: MomentInput) {
   });
   if (!me) throw notFound("لا يوجد هذا الحساب");
   /*
-    لحظةُ آثار+ بنسبتها لا مربّعة (القاعدة ٤٧٤): لا يُقصّ ملفُّها، وتُرسم بنسبة صورتها
-    (`fullRatio`) — وحالُ صاحبها ساعةَ النشر تُكتب `fullFrame` فلا تنكمش بعد انتهاء اشتراكه.
+    صورةُ اللحظة مربّعةٌ للجميع (القاعدة ٥١٩) — **بقرار المالك**، ونقضاً لنسبة آثار+ في ٤٧٤:
+    ميزةُ المشترك جودةٌ أعلى في المربّع نفسه (١٦٠٠ بـ٩٠) وفي المقطع، لا شكلٌ آخر في الخطّ.
   */
-  const full = me.isPlus && input.kind === "PHOTO";
+  const plus = me.isPlus && input.kind === "PHOTO";
 
   const text = input.text?.trim() || null;
   if (!text && input.kind === "THOUGHT") throw badRequest("اكتب شيئاً");
@@ -226,7 +226,7 @@ export async function createMoment(userId: string, input: MomentInput) {
     });
     if (!video) throw notFound("الملف غير موجود");
     videoId = video.id;
-    posterId = await posterFor(userId, video.id, full);
+    posterId = await posterFor(userId, video.id, plus);
   }
   const mediaId = videoId ? posterId : input.mediaId ? await ownMedia(userId, input.mediaId) : null;
   /*
@@ -260,7 +260,7 @@ export async function createMoment(userId: string, input: MomentInput) {
     فيصير الموضعُ الوسطَ. وما لم يُقصّ يبقى بموضعه يُقصّ عند العرض.
   */
   const squared = new Set<string>();
-  if (input.square && !full && kind === "PHOTO" && mediaId && !videoId) {
+  if (input.square && kind === "PHOTO" && mediaId && !videoId) {
     const jobs = [
       { id: mediaId, x: input.photoX ?? 50, y: input.photoY ?? 50 },
       ...extra.map((id) => {
@@ -268,7 +268,7 @@ export async function createMoment(userId: string, input: MomentInput) {
         return { id, x: pos?.x ?? 50, y: pos?.y ?? 50 };
       }),
     ];
-    const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y)));
+    const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y, plus)));
     jobs.forEach((job, index) => done[index] && squared.add(job.id));
   }
 
@@ -279,7 +279,7 @@ export async function createMoment(userId: string, input: MomentInput) {
       text,
       mediaId,
       videoId,
-      fullFrame: full && kind === "PHOTO" && Boolean(mediaId),
+      fullFrame: false,
       photoX: mediaId ? (squared.has(mediaId) ? 50 : (input.photoX ?? null)) : null,
       photoY: mediaId ? (squared.has(mediaId) ? 50 : (input.photoY ?? null)) : null,
       photos: extra.length

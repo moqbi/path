@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { baseUrl, currentAccess, renewAccess, watchAccess } from "../lib/api";
 
 /** مقاساتُ الخادم (`WIDTHS` في `routes/v1/media.ts`) — يُطلب أصغرُ ما يكفي. */
-const WIDTHS = [96, 192, 320, 480, 720, 1080];
+const WIDTHS = [96, 192, 320, 480, 720, 1080, 1440];
 
 /**
  * عرضُ ما يُرسم بالبكسل من نمطه: رقمٌ في `width`/`height` يكفي، وإلّا عرضُ الشاشة —

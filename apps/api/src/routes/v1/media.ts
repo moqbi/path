@@ -38,7 +38,7 @@ async function grayOf(id: string, bytes: Uint8Array): Promise<Uint8Array> {
  * ATHAR-MOBILE-7) ويسخن الجهاز. والمقاساتُ قائمةٌ مغلقة فلا يُطلب منها ما لا يُحصى، والمتحرّكةُ كما هي
  * (القاعدة ٨٢ تحدّها ٣٢٠ أصلاً). والذاكرةُ بسقف بايتاتٍ لا بعدد.
  */
-export const WIDTHS = [96, 192, 320, 480, 720, 1080] as const;
+export const WIDTHS = [96, 192, 320, 480, 720, 1080, 1440] as const;
 const sized = new Map<string, Uint8Array>();
 let sizedBytes = 0;
 const SIZED_CAP = 128 * 1024 * 1024;

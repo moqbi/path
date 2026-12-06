@@ -96,8 +96,10 @@ export async function squareAvatar(input: Uint8Array, mime: string, side: number
  * ثمّ ١٠٨٠ على الأكثر — ٣٢٠ تُمطّ ثلاثاً في البطاقة فتُقرأ مغبّشة.
  */
 export const MOMENT_SQUARE = 1080;
+/** ومربّعُ مشترك آثار+ أكبرُ وبجودةٍ أعلى (القاعدة ٥١٩) — المربّعُ للجميع، والجودةُ ميزتُه. */
+export const MOMENT_SQUARE_PLUS = 1600;
 
-export async function squareCrop(input: Uint8Array, x: number, y: number): Promise<Processed> {
+export async function squareCrop(input: Uint8Array, x: number, y: number, plus = false): Promise<Processed> {
   const image = sharp(Buffer.from(input), { failOn: "error" }).rotate();
   const meta = await image.metadata();
   if (!meta.width || !meta.height) throw new Error("تعذّرت قراءة الصورة");
@@ -110,8 +112,8 @@ export async function squareCrop(input: Uint8Array, x: number, y: number): Promi
   const top = Math.round(((height - side) * Math.min(100, Math.max(0, y))) / 100);
   const out = await image
     .extract({ left, top, width: side, height: side })
-    .resize({ width: Math.min(side, MOMENT_SQUARE), height: Math.min(side, MOMENT_SQUARE) })
-    .webp({ quality: 80, effort: 5 })
+    .resize({ width: Math.min(side, plus ? MOMENT_SQUARE_PLUS : MOMENT_SQUARE), height: Math.min(side, plus ? MOMENT_SQUARE_PLUS : MOMENT_SQUARE) })
+    .webp({ quality: plus ? 90 : 80, effort: 5 })
     .toBuffer({ resolveWithObject: true });
   return { bytes: new Uint8Array(out.data), mime: "image/webp", width: out.info.width, height: out.info.height };
 }
