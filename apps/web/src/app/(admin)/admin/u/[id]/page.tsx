@@ -6,7 +6,7 @@ import { currentUser } from "@/lib/auth";
 import { ScreenHeader } from "@/components/ui";
 import { ar, relative, timeOfDay } from "@/lib/format";
 import { linkedAccounts } from "@/lib/linked";
-import { resetTotp, reviewAge, setOpenAccount, setUserTag } from "@/app/actions";
+import { resetTotp, reviewAge, setOpenAccount, setUserTag, toggleUserBadge } from "@/app/actions";
 import { ageOn } from "@athar/shared";
 import { Saver } from "../../saver";
 import { TagPill } from "@/components/ui";
@@ -128,6 +128,11 @@ export default async function ModeratedProfile({
   if (!person) notFound();
 
   const now = new Date();
+  const [badges, held] = await Promise.all([
+    prisma.badge.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, name: true, mediaId: true, color: true } }),
+    prisma.userBadge.findMany({ where: { userId: id }, select: { badgeId: true } }),
+  ]);
+  const holds = new Set(held.map((row) => row.badgeId));
   const [tags, purchases, stickerBuys, topUps, grants, plusSent, plusGot, giftsSent, sessions, access, tickets, billing, blocked, blockers, friendRows] =
     await Promise.all([
       prisma.tag.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
@@ -539,6 +544,30 @@ export default async function ModeratedProfile({
                 احفظ
               </button>
             </form>
+            {/* الشاراتُ (القاعدة ٥٢٣): ضغطةٌ تمنح أو تسحب، وما يحمله مضاء. */}
+            {badges.length ? (
+              <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-[12px] text-muted">الشارات</span>
+                {badges.map((badge) => (
+                  <form key={badge.id} action={toggleUserBadge.bind(null, person.id, badge.id)}>
+                    <button
+                      type="submit"
+                      title={holds.has(badge.id) ? "اسحبها" : "امنحها"}
+                      className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold"
+                      style={holds.has(badge.id) ? { borderColor: badge.color, background: `${badge.color}22` } : { borderColor: "var(--color-line)", opacity: 0.7 }}
+                    >
+                      {badge.mediaId ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={`/api/media/${badge.mediaId}`} alt="" className="h-4 w-4 object-contain" />
+                      ) : (
+                        <span className="block h-3 w-3 rounded-full" style={{ background: badge.color }} />
+                      )}
+                      {badge.name}
+                    </button>
+                  </form>
+                ))}
+              </div>
+            ) : null}
             <div className="-mx-4 flex flex-col">
               {viewer.canModerate ? <Suspend userId={person.id} until={person.suspendedUntil} reason={person.suspendedReason} /> : null}
               <PlusGrant userId={person.id} until={person.plusUntil} />
