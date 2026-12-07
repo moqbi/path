@@ -44,6 +44,15 @@ export default function TermsPage() {
               <strong>There is zero tolerance for objectionable content or abusive users.</strong>
             </li>
             <li>
+              <strong>Political content:</strong> respectful discussion of public affairs is allowed; incitement to
+              violence or terrorism, insulting religions, states or their leaders and symbols, stirring tribal,
+              sectarian or racial strife, rumours that harm public order, and promoting banned groups are not.
+              Our <Link href="/expression" className="underline">Freedom of Expression Policy</Link> (part of these
+              Terms) explains when we step in: disagreement, even heated, is your right; abuse, defamation,
+              threats, harassment and privacy violations are not. Restricted accounts can appeal via{" "}
+              <Link href="/contact" className="underline">Contact us</Link>.
+            </li>
+            <li>
               <strong>Reporting and blocking:</strong> any moment, story, comment or message can be reported
               in the app, and any user can be blocked. We review reports within 24 hours, remove violating
               content and suspend or delete the offending account.
@@ -83,6 +92,7 @@ export default function TermsPage() {
           sections={[
             { id: "terms-1", title: "حسابك" },
             { id: "terms-2", title: "ما لا يُنشر" },
+            { id: "terms-politics", title: "المحتوى السياسي" },
             { id: "terms-3", title: "ما تنشره يبقى لك" },
             { id: "terms-4", title: "المتجر والاشتراك" },
             { id: "terms-world", title: "اكتشف العالم" },
@@ -109,6 +119,13 @@ export default function TermsPage() {
             <li>ما يخالف أنظمة المملكة العربية السعودية.</li>
           </ul>
           <p>
+            ومتى نتدخّل في الخلاف بين المستخدمين ومتى لا — في{" "}
+            <Link href="/expression" className="font-semibold text-clay-ink">
+              سياسة حرية التعبير
+            </Link>
+            ، وهي جزءٌ من هذه الشروط.
+          </p>
+          <p>
             <strong>لا تسامح مطلقاً مع المحتوى المسيء أو المستخدمين المسيئين.</strong>{" "}
             بإنشاء حسابٍ أو الدخول إلى آثار توافق على هذه الشروط.
           </p>
@@ -121,7 +138,28 @@ export default function TermsPage() {
           </p>
         </DocSection>
 
-        <DocSection id="terms-3" index={3} title="ما تنشره يبقى لك">
+        <DocSection id="terms-politics" index={3} title="المحتوى السياسي">
+          <p>
+            آثار مساحةٌ للحظاتك مع ناسك، لا منبرٌ للدعاية السياسية. والحديثُ في الشأن العامّ
+            باحترامٍ لا يُمنع، لكن لا يُنشر:
+          </p>
+          <ul>
+            <li>التحريض على العنف أو الإرهاب، أو الدعوة إليه أو تمجيده؛</li>
+            <li>الإساءة إلى الأديان أو المذاهب، أو إلى الدول وقادتها ورموزها؛</li>
+            <li>إثارة النعرات القبلية أو الطائفية أو العنصرية؛</li>
+            <li>الشائعات والأخبار الكاذبة التي تمسّ الأمن أو النظام العام؛</li>
+            <li>الدعاية للجماعات والتنظيمات المحظورة، والحملات المنظّمة لتوجيه الرأي.</li>
+          </ul>
+          <p>
+            ويُبلَّغ عنه ويُحسم كغيره من المحتوى المخالف. وتفصيلُ متى نتدخّل في{" "}
+            <Link href="/expression" className="font-semibold text-clay-ink">
+              سياسة حرية التعبير
+            </Link>
+            .
+          </p>
+        </DocSection>
+
+        <DocSection id="terms-3" index={4} title="ما تنشره يبقى لك">
           <p>
             لحظاتك وصورك ملكك. وبنشرها تأذن لنا بتخزينها وعرضها لمن اخترتَهم —
             لهذا الغرض وحده، وينتهي الإذن بحذفك لها أو لحسابك.
@@ -133,7 +171,7 @@ export default function TermsPage() {
           </p>
         </DocSection>
 
-        <DocSection id="terms-4" index={4} title="المتجر والاشتراك">
+        <DocSection id="terms-4" index={5} title="المتجر والاشتراك">
           <ul>
             <li>
               ما يُشترى في المتجر — إطارٌ أو ثيمٌ أو تشارم — زينةٌ رقمية لحسابك،
@@ -151,7 +189,7 @@ export default function TermsPage() {
           </ul>
         </DocSection>
 
-        <DocSection id="terms-world" index={5} title="اكتشف العالم">
+        <DocSection id="terms-world" index={6} title="اكتشف العالم">
           <ul>
             <li>قسمٌ لتكوين صداقات جديدة <strong>لمن بلغ ١٨ سنة فأكثر وحده</strong>، ولا يتاح لمن هم من ١٣ إلى ١٧ سنة بحال. وليس للمواعدة ولا للعلاقات العاطفية: لا مطابقة فيه ولا تفضيلات، واستعمالُه لذلك مخالفةٌ يُبلَّغ عنها.</li>
             <li>
@@ -168,7 +206,7 @@ export default function TermsPage() {
           </ul>
         </DocSection>
 
-        <DocSection id="terms-5" index={6} title="إيقاف الخدمة">
+        <DocSection id="terms-5" index={7} title="إيقاف الخدمة">
           <p>
             تستطيع حذف حسابك متى شئت، من التطبيق أو{" "}
             <Link href="/delete-account" className="font-semibold text-clay-ink">
@@ -178,7 +216,7 @@ export default function TermsPage() {
           </p>
         </DocSection>
 
-        <DocSection id="terms-6" index={7} title="بلا ضمانات مطلقة">
+        <DocSection id="terms-6" index={8} title="بلا ضمانات مطلقة">
           <p>
             نبذل ما نستطيع لتبقى الخدمة عاملةً وبياناتك سليمة، ولا نضمن انقطاعاً
             صفراً ولا خلوّاً تامّاً من الخطأ. وما تحتفظ به من نسخ لصورك عندك
@@ -186,7 +224,7 @@ export default function TermsPage() {
           </p>
         </DocSection>
 
-        <DocSection id="terms-7" index={8} title="النظام الحاكم">
+        <DocSection id="terms-7" index={9} title="النظام الحاكم">
           <p>
             تخضع هذه الشروط لأنظمة المملكة العربية السعودية، وما ينشأ عنها من
             خلافٍ تنظره محاكمها المختصّة.
