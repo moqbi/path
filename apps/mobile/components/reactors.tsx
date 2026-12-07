@@ -531,13 +531,17 @@ export function Bubble({
   moment,
   viewerId,
   moderate = false,
+  limit,
 }: {
   moment: Moment;
   viewerId: string;
   moderate?: boolean;
+  /** كم تعليقاً يُرسم — في الخطّ واحد (القاعدة ٥٢٥)، وفي صفحة اللحظة كلُّها. */
+  limit?: number;
 }) {
   const router = useRouter();
   const mine = moment.author.id === viewerId;
+  const shownComments = limit ? moment.comments.slice(0, limit) : moment.comments;
   const audience = useAudience(moment.id, mine && !moment.faces);
   const hasComments = moment.comments.length > 0;
   // لصاحبها: من شاهد يكفي ليُرسم القالب — المشاهدون صفُّه وإن لم يتفاعل أحد.
@@ -573,7 +577,7 @@ export function Bubble({
         <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 10 }} />
       ) : null}
       <CommentList
-        comments={moment.comments}
+        comments={shownComments}
         viewerId={viewerId}
         moderate={moderate}
         ownerId={moment.author.id}
@@ -581,10 +585,10 @@ export function Bubble({
         momentId={moment.id}
       />
       {/*
-        الخطُّ الزمنيّ يحمل ثلاثةَ تعليقات، وما زاد بابُه صفحةُ اللحظة —
+        الخطُّ الزمنيّ يحمل تعليقاً واحداً، وما زاد بابُه صفحةُ اللحظة —
         كان الباقي يختفي بلا أثرٍ يقول إنّ هناك غيرها.
       */}
-      {moment._count.comments > moment.comments.length ? (
+      {moment._count.comments > shownComments.length ? (
         <Pressable onPress={() => go(router, `/m/${moment.id}` as never)} style={{ marginTop: 8 }}>
           <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "600" }}>
             عرض كل التعليقات ({ar(moment._count.comments)})

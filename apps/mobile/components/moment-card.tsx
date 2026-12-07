@@ -32,6 +32,10 @@ import { openNote, useStatusNotes } from "../lib/status-notes";
 import { go } from "../lib/pane";
 
 /** عمود الصور على محور الخط: نفس ٥٦ التي في الويب (`w-14`). */
+
+/** تعليقٌ واحد تحت اللحظة في الخطّ، والباقي بفتحها — **بقرار المالك**. */
+export const FEED_COMMENTS = 1;
+
 export const SPINE_W = 56;
 
 /** قطعةُ الخيط في عمود الصور: من أعلى الصفّ إلى أسفله، في وسط العمود (القاعدة ٣٣٢). */
@@ -493,7 +497,7 @@ export function MomentCard({
                     />
                   </Pressable>
                 ) : null}
-                <Bubble moment={moment} viewerId={viewerId} moderate={moderate} />
+                <Bubble moment={moment} viewerId={viewerId} moderate={moderate} limit={here ? undefined : FEED_COMMENTS} />
               </>
             }
           />
@@ -718,7 +722,7 @@ export function MomentCard({
               {moment.comments.length > 0 ? (
                 <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
                   <CommentList
-                    comments={moment.comments}
+                    comments={here ? moment.comments : moment.comments.slice(0, FEED_COMMENTS)}
                     viewerId={viewerId}
                     moderate={moderate}
                     ownerId={moment.author.id}
@@ -726,7 +730,7 @@ export function MomentCard({
                     momentId={moment.id}
                     replyHere={here}
                   />
-                  {moment._count.comments > moment.comments.length ? (
+                  {!here && moment._count.comments > FEED_COMMENTS ? (
                     <Pressable onPress={open} style={{ marginTop: 8 }}>
                       <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "600" }}>
                         عرض كل التعليقات ({ar(moment._count.comments)})
