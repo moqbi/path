@@ -13,6 +13,7 @@ import { StoryVideo } from "../components/story-video";
 import { useStage } from "../lib/stage";
 import { RotateHint } from "../components/rotate-hint";
 import { colors } from "../theme/tokens";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { CameraStage, GridMark, HdrMark, LensChips, PermissionAsk, useCameraRig } from "../components/camera-tools";
 
 /**
@@ -30,8 +31,13 @@ type Mode = "picture" | "video";
 
 export default function Camera() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string; seconds?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; seconds?: string; square?: string }>();
   const mode: Mode = params.mode === "video" ? "video" : "picture";
+  /*
+    لحظةُ الصورة مربّعة (القاعدة ٥١٩)، فالمعاينةُ مربّعةٌ من أوّلها — ما يُرى في الكاميرا هو
+    ما يُنشر، لا شاشةٌ كاملة تُقصّ بعد التصوير.
+  */
+  const square = params.square === "1" && mode === "picture";
   const limit = Number(params.seconds) > 0 ? Number(params.seconds) : STORY_SECONDS;
 
   const rig = useCameraRig({ mode, limit });
@@ -68,7 +74,8 @@ export default function Camera() {
 
   async function press() {
     const next = mode === "video" ? await rig.roll() : await rig.shoot();
-    if (next) setShot(next);
+    if (!next) return;
+    setShot(next.video ? next : await settle(next, square));
   }
 
   /* المعاينة: لا تُرسَل لقطةٌ لم يرها صاحبها (كقاعدة القصة ٩٦). */
@@ -84,7 +91,13 @@ export default function Camera() {
             </Text>
           </View>
         ) : (
-          <Image source={{ uri: shot.uri }} style={{ flex: 1 }} resizeMode="contain" />
+          <View style={{ flex: 1, justifyContent: "center" }}>
+            <Image
+              source={{ uri: shot.uri }}
+              style={square ? { width: screen.width, height: screen.width } : { flex: 1 }}
+              resizeMode={square ? "cover" : "contain"}
+            />
+          </View>
         )}
 
         <SafeAreaView edges={["bottom"]}>
@@ -114,7 +127,15 @@ export default function Camera() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
-      <CameraStage rig={rig} />
+      {square ? (
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <View style={{ width: screen.width, height: screen.width, overflow: "hidden" }}>
+            <CameraStage rig={rig} />
+          </View>
+        </View>
+      ) : (
+        <CameraStage rig={rig} />
+      )}
 
       {/* الإغلاق والفلاش في الأعلى، والتصوير والتبديل في الأسفل. */}
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
@@ -204,6 +225,35 @@ export default function Camera() {
 
     </View>
   );
+}
+
+/**
+ * اللقطةُ كما خرجت من الحسّاس اثنا عشر ميغابكسل: عرضُها في المعاينة ثمّ في محرّر النشر ثمّ
+ * تصغيرُها للرفع ثلاثُ نسخٍ مفكوكة في الذاكرة — وعلى جوّالٍ قديم يقتل النظامُ التطبيقَ بلا خطأ.
+ * فتُقصّ هنا مربّعاً من وسطها (المعاينةُ `cover` في مربّع = وسطُ الصورة نفسه) وتُصغَّر إلى ٢٠٤٨
+ * مرّةً واحدة. والفشلُ يردّ اللقطةَ كما هي.
+ */
+async function settle<T extends { uri: string; mime: string; width: number; height: number }>(shot: T, square: boolean): Promise<T> {
+  const LIMIT = 2048;
+  try {
+    const context = ImageManipulator.manipulate(shot.uri);
+    let w = shot.width;
+    let h = shot.height;
+    if (square && w > 0 && h > 0) {
+      const side = Math.min(w, h);
+      context.crop({ originX: Math.floor((w - side) / 2), originY: Math.floor((h - side) / 2), width: side, height: side });
+      w = h = side;
+    }
+    if (Math.max(w, h) > LIMIT) {
+      if (h > w) context.resize({ height: LIMIT });
+      else context.resize({ width: LIMIT });
+    }
+    const image = await context.renderAsync();
+    const out = await image.saveAsync({ compress: 0.92, format: SaveFormat.JPEG });
+    return { ...shot, uri: out.uri, mime: "image/jpeg", width: out.width, height: out.height };
+  } catch {
+    return shot;
+  }
 }
 
 const disc = {
