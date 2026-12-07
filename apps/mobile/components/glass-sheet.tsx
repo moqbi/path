@@ -37,7 +37,17 @@ export function useSheetScroll(key: string) {
 /** قائمةٌ تُمرَّر داخل النافذة وتُبلغها أهي في أعلاها. */
 export function SheetScrollView({ name, ...props }: ScrollViewProps & { name: string }) {
   const onScroll = useSheetScroll(name);
-  return <ScrollView {...props} style={[{ flexShrink: 1 }, props.style]} onScroll={onScroll} scrollEventThrottle={16} />;
+  // بلا ارتداد: القائمةُ في أعلاها والسحبُ نازلٌ للنافذة وحدها — ارتدادُ آبل كان يحرّك القائمةَ
+  // والنافذةَ معاً فتُقرأ النافذةُ كلُّها تتحرّك مع التمرير.
+  return (
+    <ScrollView
+      bounces={false}
+      {...props}
+      style={[{ flexShrink: 1 }, props.style]}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+    />
+  );
 }
 
 export function GlassSheet({
@@ -100,7 +110,9 @@ export function GlassSheet({
       onStartShouldSetPanResponder: () => true,
       // الالتقاطُ في طور الهبوط: الزرُّ والقائمةُ تحت الإصبع كانا يأخذان السحبة.
       onMoveShouldSetPanResponderCapture: (_, g) => downward(g) && away.size === 0,
-      onMoveShouldSetPanResponder: (_, g) => downward(g),
+      // وفي طور الصعود بالشرط نفسه: قائمةٌ تُمرَّر في وسطها كانت تُعطي النافذةَ السحبةَ النازلة
+      // فتتحرّك النافذةُ كلُّها مع القائمة.
+      onMoveShouldSetPanResponder: (_, g) => downward(g) && away.size === 0,
       onPanResponderGrant: (_, g) => {
         pulling.current = downward(g);
       },
