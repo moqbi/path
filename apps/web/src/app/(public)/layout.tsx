@@ -21,6 +21,7 @@ const COLUMNS = [
     links: [
       { href: "/privacy", label: "سياسة الخصوصية · Privacy Policy" },
       { href: "/terms", label: "شروط الاستخدام · Terms of Service" },
+      { href: "/expression", label: "سياسة حرية التعبير" },
       { href: "/delete-account", label: "حذف الحساب" },
     ],
   },
