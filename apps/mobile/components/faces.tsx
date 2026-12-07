@@ -183,7 +183,7 @@ function FacesBody({ target, close }: { target: Target; close: () => void }) {
 
   return (
     <GlassSheet title={target.kind === "moment" ? `${ar(reacted || list.length)} ${reacted ? "تفاعل" : "شاهدها"}` : `${ar(list.length)} تفاعل`} onClose={close}>
-      <RtlStrip style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 }}>
+      <RtlStrip style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 }}>
         {pill(
           "all",
           tab === "all",
