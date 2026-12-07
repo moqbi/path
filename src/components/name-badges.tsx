@@ -34,7 +34,7 @@ export function NameBadges({ userId, size = 11 }: { userId: string; size?: numbe
     };
   }, [userId]);
   if (!mine.length) return null;
-  const side = Math.min(22, Math.max(15, Math.round(size * 1.55)));
+  const side = Math.min(30, Math.max(20, Math.round(size * 2.1)));
   return (
     <>
       {mine.map((badge) => (

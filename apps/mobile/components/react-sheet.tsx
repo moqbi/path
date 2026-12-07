@@ -19,6 +19,7 @@ import { api } from "../lib/api";
 import { ar } from "../lib/format";
 import { useAudience, useComment, useLockComments, useReact } from "../lib/queries";
 import { colors } from "../theme/tokens";
+import { useHostHere } from "../lib/sheet-host";
 
 type Mine = { kind: string; emoji: string | null } | null;
 
@@ -49,7 +50,12 @@ export const openReactSheet = (target: ReactTarget | null) => useTarget.setState
  *
  * وتُركَّب في الجذر (القاعدة ١٣٧): داخل البطاقة جدُّها «اسحب للتحديث».
  */
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function ReactSheet() {
+  return useHostHere() ? <ReactSheetHere /> : null;
+}
+
+function ReactSheetHere() {
   const target = useTarget((s) => s.target);
   if (!target) return null;
   // مفتاحٌ لكلّ لحظة: حالةُ الحقل لا تنتقل من لحظةٍ إلى أخرى.

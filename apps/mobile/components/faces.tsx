@@ -17,6 +17,7 @@ import { go } from "../lib/pane";
 import { useSession } from "../lib/session";
 import { colors } from "../theme/tokens";
 import type { Face } from "../lib/queries";
+import { useHostHere } from "../lib/sheet-host";
 
 /** صفّان: سبعةٌ ثمّ ستّة ومعها «+N» (القاعدة ٥٢٦) — **برسم المالك**. */
 const FIRST_ROW = 7;
@@ -54,7 +55,7 @@ function FaceBadge({ face, size }: { face: Pick<Face, "reaction" | "commented">;
  * ومن شاهد بلا شيء — للجميع. والصفُّ الثاني ستّةٌ ثمّ «+N» إن بقي غيرهم، والضغطُ على أيّ وجهٍ
  * يفتح النافذةَ بتبويباتها. والسبعةُ موزّعةٌ على العرض لا ملتصقة.
  */
-export function FaceRows({ momentId, faces, people, size = 42 }: { momentId: string; faces: Face[]; people: number; size?: number }) {
+export function FaceRows({ momentId, faces, people, size = 32 }: { momentId: string; faces: Face[]; people: number; size?: number }) {
   if (faces.length === 0) return null;
   const extra = Math.max(0, people - SHOWN);
   // بلا «+N» يتّسع الصفُّ الثاني لسبعة.
@@ -66,13 +67,17 @@ export function FaceRows({ momentId, faces, people, size = 42 }: { momentId: str
     <View style={{ gap: 12, paddingTop: 4 }}>
       {rows.map((row, index) =>
         row.length || (index === 1 && extra) ? (
-          <View key={index} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          // مسافةٌ ثابتة لا `space-between`: الوجهُ بمقاسه الصغير من أوّل وجهٍ إلى آخر الصفّين — **بقرار المالك**.
+          <View key={index} style={{ flexDirection: "row", gap: 10 }}>
             {Array.from({ length: FIRST_ROW }, (_, slot) => {
               const face = row[slot];
               if (face) {
                 return (
                   <Pressable key={face.id} accessibilityLabel={face.name} onPress={open} style={{ width: size, height: size }}>
-                    <Avatar name={face.name} size={size} mediaId={face.avatarMediaId} />
+                    {/* من شاهد ولم يتفاعل ولم يعلّق باهتٌ — ظاهرٌ للجميع (القاعدة ٥٢٦). */}
+                    <View style={{ opacity: face.reaction || face.commented ? 1 : 0.4 }}>
+                      <Avatar name={face.name} size={size} mediaId={face.avatarMediaId} />
+                    </View>
                     <FaceBadge face={face} size={size} />
                   </Pressable>
                 );
@@ -89,7 +94,7 @@ export function FaceRows({ momentId, faces, people, size = 42 }: { momentId: str
                   </Pressable>
                 );
               }
-              return <View key={`gap-${slot}`} style={{ width: size }} />;
+              return null;
             })}
           </View>
         ) : null,
@@ -113,7 +118,12 @@ type Person = Face;
  * من لمس اللحظة كلّهم — ومن شاهد بلا تفاعل فيها بلا شارة — ثمّ تبويبٌ لكلّ وجهٍ بعدده، ثمّ فقاعةُ
  * التعليق لمن علّق بلا تفاعل. والضغطُ على صفٍّ يفتح ملفّه. مركّبةٌ في الجذر (القاعدة ١٣٧).
  */
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function FacesSheet() {
+  return useHostHere() ? <FacesSheetHere /> : null;
+}
+
+function FacesSheetHere() {
   const target = useFacesSheet((s) => s.open);
   if (!target) return null;
   return <FacesBody target={target} close={() => useFacesSheet.setState({ open: null })} />;
@@ -224,7 +234,7 @@ function FacesBody({ target, close }: { target: Target; close: () => void }) {
               borderTopColor: "rgba(255,255,255,.1)",
             }}
           >
-            <View style={{ width: 48, height: 48 }}>
+            <View style={{ width: 48, height: 48, opacity: one.reaction || one.commented ? 1 : 0.45 }}>
               <Avatar name={one.name} size={48} mediaId={one.avatarMediaId} frame={one.frame ?? null} />
               <FaceBadge face={one} size={48} />
             </View>

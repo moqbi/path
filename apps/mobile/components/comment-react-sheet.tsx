@@ -7,6 +7,7 @@ import { GlassSheet, SheetScrollView } from "./glass-sheet";
 import { ReactionGlyph, facesFor, EMOJI_GROUPS } from "./reactions";
 import { LockIcon } from "./icons";
 import { colors } from "../theme/tokens";
+import { useHostHere } from "../lib/sheet-host";
 
 type Pick = { kind: string; emoji?: string };
 type Target = { mine: { kind: string; emoji: string | null } | null; isPlus: boolean; onPick: (pick: Pick) => void };
@@ -20,7 +21,12 @@ export const openCommentReact = (target: Target) => usePicker.setState({ target 
  * نافذةُ التفاعل مع التعليق (القاعدة ٥٢٤) — **برسم المالك**: الوجوهُ الثمانية مفتوحةٌ للجميع
  * (القاعدة ٣)، ثمّ لوحةُ الإيموجي كلُّها لمشتركي آثار+ ولغيرهم بابُ الاشتراك. مركّبةٌ في الجذر.
  */
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function CommentReactSheet() {
+  return useHostHere() ? <CommentReactSheetHere /> : null;
+}
+
+function CommentReactSheetHere() {
   const target = usePicker((s) => s.target);
   if (!target) return null;
   return <Body target={target} close={() => usePicker.setState({ target: null })} />;

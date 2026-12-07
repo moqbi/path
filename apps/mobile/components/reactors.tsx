@@ -265,19 +265,24 @@ function CommentReacts({
         </View>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
-        <Pressable
-          accessibilityLabel="تفاعل مع التعليق"
-          hitSlop={8}
-          onPress={() =>
-            openCommentReact({
-              mine: mine ? { kind: mine.kind, emoji: mine.emoji } : null,
-              isPlus,
-              onPick: (pick) => react.mutate(pick),
-            })
-          }
-        >
-          <SmileIcon size={20} color={mine ? colors.clay : colors.muted} />
-        </Pressable>
+        {/*
+          بعد تفاعلك يغيب الوجهُ المبتسم — **بقرار المالك**: تفاعلُك قرصٌ فوقه، وضغطُه ينزعه فيعود.
+        */}
+        {mine ? null : (
+          <Pressable
+            accessibilityLabel="تفاعل مع التعليق"
+            hitSlop={8}
+            onPress={() =>
+              openCommentReact({
+                mine: null,
+                isPlus,
+                onPick: (pick) => react.mutate(pick),
+              })
+            }
+          >
+            <SmileIcon size={20} color={colors.muted} />
+          </Pressable>
+        )}
         {onReply ? (
           <Pressable accessibilityLabel="رد" hitSlop={8} onPress={onReply}>
             <Text style={action}>رد</Text>
@@ -557,7 +562,7 @@ export function Bubble({
     >
       {hasReactions ? (
         moment.faces ? (
-          <FaceRows momentId={moment.id} faces={moment.faces} people={moment.people ?? moment.faces.length} size={36} />
+          <FaceRows momentId={moment.id} faces={moment.faces} people={moment.people ?? moment.faces.length} size={30} />
         ) : mine ? (
           <AuthorFaces momentId={moment.id} />
         ) : (
