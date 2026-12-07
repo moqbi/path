@@ -39,14 +39,15 @@ type Row = {
 };
 
 /**
- * التصنيفاتُ الأربع في الإكسسوارات وسجلّها — **بقرار المالك**: المعرضُ والكتابُ
- * تبويبٌ واحد، والثيمُ القديم («الخلفية») مع الثيمات. وكلٌّ معه شريحتُه في المتجر.
+ * التصنيفاتُ الخمس في الإكسسوارات وسجلّها — **بقرار المالك**: المعرضُ وحده والكتابُ
+ * وحده، والثيمُ القديم («الخلفية») مع الثيمات. وكلٌّ معه شريحتُه في المتجر.
  */
 export const TABS = [
   { key: "frames", name: "الإطارات", kinds: ["FRAME"], store: "kind:FRAME", empty: "ما عندك إطارات بعد." },
   { key: "charms", name: "التشارمز", kinds: ["CHARM"], store: "kind:CHARM", empty: "ما عندك تشارمز بعد." },
   { key: "themes", name: "الثيمات", kinds: ["THEME", "BACKGROUND"], store: "kind:THEME", empty: "ما عندك ثيمات بعد." },
-  { key: "halls", name: "المعرض والكتاب", kinds: ["GALLERY", "BOOK"], store: "kind:GALLERY", empty: "ما عندك تصاميم للمعرض أو الكتاب بعد." },
+  { key: "halls", name: "المعرض", kinds: ["GALLERY"], store: "kind:GALLERY", empty: "ما عندك أثواب للمعرض بعد." },
+  { key: "books", name: "الكتاب", kinds: ["BOOK"], store: "kind:BOOK", empty: "ما عندك تصاميم للكتاب بعد." },
 ] as const;
 export type TabKey = (typeof TABS)[number]["key"];
 
@@ -311,8 +312,9 @@ function Grid({
   wornOf: (kind: Kind) => string | null;
   onPick: (id: string) => void;
 }) {
-  const { columns } = useGrid(12);
-  const width = `${(100 - (columns - 1) * 3) / columns}%` as const;
+  // بالبكسل من عرض اللوحة (القاعدة ٤٦٤): ثلاثٌ على الآيفون وما يتّسع على الشاشة العريضة.
+  // كانت نسبةً مئويّةً والفجوةُ بكسلاتٌ فوقها، فتفيض الثالثةُ إلى سطرٍ وحدها.
+  const { cell: width } = useGrid(12);
 
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, direction: "rtl" }}>

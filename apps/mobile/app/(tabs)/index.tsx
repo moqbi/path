@@ -1034,10 +1034,13 @@ function Lenses({ view, isPlus, stacked = false }: { view: string; isPlus: boole
             >
               <Icon size={13} color={on ? colors.clayInk : colors.muted} />
               {/*
-                الاسمُ للمفتوحة وحدها — أربعةُ أسماءٍ بجانب «الثلاثاء ٢٤ نوفمبر» أعرضُ من الشاشة،
+                «اللحظات» و«الخاصة» باسميهما دائماً، و«المفضلة» و«آثارنا» أيقونتان إلّا مفتوحتين —
+                **بقرار المالك**: أربعةُ أسماءٍ بجانب «الثلاثاء ٢٤ نوفمبر» أعرضُ من الشاشة،
                 فكانت العدسةُ الخاصة (لحظاتُها أقدم وعنوانُ يومها أطول) تُزيح القائمةَ عن يسارها.
               */}
-              {on ? <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "700" }}>{label}</Text> : null}
+              {on || key === "" || key === "private" ? (
+                <Text style={{ color: on ? colors.clayInk : colors.muted, fontSize: 12, fontWeight: "700" }}>{label}</Text>
+              ) : null}
             </Pressable>
           );
         })}
