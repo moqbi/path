@@ -3,7 +3,7 @@ import { AthrMark, AthrWordmark } from "@/components/brand";
 import { currentUser } from "@/lib/auth";
 import { ticketSignOut } from "./tickets/actions";
 
-export const metadata: Metadata = { title: "نظام التذاكر · آثار مومنتس" };
+export const metadata: Metadata = { title: "نظام التذاكر · آثار مومنتس", robots: { index: false, follow: false } };
 
 /**
  * نظامُ التذاكر على الجذر (`atharmts.com/tickets` — القاعدة ٤٨٠): بابٌ وحده لا يفتح

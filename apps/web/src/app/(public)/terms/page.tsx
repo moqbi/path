@@ -2,7 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { DocIndex, DocSection, EnglishSummary, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "شروط الاستخدام · Terms of Service · آثار مومنتس ATHAR Moments" };
+export const metadata: Metadata = {
+  title: "شروط الاستخدام · Terms of Service · آثار مومنتس ATHAR Moments",
+  description: "شروط استخدام آثار مومنتس: حسابك، وما يُنشر، والمتجر والاشتراك. ATHAR Moments terms of service.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   return (

@@ -2,19 +2,45 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { TAGLINE_AR, TAGLINE_EN } from "@/components/brand";
 import { SITE_URL, hasSite } from "@athar/shared";
+import { SITE_DESCRIPTION } from "@/components/json-ld";
 
 export const metadata: Metadata = {
   /*
     النطاق من البيئة لا من الكود: منه يكمّل Next كل رابطٍ نسبيّ في
-    بطاقات المشاركة. وبلا نطاقٍ تبقى الروابط نسبيةً — تعمل الصفحة،
-    ويبقى معاينُها بلا صورة حتى يُضبط `NEXT_PUBLIC_SITE_URL`.
+    بطاقات المشاركة والروابط المرجعيّة (`canonical`).
   */
   metadataBase: hasSite() ? new URL(SITE_URL) : undefined,
-  title: "آثار مومنتس · ATHAR Moments",
-  description: `${TAGLINE_AR} ${TAGLINE_EN}`,
+  title: { default: "آثار مومنتس · ATHAR Moments — لحظاتك، مع ناسك", template: "%s" },
+  description: SITE_DESCRIPTION,
+  applicationName: "آثار مومنتس · ATHAR Moments",
+  keywords: [
+    "آثار مومنتس", "آثار", "ATHAR Moments", "ATHAR", "تطبيق آثار", "تواصل اجتماعي",
+    "شبكة اجتماعية خاصة", "مشاركة اللحظات", "تطبيق سعودي", "أصدقاء مقربين", "private social network",
+  ],
   icons: { icon: "/icon.png", apple: "/apple-icon.png" },
-  /* لوحةٌ لا صفحةَ هبوط: لا تُفهرس. */
-  robots: { index: false, follow: false },
+  /*
+    الموقعُ العامّ يُفهرس (القاعدة ٥٣٠): الهبوطُ والمدونةُ والوثائق. وما ليس للبحث يقول
+    ذلك بنفسه — اللوحةُ والتذاكرُ وصفحةُ المشاركة `/u` (القاعدة ٨٧ب) وفريقُ التجربة.
+  */
+  robots: { index: true, follow: true, "max-image-preview": "large" },
+  openGraph: {
+    type: "website",
+    siteName: "آثار مومنتس · ATHAR Moments",
+    locale: "ar_SA",
+    title: "آثار مومنتس · ATHAR Moments",
+    description: `${TAGLINE_AR} ${TAGLINE_EN}`,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "آثار مومنتس · ATHAR Moments" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "آثار مومنتس · ATHAR Moments",
+    description: `${TAGLINE_AR} ${TAGLINE_EN}`,
+    images: ["/og.png"],
+  },
+  /* رمزُ التحقّق من Google Search Console من البيئة — فارغٌ = لا وسم. */
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {

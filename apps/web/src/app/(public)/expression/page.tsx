@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { DocSection, PageBody, PageHero } from "@/components/page-shell";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/expression" },
   title: "سياسة حرية التعبير · آثار مومنتس ATHAR Moments",
   description: "اختلافك حقك، واحترام الآخرين مسؤوليتك.",
 };

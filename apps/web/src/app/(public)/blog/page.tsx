@@ -4,6 +4,7 @@ import { BlogCardView } from "@/components/blog-card";
 import { blogPosts } from "@/lib/blog";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/blog" },
   title: "المدونة · آثار مومنتس · ATHAR Moments",
   description: "شروح آثار مومنتس: كيف تنشر لحظاتك، وتبني دائرتك، وتستعمل كل ميزة.",
 };

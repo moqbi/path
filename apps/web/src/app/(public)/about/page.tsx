@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { DocSection, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "عن آثار مومنتس · ATHAR Moments" };
+export const metadata: Metadata = {
+  title: "عن آثار مومنتس · ATHAR Moments",
+  description: "قصة آثار مومنتس: شبكة اجتماعية حميمية بدائرة محدودة تحفظ لحظاتك مع ناسك المقرّبين.",
+  alternates: { canonical: "/about" },
+};
 
 /*
   لا تُذكر تطبيقاتٌ أخرى في صفحات الموقع — **بقرار المالك**: آثار تُعرَّف بما
