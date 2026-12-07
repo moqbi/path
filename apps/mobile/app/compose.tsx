@@ -1009,7 +1009,7 @@ export default function Compose() {
         onClose={() => setAsking(false)}
         onCamera={() => {
           setAsking(false);
-          router.push("/camera?mode=picture" as never);
+          router.push("/camera?mode=picture&square=1" as never);
         }}
         onVideo={() => {
           setAsking(false);
