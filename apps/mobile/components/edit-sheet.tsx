@@ -10,6 +10,7 @@ import { PencilIcon } from "./icons";
 import { api } from "../lib/api";
 import { ar } from "../lib/format";
 import { colors } from "../theme/tokens";
+import { useHostHere } from "../lib/sheet-host";
 
 type Target = { kind: "moment" | "comment"; id: string; text: string; required?: boolean };
 
@@ -22,7 +23,12 @@ const useEditSheet = create<{ target: Target | null }>(() => ({ target: null }))
 export const openEdit = (target: Target) => useEditSheet.setState({ target });
 
 /** نافذةُ التعديل زجاجيّةٌ في الجذر (القاعدة ١٣٧). */
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function EditSheet() {
+  return useHostHere() ? <EditSheetHere /> : null;
+}
+
+function EditSheetHere() {
   const target = useEditSheet((s) => s.target);
   if (!target) return null;
   return <Body key={`${target.kind}:${target.id}`} target={target} close={() => useEditSheet.setState({ target: null })} />;

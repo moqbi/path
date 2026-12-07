@@ -16,6 +16,7 @@ import { openMaps } from "../lib/maps";
 import { ar, relative } from "../lib/format";
 import { colors } from "../theme/tokens";
 import type { Moment, Person } from "../lib/queries";
+import { useHostHere } from "../lib/sheet-host";
 
 /**
  * «من كان هنا» — نافذةٌ زجاجيّة لمن يرى لحظة المكان (القاعدة ٢٣٠، ووسّعتها ٤٨٥).
@@ -56,7 +57,12 @@ export const showVisitors = (moment: Place | null) => useOpen.setState({ moment 
 
 const DISMISS = 90;
 
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function PlaceVisitors() {
+  return useHostHere() ? <PlaceVisitorsHere /> : null;
+}
+
+function PlaceVisitorsHere() {
   const moment = useOpen((s) => s.moment);
   const insets = useSafeAreaInsets();
   const router = useRouter();

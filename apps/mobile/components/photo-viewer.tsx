@@ -7,6 +7,7 @@ import { MediaImage } from "./media-image";
 import { CloseIcon } from "./icons";
 import { Text } from "./type";
 import { ar } from "../lib/format";
+import { useHostHere } from "../lib/sheet-host";
 
 /**
  * الصورة المفتوحة — حالةٌ واحدة للتطبيق كلّه.
@@ -61,7 +62,12 @@ const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2
  * الفتح السابق — سحبٌ إلى أسفل لم يُصفَّر، أو شريطٌ على صفحةٍ أخرى — فتُفتح الصورةُ شفّافةً أو خارج
  * الشاشة ولا يُرى منها إلا «×». والإغلاقُ يُبقيها كما هي حتى تذوب.
  */
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function PhotoViewer() {
+  return useHostHere() ? <PhotoViewerHere /> : null;
+}
+
+function PhotoViewerHere() {
   const session = useViewer((state) => state.session);
   return <ViewerBody key={session} />;
 }

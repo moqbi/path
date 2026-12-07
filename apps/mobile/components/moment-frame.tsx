@@ -13,6 +13,15 @@ import { api } from "../lib/api";
 import { chatRefused } from "../lib/dm-closed";
 import { go, usePaneRoute } from "../lib/pane";
 import { colors } from "../theme/tokens";
+import { SheetHost } from "../lib/sheet-host";
+import { FacesSheet } from "./faces";
+import { CommentReactSheet } from "./comment-react-sheet";
+import { ReactSheet } from "./react-sheet";
+import { BadgeSheet } from "./badge-sheet";
+import { PhotoViewer } from "./photo-viewer";
+import { VideoViewer } from "./video-viewer";
+import { EditSheet } from "./edit-sheet";
+import { PlaceVisitors } from "./place-visitors";
 
 /** داخل النافذة الزجاجيّة (لا لوحة الشاشة العريضة): ما يُرسم تحتها يكون شفّافاً بحبرٍ فاتح. */
 const GlassContext = createContext(false);
@@ -77,6 +86,20 @@ export function MomentFrame({ children, menu }: { children: ReactNode; menu?: Re
           {children}
         </View>
       </View>
+      {/*
+        النوافذُ داخل نافذة اللحظة لا في الجذر (القاعدة ١٢٦): من الجذر لا تُعرض فوقها، ويبقى
+        حاجبُها فيعلق التطبيق — هكذا كان «+N» لا يفتح شيئاً ثمّ لا يستجيب شيء.
+      */}
+      <SheetHost>
+        <PhotoViewer />
+        <VideoViewer />
+        <PlaceVisitors />
+        <ReactSheet />
+        <EditSheet />
+        <BadgeSheet />
+        <FacesSheet />
+        <CommentReactSheet />
+      </SheetHost>
     </GlassContext.Provider>
   );
 }

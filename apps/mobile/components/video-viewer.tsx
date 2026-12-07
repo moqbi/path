@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { CloseIcon } from "./icons";
 import { baseUrl, currentAccess } from "../lib/api";
 import { stopClip } from "../lib/status-notes";
+import { useHostHere } from "../lib/sheet-host";
 
 /**
  * مقطعُ اللحظة بملء الشاشة (القاعدة ٤٣٧) — كالصورة المفتوحة: «×» في أعلاها، والسحبُ إلى
@@ -31,7 +32,12 @@ const unmount = (session: number) =>
 
 const DISMISS = 110;
 
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function VideoViewer() {
+  return useHostHere() ? <VideoViewerHere /> : null;
+}
+
+function VideoViewerHere() {
   const { videoId, shown, session } = useVideo();
   /*
     المقطعُ لا يبقى يُسمع خارج مكانه (القاعدة ٤٣٨): تبديلُ التبويب أو الشاشة، أو خروجُ التطبيق

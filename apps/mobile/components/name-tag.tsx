@@ -31,11 +31,11 @@ export function NameTag({
   const badges = useBadgesOf(userId);
   const pill = tag ?? (isPlus ? SUPPORTER_TAG : null);
   if (!pill && badges.length === 0) return null;
-  const side = Math.min(22, Math.max(15, Math.round(size * 1.55)));
+  // الشارةُ أكبر من سطر الاسم قليلاً: رسمٌ بهوامشَ شفّافة يظهر أصغرَ من لوحته (القاعدة ٥٢٣).
+  const side = Math.min(30, Math.max(20, Math.round(size * 2.1)));
 
   return (
     <>
-      <TagPill tag={pill} size={size} />
       {badges.map((badge) => (
         <Pressable
           key={badge.id}
@@ -52,6 +52,8 @@ export function NameTag({
           )}
         </Pressable>
       ))}
+      {/* الشاراتُ قبل الوسم — **بقرار المالك**. */}
+      <TagPill tag={pill} size={size} />
     </>
   );
 }

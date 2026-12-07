@@ -4,6 +4,7 @@ import { Text } from "./type";
 import { GlassSheet } from "./glass-sheet";
 import { MediaImage } from "./media-image";
 import type { Badge } from "../lib/badges";
+import { useHostHere } from "../lib/sheet-host";
 
 const useBadgeSheet = create<{ open: Badge | null }>(() => ({ open: null }));
 
@@ -15,7 +16,12 @@ export function openBadge(badge: Badge) {
  * نافذةُ الشارة (القاعدة ٥٢٣) — **برسم المالك**: الشارةُ كبيرةً في الوسط، ثمّ اسمُها، ثمّ وصفُها،
  * ثمّ سطرٌ بلونها كالتنبيه. مركّبةٌ في الجذر (القاعدة ١٣٧).
  */
+/** يُرسم في مضيفه وحده (`lib/sheet-host`): الجذر، أو نافذةُ اللحظة ما دامت ظاهرة. */
 export function BadgeSheet() {
+  return useHostHere() ? <BadgeSheetHere /> : null;
+}
+
+function BadgeSheetHere() {
   const badge = useBadgeSheet((s) => s.open);
   if (!badge) return null;
   const close = () => useBadgeSheet.setState({ open: null });

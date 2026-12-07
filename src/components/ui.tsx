@@ -501,8 +501,9 @@ export function NameTag({
   return (
     <>
       {/* وسمُ المشرف يسبق، وإلّا «داعم» لكل مشترك (`SUPPORTER_TAG`) — ولا شارةَ توثيق (القاعدة ٥٢٣). */}
-      <TagPill tag={pill} size={size} />
+      {/* الشاراتُ قبل الوسم — بقرار المالك. */}
       {userId ? <NameBadges userId={userId} size={size} /> : null}
+      <TagPill tag={pill} size={size} />
     </>
   );
 }
