@@ -215,17 +215,28 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
   };
   // تُبنى مرّةً لا مع كلّ رسمة (القاعدة ٣٥٠): عقدةٌ جديدةٌ والحركةُ جاريةٌ ترمش.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { searchVis, searchOpacity } = useMemo(() => {
+  const { searchVis, searchOpacity, logoOpacity } = useMemo(() => {
   const searchVis = Animated.add(
     held,
     pull.interpolate({ inputRange: [4, SEARCH_TRIP], outputRange: [0, 1], extrapolate: "clamp" }),
   ).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" });
-  // يذوب قبل حدّ التحديث فيُخلي المكانَ لشعار التحديث.
+  // وهو ظاهرٌ يذوب قبل حدّ التحديث فيُخلي المكانَ لشعار التحديث — والسحبةُ الأولى لا تُذيبه.
   const searchOpacity = Animated.multiply(
     searchVis,
-    pull.interpolate({ inputRange: [PULL_TRIP - 14, PULL_TRIP], outputRange: [1, 0], extrapolate: "clamp" }),
+    Animated.subtract(
+      1,
+      Animated.multiply(
+        held,
+        pull.interpolate({ inputRange: [PULL_TRIP - 14, PULL_TRIP], outputRange: [0, 1], extrapolate: "clamp" }),
+      ),
+    ),
   );
-  return { searchVis, searchOpacity };
+  // وشعارُ التحديث لا يظهر مع السحبة الأولى: تلك تُنزل الشريطَ وحده.
+  const logoOpacity = Animated.multiply(
+    held,
+    pull.interpolate({ inputRange: [8, PULL_TRIP], outputRange: [0, 1], extrapolate: "clamp" }),
+  );
+  return { searchVis, searchOpacity, logoOpacity };
   }, []);
   // الإصبعُ يسحب: القوسُ يدور حول علامةٍ ثابتة حتى يُفلت (القاعدة ٣٤٧).
   const [gripped, setGripped] = useState(false);
@@ -275,10 +286,15 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
       },
       onPanResponderRelease: (_event, gesture) => {
         setGripped(false);
-        if (rubber(gesture.dy) < PULL_TRIP) {
-          if (rubber(gesture.dy) >= SEARCH_TRIP && DEV_FEATURES) showSearch(true);
+        /*
+          **حركتان لا واحدة** — بقرار المالك: السحبةُ الأولى تُنزل شريطَ البحث وحده
+          مهما طالت، والثانية — والشريطُ ظاهر — تُحدّث. كانت السحبةُ الطويلة تفعل الاثنين.
+        */
+        if (DEV_FEATURES && !searchShownRef.current) {
+          if (rubber(gesture.dy) >= SEARCH_TRIP) showSearch(true);
           return settle();
         }
+        if (rubber(gesture.dy) < PULL_TRIP) return settle();
 
         setPulling(true);
         if (searchShownRef.current) showSearch(false);
@@ -452,9 +468,8 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           </Animated.View>
 
           {/*
-            شريطُ البحث الذكيّ فوق الغلاف (القاعدة ٥٢٧) — **بقرار المالك**: مخفيٌّ، وسحبةٌ خفيفة
-            تُظهره مع الإصبع ويثبت إن أُفلتت قبل حدّ التحديث، وما بعده يمدّ الغلاف ويُحدّث
-            ويُخفيه. والتمريرُ إلى أسفل يُخفيه. وضغطُه يفتح نافذةَ البحث.
+            شريطُ البحث الذكيّ فوق الغلاف (القاعدة ٥٢٧) — **بقرار المالك**: مخفيٌّ، والسحبةُ الأولى
+            تُظهره مع الإصبع ويثبت بالإفلات مهما طالت، والثانيةُ وهو ظاهرٌ تُحدّث وتُخفيه. والتمريرُ إلى أسفل يُخفيه. وضغطُه يفتح نافذةَ البحث.
           */}
           {DEV_FEATURES ? (
             <Animated.View
@@ -509,7 +524,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
                 left: 0,
                 right: 0,
                 alignItems: "center",
-                opacity: pulling ? 1 : pull.interpolate({ inputRange: [8, PULL_TRIP], outputRange: [0, 1], extrapolate: "clamp" }),
+                opacity: pulling ? 1 : logoOpacity,
                 transform: [
                   { scale: pulling ? 1 : pull.interpolate({ inputRange: [8, PULL_TRIP], outputRange: [0.6, 1], extrapolate: "clamp" }) },
                 ],
@@ -739,7 +754,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
                 <SpineThread top={-16} bottom={-16} />
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.groundInk, opacity: 0.45 }} />
               </View>
-              <Text style={{ color: colors.groundInk2, fontSize: 15, fontWeight: "700" }}>{section.title}</Text>
+              <Text numberOfLines={1} style={{ color: colors.groundInk2, fontSize: 15, fontWeight: "700", flexShrink: 1 }}>{section.title}</Text>
               {section === days[0] ? (
                 <>
                   <View style={{ flex: 1 }} />
@@ -995,6 +1010,7 @@ function Lenses({ view, isPlus, stacked = false }: { view: string; isPlus: boole
               key={key || "all"}
               hitSlop={4}
               accessibilityRole="button"
+              accessibilityLabel={label}
               accessibilityState={{ selected: on }}
               onPress={() => {
                 if (on) return;
@@ -1017,7 +1033,11 @@ function Lenses({ view, isPlus, stacked = false }: { view: string; isPlus: boole
               }}
             >
               <Icon size={13} color={on ? colors.clayInk : colors.muted} />
-              <Text style={{ color: on ? colors.clayInk : colors.muted, fontSize: 12, fontWeight: "700" }}>{label}</Text>
+              {/*
+                الاسمُ للمفتوحة وحدها — أربعةُ أسماءٍ بجانب «الثلاثاء ٢٤ نوفمبر» أعرضُ من الشاشة،
+                فكانت العدسةُ الخاصة (لحظاتُها أقدم وعنوانُ يومها أطول) تُزيح القائمةَ عن يسارها.
+              */}
+              {on ? <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "700" }}>{label}</Text> : null}
             </Pressable>
           );
         })}

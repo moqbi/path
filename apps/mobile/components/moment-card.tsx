@@ -313,6 +313,7 @@ export function MomentCard({
         <View
           accessibilityLabel="لحظة خاصة"
           style={{
+            maxWidth: SPINE_W,
             flexDirection: "row",
             alignItems: "center",
             gap: 2,
@@ -325,7 +326,7 @@ export function MomentCard({
           }}
         >
           <PrivateIcon size={11} color={colors.clayInk} />
-          <Text style={{ color: colors.clayInk, fontSize: 9.5, fontWeight: "700" }}>خاصة</Text>
+          <Text numberOfLines={1} style={{ color: colors.clayInk, fontSize: 9.5, fontWeight: "700", flexShrink: 1 }}>خاصة</Text>
         </View>
       ) : null}
     </View>
