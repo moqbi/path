@@ -227,7 +227,7 @@ function CommentReacts({
   }, [reactions]);
 
   const pill = { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 15 };
-  const action = { color: colors.muted, fontSize: 12.5, fontWeight: "700" as const };
+  const action = { color: colors.muted, fontSize: 11, fontWeight: "600" as const };
 
   return (
     <View style={{ marginTop: 8, gap: 8 }}>
@@ -264,7 +264,7 @@ function CommentReacts({
           </Pressable>
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         {/*
           بعد تفاعلك يغيب الوجهُ المبتسم — **بقرار المالك**: تفاعلُك قرصٌ فوقه، وضغطُه ينزعه فيعود.
         */}
@@ -405,7 +405,7 @@ export function CommentList({
               >
                 {comment.user.name}
               </Text>
-              <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} userId={comment.user.id} />
+              <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} />
               <Text style={{ color: colors.faint, fontSize: 10 }}>
                 {relative(new Date(comment.createdAt))}
                 {comment.editedAt ? " · عُدّل" : ""}
