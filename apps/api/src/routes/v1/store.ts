@@ -25,6 +25,8 @@ export const storeRoutes = new Hono()
 
   .get("/", async (c) => c.json(await store.storefront(me(c), knowsGallery(c))))
   .get("/mine", async (c) => c.json({ items: await store.myItems(me(c), knowsGallery(c)) }))
+  // سجلّ الإكسسوارات: الفعّالُ والمنتهي، ومن أهدى، والمدّة.
+  .get("/history", async (c) => c.json({ items: await store.history(me(c), knowsGallery(c)) }))
   // بطاقةُ الإعلان عند فتح التطبيق (القاعدة ٢٦٧): الأحدثُ ممّا لم يُرَ، ثمّ «رأيتُه».
   // ومجموعةُ الملصقات لمن يسأل عنها (`?packs=1` — القاعدة ٣٣٥): نسخةُ المتجر لا تراها.
   .get("/promo", async (c) => c.json(await store.promoFor(me(c), c.req.query("packs") === "1", knowsGallery(c))))

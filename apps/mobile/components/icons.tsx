@@ -400,6 +400,15 @@ export const ClockIcon = ({ size = 20, color = "currentColor" }: Props) => (
   </Svg>
 );
 
+/** ساعةٌ بسهمٍ يدور إلى الوراء — سجلّ الإكسسوارات. */
+export const HistoryIcon = ({ size = 20, color = "currentColor" }: Props) => (
+  <Svg {...stroke(size, color)}>
+    <Path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+    <Path d="M3 4v4h4" />
+    <Path d="M12 8v4.2l2.8 1.8" />
+  </Svg>
+);
+
 /** نغمةٌ موسيقيّة — ملصقُ صوت القصّة (القاعدة ٢٣٨). */
 export const MusicIcon = ({ size = 20, color = "currentColor" }: Props) => (
   <Svg {...stroke(size, color)}>

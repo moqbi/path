@@ -278,6 +278,33 @@ export async function myItems(userId: string, known: Known = { gallery: false, b
   ];
 }
 
+/**
+ * سجلّ الإكسسوارات: كلُّ ما ملكه صاحبه — الفعّالُ والمنتهي — بتاريخ امتلاكه
+ * ونهايته ومن أهداه. والمدّةُ من الطرفين: الشراءُ الثاني يمدّ `expiresAt`
+ * من حيث ينتهي (القاعدة ٤٤ج)، فما بينهما مجموعُ ما دُفع له من أيّام.
+ */
+export async function history(userId: string, known: Known = { gallery: false, book: false }) {
+  const rows = await prisma.purchase.findMany({
+    where: { userId, item: UNKNOWN(known) },
+    orderBy: { createdAt: "desc" },
+    take: 300,
+    select: {
+      createdAt: true,
+      expiresAt: true,
+      item: { select: ITEM },
+      giftedBy: { select: { id: true, name: true, avatarMediaId: true } },
+    },
+  });
+  const now = Date.now();
+  return rows.map((row) => ({
+    ...row,
+    active: !row.expiresAt || row.expiresAt.getTime() > now,
+    days: row.expiresAt
+      ? Math.max(1, Math.round((row.expiresAt.getTime() - row.createdAt.getTime()) / 86_400_000))
+      : null,
+  }));
+}
+
 // ───────────────────────────── الشراء واللبس ─────────────────────────────
 
 /** خصمُ المشترك على كل صنف. */
