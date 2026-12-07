@@ -2,7 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { DocIndex, DocSection, EnglishSummary, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "سياسة الخصوصية · Privacy Policy · آثار مومنتس ATHAR Moments" };
+export const metadata: Metadata = {
+  title: "سياسة الخصوصية · Privacy Policy · آثار مومنتس ATHAR Moments",
+  description: "ما يجمعه آثار مومنتس من بيانات، ولماذا، ومن يراها، وكيف تحذفها. ATHAR Moments privacy policy.",
+  alternates: { canonical: "/privacy" },
+};
 
 /**
  * سياسة الخصوصية — شرط المتجرين، ومطلبُ نظام حماية البيانات الشخصية

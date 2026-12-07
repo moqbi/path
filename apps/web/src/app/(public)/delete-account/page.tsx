@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { DeleteForm } from "./form";
 import { DocSection, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "حذف الحساب · آثار مومنتس" };
+export const metadata: Metadata = {
+  title: "حذف الحساب · آثار مومنتس",
+  description: "احذف حسابك في آثار مومنتس وكل بياناته نهائياً من الموقع أو من داخل التطبيق.",
+  alternates: { canonical: "/delete-account" },
+};
 
 /**
  * حذف الحساب من الموقع.

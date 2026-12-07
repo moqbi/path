@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd, SITE_DESCRIPTION, absolute } from "@/components/json-ld";
 import { AthrMark, AthrWordmark } from "@/components/brand";
 import { lines, siteImage, siteImages, siteShots, siteStickers, siteText, storeUrl } from "@/lib/site";
 import { ShotsCarousel } from "./shots-carousel";
@@ -244,6 +246,8 @@ function Stamp({ text, href }: { text: string; href?: string }) {
   );
 }
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function LandingPage() {
   const text = await siteText();
   const hero = await siteImage("hero");
@@ -253,9 +257,46 @@ export default async function LandingPage() {
   const ios = storeUrl(text["store.ios"]);
   const android = storeUrl(text["store.android"]);
   const huawei = storeUrl(text["store.huawei"]);
+  const stores = [ios, android, huawei].filter((url): url is string => Boolean(url));
+  /*
+    من هو الموقع لقوقل (القاعدة ٥٣٠): منظّمةٌ بشعارها وحساباتها، وتطبيقٌ بمتجريه —
+    فيظهر الاسمُ والشعار في النتائج بدل رابطٍ عارٍ. ولا تقييمَ ولا عددَ تحميل: لا نكتب
+    ما لا نعرفه.
+  */
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "آثار مومنتس · ATHAR Moments",
+      alternateName: ["ATHAR Moments", "آثار", "ATHAR"],
+      url: absolute("/"),
+      logo: absolute("/icon.png"),
+      sameAs: stores,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "آثار مومنتس · ATHAR Moments",
+      alternateName: "ATHAR Moments",
+      url: absolute("/"),
+      inLanguage: "ar",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "MobileApplication",
+      name: "آثار مومنتس · ATHAR Moments",
+      operatingSystem: "iOS, Android",
+      applicationCategory: "SocialNetworkingApplication",
+      description: SITE_DESCRIPTION,
+      image: absolute("/og.png"),
+      offers: { "@type": "Offer", price: "0", priceCurrency: "SAR" },
+      ...(stores.length ? { installUrl: stores[0], sameAs: stores } : {}),
+    },
+  ];
 
   return (
     <div className="landing">
+      <JsonLd data={ld} />
       {/* ───────────── الرأس: بطاقةٌ وكلمةٌ عملاقة خلف الهاتف ───────────── */}
       <section>
         <div className="l-hero">

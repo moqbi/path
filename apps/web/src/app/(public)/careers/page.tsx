@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { ContactForm } from "../contact/form";
 import { DocSection, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "الوظائف · آثار مومنتس" };
+export const metadata: Metadata = {
+  title: "الوظائف · آثار مومنتس",
+  description: "انضم إلى فريق آثار مومنتس الصغير: وظائف التصميم والهندسة والمحتوى.",
+  alternates: { canonical: "/careers" },
+};
 
 const VALUES = [
   {

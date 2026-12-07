@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, absolute } from "@/components/json-ld";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AthrMark } from "@/components/brand";
@@ -25,7 +26,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${post.title} · مدونة آثار مومنتس`,
     description: post.excerpt || undefined,
-    openGraph: { title: post.title, description: post.excerpt || undefined, type: "article", images: image },
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      title: post.title,
+      description: post.excerpt || undefined,
+      type: "article",
+      publishedTime: post.publishedAt?.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
+      images: image,
+    },
     twitter: { card: image ? "summary_large_image" : "summary", title: post.title, description: post.excerpt || undefined },
   };
 }
@@ -38,8 +47,23 @@ export default async function BlogPostPage({ params }: Props) {
   const blocks = readBlocks(post.blocks);
   const similar = await similarPosts(post).catch(() => []);
 
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.excerpt || undefined,
+    datePublished: post.publishedAt?.toISOString(),
+    dateModified: post.updatedAt.toISOString(),
+    inLanguage: "ar",
+    image: post.coverMediaId ? absolute(`/api/site-media/${post.coverMediaId}`) : absolute("/og.png"),
+    author: post.author ? { "@type": "Person", name: post.author.name } : { "@type": "Organization", name: "آثار مومنتس" },
+    publisher: { "@type": "Organization", name: "آثار مومنتس · ATHAR Moments", logo: absolute("/icon.png") },
+    mainEntityOfPage: absolute(`/blog/${post.slug}`),
+  };
+
   return (
     <article>
+      <JsonLd data={ld} />
       <header className="page-hero blog-hero">
         <div className="mx-auto flex max-w-2xl flex-col items-center">
           <Link href="/blog" className="blog-back">

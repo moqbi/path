@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ContactForm } from "../contact/form";
 import { DocSection, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "فريق التجربة · آثار مومنتس" };
+export const metadata: Metadata = { title: "فريق التجربة · آثار مومنتس", robots: { index: false, follow: false } };
 
 const STEPS = [
   {

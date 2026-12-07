@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { ContactForm } from "./form";
 import { DocSection, PageBody, PageHero } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "تواصل معنا · آثار مومنتس" };
+export const metadata: Metadata = {
+  title: "تواصل معنا · آثار مومنتس",
+  description: "راسل فريق آثار مومنتس: الدعم الفني، والاقتراحات، والشكاوى، والبلاغات.",
+  alternates: { canonical: "/contact" },
+};
 
 function Icon({ children }: { children: React.ReactNode }) {
   return (

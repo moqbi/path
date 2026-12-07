@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NavProbe } from "@/components/nav";
 
 /* اللوحة وحدها تحمل اسمها؛ الجذر يحمل اسم المنتج للصفحات العامة. */
-export const metadata: Metadata = { title: "آثار مومنتس · لوحة التحكم" };
+export const metadata: Metadata = { title: "آثار مومنتس · لوحة التحكم", robots: { index: false, follow: false } };
 
 /**
  * اللوحة داخل هيكل الهاتف (`.shell`) على الجوّال كما هي في التطبيق،
