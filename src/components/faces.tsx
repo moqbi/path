@@ -254,11 +254,14 @@ export function CommentReacts({
   initial,
   viewerId,
   isPlus,
+  extra,
 }: {
   commentId: string;
   initial: CommentReactionRow[];
   viewerId: string;
   isPlus: boolean;
+  /** «رد» بجانب الوجه المبتسم (القاعدة ٥٢٤). */
+  extra?: React.ReactNode;
 }) {
   const [reactions, setReactions] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -343,6 +346,7 @@ export function CommentReacts({
         </div>
       ) : null}
 
+      <div className="flex items-center gap-3.5 empty:hidden">
       {/* بعد تفاعلك يغيب الوجهُ المبتسم: تفاعلُك قرصٌ فوقه، وضغطُه ينزعه فيعود. */}
       {mine ? null : (
         <button
@@ -352,11 +356,13 @@ export function CommentReacts({
             stop(event);
             setPicking(true);
           }}
-          className="self-start text-muted hover:text-ink-2"
+          className="text-muted hover:text-ink-2"
         >
           <SmileIcon size={18} />
         </button>
       )}
+      {extra}
+      </div>
       {error ? <p className="text-[11px] text-live">{error}</p> : null}
 
       {picking ? (

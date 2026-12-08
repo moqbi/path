@@ -1885,7 +1885,14 @@ export async function addComment(momentId: string, formData: FormData): Promise<
     ? []
     : String(formData.get("mentions") ?? "").split(",").filter((id) => /^c[a-z0-9]{20,32}$/.test(id)).slice(0, 10);
   const mentionIds = await mentionTargets(user.id, momentId, moment.authorId, text, wantedIds, moment.answersPrivate);
-  await prisma.comment.create({ data: { momentId, userId: user.id, body: text, stickerId, mentionIds } });
+  // الردُّ (القاعدة ٥٢٤) بشرط الخادم: التعليقُ على اللحظة نفسها وكاتبُه ممّن أُشير إليه فعلاً،
+  // وإلّا كُتب في آخر القائمة بلا خطأ.
+  const replyTo = String(formData.get("replyTo") ?? "");
+  const target = replyTo && /^c[a-z0-9]{20,32}$/.test(replyTo)
+    ? await prisma.comment.findFirst({ where: { id: replyTo, momentId }, select: { id: true, userId: true } })
+    : null;
+  const replyToId = target && mentionIds.includes(target.userId) ? target.id : null;
+  await prisma.comment.create({ data: { momentId, userId: user.id, body: text, stickerId, mentionIds, replyToId } });
   revalidatePath("/");
   revalidatePath(`/m/${momentId}`);
 }

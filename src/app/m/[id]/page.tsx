@@ -24,10 +24,13 @@ import { MomentVideo } from "@/components/moment-video";
 
 export default async function MomentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ reply?: string }>;
 }) {
   const { id } = await params;
+  const { reply } = await searchParams;
 
   const user = await currentUser();
   if (!user) redirect("/login");
@@ -41,6 +44,8 @@ export default async function MomentPage({
 
   const mine = moment.reactions.find((r) => r.userId === user.id) ?? null;
   const [faced] = await withFaces([moment], user.id);
+  // «رد» من الخطّ الزمنيّ (القاعدة ٥٢٤): الحقلُ يُفتح مكتوباً فيه «@فلان ».
+  const replyTarget = reply ? (moment.comments.find((comment) => comment.id === reply) ?? null) : null;
   const withNames = moment.tags.map((t) => t.user.name);
 
   return (
@@ -177,6 +182,7 @@ export default async function MomentPage({
                 moderate={user.canModerate}
                 trial={canTryStickers(user)}
                 isPlus={user.isPlus}
+                momentId={moment.id}
               />
             )}
           </section>
@@ -189,7 +195,15 @@ export default async function MomentPage({
           أقفل صاحبُ اللحظة التعليقات
         </p>
       ) : (
-      <CommentBar momentId={moment.id} isPlus={user.isPlus} />
+      <CommentBar
+        momentId={moment.id}
+        isPlus={user.isPlus}
+        reply={
+          replyTarget && replyTarget.user.id !== user.id
+            ? { momentId: moment.id, commentId: replyTarget.id, person: { id: replyTarget.user.id, name: replyTarget.user.name } }
+            : null
+        }
+      />
       )}
     </div>
   );
