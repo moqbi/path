@@ -70,6 +70,8 @@ export const momentShape = {
       editedAt: true,
       // من أُشير إليه (القاعدة ٣٨٧).
       mentionIds: true,
+      // تفاعلُ التعليق (القاعدة ٥٢٤).
+      reactions: { select: { kind: true, emoji: true, userId: true }, orderBy: { createdAt: "asc" } },
       createdAt: true,
       user: {
         select: {
@@ -117,12 +119,32 @@ export function shapeFor(userId: string) {
   };
 }
 
-export type FeedMoment = Awaited<ReturnType<typeof timeline>>[number];
+export type FeedMoment = Awaited<ReturnType<typeof timeline>>[number] & {
+  /** وجوهُ اللحظة في صفّين و«+N» (القاعدة ٥٢٦) — من `withFaces` حيث تحملها الصفحة. */
+  faces?: import("@/lib/faces").Face[];
+  people?: number;
+  /** في مفضّلة القارئ (القاعدة ٥٢٥). */
+  saved?: boolean;
+};
 
 /** الخط الزمني: لحظات الدائرة ولحظاتك، الأحدث أولاً. */
 export async function timeline(userId: string) {
   return prisma.moment.findMany({
     where: await visibleWhere(userId),
+    select: shapeFor(userId),
+    orderBy: { createdAt: "desc" },
+    take: 60,
+  });
+}
+
+/**
+ * «المفضلة» (القاعدة ٥٢٥) — نسخةُ `savedTimeline` في الخادم: ما حفظه صاحبُها **وما زال يراه**
+ * (`visibleWhere`)، فلحظةٌ لم تعد تُرى لا تُعرض ولو حُفظت.
+ */
+export async function savedTimeline(userId: string) {
+  const where = await visibleWhere(userId);
+  return prisma.moment.findMany({
+    where: { AND: [where, { saves: { some: { userId } } }] },
     select: shapeFor(userId),
     orderBy: { createdAt: "desc" },
     take: 60,

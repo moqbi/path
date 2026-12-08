@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withFaces } from "@/lib/faces";
 import { LinkedText } from "@/components/linked-text";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
@@ -71,8 +72,10 @@ export default async function ProfilePage({
     prisma.stickerPurchase.count({ where: { userId: user.id, giftedById: { not: null } } }),
   ]);
 
-  const days: { label: string; items: typeof mine }[] = [];
-  for (const moment of mine) {
+  const days: { label: string; items: typeof faced }[] = [];
+  // وجوهُ كلّ لحظةٍ في صفّين و«+N» (القاعدة ٥٢٦).
+  const faced = await withFaces(mine, user.id);
+  for (const moment of faced) {
     const label = dayLabel(moment.createdAt);
     const last = days.at(-1);
     if (last && last.label === label) last.items.push(moment);

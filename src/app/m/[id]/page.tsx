@@ -1,4 +1,6 @@
 import { notFound, redirect } from "next/navigation";
+import { withFaces } from "@/lib/faces";
+import { FaceRows } from "@/components/faces";
 import { mentionPeople } from "@/lib/mentions";
 import { WithNames } from "@/components/with-names";
 import { currentUser } from "@/lib/auth";
@@ -7,7 +9,7 @@ import { momentById } from "@/lib/feed";
 import { CommentBar } from "./comment-bar";
 import { Avatar, NameTag, ScreenHeader } from "@/components/ui";
 import { SeenTracker } from "@/components/interactive";
-import { Reactions, Reactors } from "@/components/reactions";
+import { Reactions } from "@/components/reactions";
 import { AuthorSummary } from "@/components/author-panel";
 import { LockIcon, PrivateIcon } from "@/components/icons";
 import { CommentList } from "@/components/comments";
@@ -38,6 +40,7 @@ export default async function MomentPage({
   if (!(await canReachMoment(user.id, moment.id))) notFound();
 
   const mine = moment.reactions.find((r) => r.userId === user.id) ?? null;
+  const [faced] = await withFaces([moment], user.id);
   const withNames = moment.tags.map((t) => t.user.name);
 
   return (
@@ -137,9 +140,10 @@ export default async function MomentPage({
               <div className="mb-3">
                 <AuthorSummary momentId={moment.id} locked={moment.commentsLocked} />
               </div>
-            ) : moment.reactions.length > 0 ? (
+            ) : faced.faces.length > 0 ? (
+              /* وجوهُ اللحظة في صفّين و«+N» (القاعدة ٥٢٦). */
               <div className="mb-3">
-                <Reactors reactions={moment.reactions} viewerId={user.id} />
+                <FaceRows momentId={moment.id} faces={faced.faces} people={faced.people} />
               </div>
             ) : null}
             <Reactions
@@ -172,6 +176,7 @@ export default async function MomentPage({
                 people={mentionPeople(moment, null)}
                 moderate={user.canModerate}
                 trial={canTryStickers(user)}
+                isPlus={user.isPlus}
               />
             )}
           </section>

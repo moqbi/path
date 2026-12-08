@@ -5,6 +5,7 @@ import { relative } from "@/lib/format";
 import { BASE } from "@/lib/base";
 import { CommentSwipe } from "@/components/comment-swipe";
 import { LinkPreview } from "@/components/link-preview";
+import { CommentReacts } from "@/components/faces";
 
 /**
  * التعليقات: كلّ تعليق في فقاعته — صورة صاحبه، ثم اسمه ووقته، ثم نصّه.
@@ -23,6 +24,8 @@ export type CommentShape = {
   editedAt?: Date | null;
   /** من أُشير إليه بـ@ (القاعدة ٣٨٧). */
   mentionIds?: string[];
+  /** تفاعلُ التعليق (القاعدة ٥٢٤). */
+  reactions?: { kind: string; emoji: string | null; userId: string }[];
   user: {
     id: string;
     name: string;
@@ -42,7 +45,10 @@ export function CommentList({
   moderate = false,
   trial = false,
   people,
+  isPlus = false,
 }: {
+  /** الإيموجي الحرّ على التعليق لآثار+ (القاعدة ٥٢٤). */
+  isPlus?: boolean;
   /** من قد يُشار إليه — «@اسمُه» رابطٌ إلى ملفّه (القاعدة ٣٨٧). وبلاه معلّقو القائمة. */
   people?: MentionPerson[];
   /** تعديلُ التعليق بالسحب (القاعدة ٣١٩) — للمشرفين يجرّبونه أوّلاً (`canTryStickers`). */
@@ -123,6 +129,7 @@ export function CommentList({
                   <LinkPreview text={comment.body} className="mt-1.5" />
                 </>
               )}
+              <CommentReacts commentId={comment.id} initial={comment.reactions ?? []} viewerId={viewerId} isPlus={isPlus} />
             </div>
            </div>
            </CommentSwipe>

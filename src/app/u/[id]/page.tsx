@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { withFaces } from "@/lib/faces";
 import { LinkedText } from "@/components/linked-text";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
@@ -174,7 +175,8 @@ export default async function FriendProfilePage({
   const fresh = trial && friend;
   const tab = fresh && tabParam === "together" && viewer.isPlus ? "together" : "moments";
   const [shown, ring] = await Promise.all([
-    tab === "together" ? togetherMoments(viewer.id, id) : Promise.resolve(moments),
+    // وجوهُ كلّ لحظةٍ في صفّين و«+N» (القاعدة ٥٢٦).
+    withFaces(tab === "together" ? await togetherMoments(viewer.id, id) : moments, viewer.id),
     fresh ? storyRings(viewer.id).then((rings) => rings.find((r) => r.userId === id) ?? null) : Promise.resolve(null),
   ]);
 

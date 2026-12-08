@@ -27,6 +27,7 @@ import { mapsUrl } from "@/lib/maps";
 import { PlaceLink } from "@/components/place-link";
 import { Reactors } from "@/components/reactions";
 import { AuthorFaces } from "@/components/author-panel";
+import { FaceRows, MomentActions } from "@/components/faces";
 import { CommentList } from "@/components/comments";
 import { MomentEditSwipe } from "@/components/edit-sheet";
 import { PulseRings } from "@/components/pulse-rings";
@@ -187,11 +188,13 @@ function Comments({
   viewerId,
   moderate = false,
   trial = false,
+  isPlus = false,
 }: {
   moment: FeedMoment;
   viewerId: string;
   moderate?: boolean;
   trial?: boolean;
+  isPlus?: boolean;
 }) {
   if (moment.comments.length === 0) return null;
   const hidden = moment._count.comments - moment.comments.length;
@@ -205,6 +208,7 @@ function Comments({
         moderate={moderate}
         trial={trial}
         people={mentionPeople(moment, null)}
+        isPlus={isPlus}
       />
       {hidden > 0 ? (
         <Link href={`/m/${moment.id}`} className="text-[11.5px] font-semibold text-clay-ink">
@@ -225,37 +229,35 @@ function Bubble({
   viewerId,
   moderate = false,
   trial = false,
+  isPlus = false,
 }: {
   moment: FeedMoment;
   viewerId: string;
   moderate?: boolean;
   trial?: boolean;
+  isPlus?: boolean;
 }) {
   const hasComments = moment.comments.length > 0;
-  const hasReactions = moment.reactions.length > 0;
-  // لصاحبها صفُّ من شاهد ومن تفاعل (القاعدة ٢٠٢) — لا يُعرف عددُه قبل الجلب،
-  // فالقالبُ يُرسم له بالتعليقات وحدها حين لا يتفاعل أحد.
-  if (moment.author.id === viewerId) {
-    return (
-      <div className="mt-2 flex flex-col gap-2.5 empty:hidden">
-        <AuthorFaces momentId={moment.id} />
-        {hasComments ? (
-          <div className="rounded-2xl border border-line bg-card px-3 py-2.5">
-            <Comments moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} />
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-  if (!hasComments && !hasReactions) return null;
+  const hasFaces = moment.faces ? moment.faces.length > 0 : moment.author.id === viewerId || moment.reactions.length > 0;
+  if (!hasComments && !hasFaces) return null;
 
   return (
-    <div className="mt-2 rounded-2xl border border-line bg-card px-3 py-2.5">
-      {hasReactions ? <Reactors reactions={moment.reactions} viewerId={viewerId} /> : null}
-      {hasReactions && hasComments ? <div className="my-2.5 h-px bg-line" /> : null}
-      <Comments moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} />
+    <div className="mt-2 rounded-2xl border border-line bg-card px-3 py-2.5 empty:hidden">
+      <MomentFaces moment={moment} viewerId={viewerId} />
+      {hasFaces && hasComments ? <div className="my-2.5 h-px bg-line" /> : null}
+      <Comments moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} isPlus={isPlus} />
     </div>
   );
+}
+
+/**
+ * وجوهُ اللحظة (القاعدة ٥٢٦): صفّان بـ«+N» للجميع حين تحملها الصفحة (`withFaces`)، وإلّا ما كان —
+ * لصاحبها صفُّ من شاهد، ولغيره من تفاعل.
+ */
+function MomentFaces({ moment, viewerId }: { moment: FeedMoment; viewerId: string }) {
+  if (moment.faces) return <FaceRows momentId={moment.id} faces={moment.faces} people={moment.people ?? moment.faces.length} />;
+  if (moment.author.id === viewerId) return <AuthorFaces momentId={moment.id} />;
+  return moment.reactions.length > 0 ? <Reactors reactions={moment.reactions} viewerId={viewerId} /> : null;
 }
 
 /** علامةُ القصّة والنوت على صورة صاحب اللحظة (القاعدة ٣١٩). */
@@ -586,7 +588,7 @@ export function MomentCard({
                   <Photo mediaId={moment.mediaId} ratio={momentRatio(moment)} rounded x={moment.photoX ?? 50} y={moment.photoY ?? 50} more={moment.photos?.map((photo) => photo.mediaId)} morePos={moment.photos?.map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 }))} />
                 </div>
               ) : null}
-              <Bubble moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} />
+              <Bubble moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} isPlus={isPlus} />
             </>
           }
         />
@@ -725,16 +727,14 @@ export function MomentCard({
           }
           footer={
             <div className="px-4 pb-3 pt-2">
-              {moment.author.id === viewerId ? (
-                /* لصاحبها صفٌّ واحد: من تفاعل ومن شاهد باهتاً (القاعدة ٢٠٢). */
-                <AuthorFaces momentId={moment.id} />
-              ) : moment.reactions.length > 0 ? (
-                <Reactors reactions={moment.reactions} viewerId={viewerId} />
-              ) : null}
+              <MomentFaces moment={moment} viewerId={viewerId} />
               {moment.comments.length > 0 ? (
                 <div className="mt-2.5 border-t border-line pt-2.5">
-                  <Comments moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} />
+                  <Comments moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} isPlus={isPlus} />
                 </div>
+              ) : null}
+              {moment.faces ? (
+                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} />
               ) : null}
             </div>
           }

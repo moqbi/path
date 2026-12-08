@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { HomeIcon, PrivateIcon, SparkIcon, WithIcon } from "@/components/icons";
+import { BookmarkIcon, HomeIcon, PrivateIcon, SparkIcon, WithIcon } from "@/components/icons";
 
 const ITEMS = [
   { key: "", label: "اللحظات", href: "/", Icon: HomeIcon },
   { key: "private", label: "الخاصة", href: "/?view=private", Icon: PrivateIcon },
+  { key: "saved", label: "المفضلة", href: "/?view=saved", Icon: BookmarkIcon },
   { key: "together", label: "آثارنا", href: "/?view=together", Icon: WithIcon },
 ] as const;
 
 /**
- * عدساتُ الخطّ الزمنيّ الثلاث — نسخةُ `Lenses` في الجوّال (القاعدة ٢٦١): قرصٌ
- * كهرمانيّ فاتح، والمفتوحةُ على بطاقة. و«آثارنا» لغير المشترك تأخذه إلى صفحته.
+ * عدساتُ الخطّ الزمنيّ الأربع — نسخةُ `Lenses` في الجوّال (القاعدتان ٢٦١ و٥٢٥): قرصٌ
+ * كهرمانيّ فاتح، والمفتوحةُ على بطاقة. «اللحظات» و«الخاصة» باسميهما دائماً، و«المفضلة»
+ * و«آثارنا» أيقونتان إلّا مفتوحتين (القاعدة ٥٣١). و«آثارنا» لغير المشترك تأخذه إلى صفحته.
  */
 export function Lenses({ view, isPlus }: { view: string; isPlus: boolean }) {
   return (
@@ -26,7 +28,9 @@ export function Lenses({ view, isPlus }: { view: string; isPlus: boolean }) {
             key={key || "all"}
             href={locked ? "/subscribe" : href}
             aria-current={on ? "page" : undefined}
-            className="flex items-center gap-1 rounded-full px-[9px] text-[12px] font-bold"
+            aria-label={label}
+            title={label}
+            className="flex items-center gap-1 rounded-full px-[7px] text-[12px] font-bold"
             style={{
               height: 28,
               background: on ? "var(--color-card)" : "transparent",
@@ -34,7 +38,7 @@ export function Lenses({ view, isPlus }: { view: string; isPlus: boolean }) {
             }}
           >
             {locked ? <SparkIcon size={12} /> : <Icon size={13} />}
-            {label}
+            {on || key === "" || key === "private" ? label : null}
           </Link>
         );
       })}
