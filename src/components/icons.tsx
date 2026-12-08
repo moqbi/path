@@ -307,6 +307,13 @@ export const PlayIcon = ({ size = 20, className }: IconProps) => (
   </svg>
 );
 
+/** علامةُ المفضلة (القاعدة ٥٢٥) — ممتلئةً حين تُحفظ. */
+export const BookmarkIcon = ({ size = 20, className, filled = false }: IconProps & { filled?: boolean }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-4.2L5.5 20V5a1 1 0 0 1 1-1z" fill={filled ? "currentColor" : "none"} />
+  </svg>
+);
+
 export const MessageIcon = ({ size = 20, className }: IconProps) => (
   <svg {...base(size)} className={className}>
     <path d="M20 15.5a2.5 2.5 0 0 1-2.5 2.5H8l-4 3V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5Z" />

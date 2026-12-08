@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { withFaces } from "@/lib/faces";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { circleIds } from "@/lib/circle";
-import { privateTimeline, timeline } from "@/lib/feed";
+import { privateTimeline, savedTimeline, timeline } from "@/lib/feed";
 import { friendshipSince, togetherMoments } from "@/lib/together";
 import { MomentCard } from "@/components/moment-card";
 import { Avatar, Empty, NameTag } from "@/components/ui";
@@ -58,7 +59,7 @@ export default async function TimelinePage({
     : undefined;
 
   const params = await searchParams;
-  const view = params.view === "private" || params.view === "together" ? params.view : "";
+  const view = params.view === "private" || params.view === "saved" || params.view === "together" ? params.view : "";
   const withId = view === "together" ? (params.with ?? "") : "";
   // «آثارنا» من مزايا آثار+ — من اختارها بلا اشتراكٍ يُؤخذ إلى صفحته.
   if (view === "together" && !user.isPlus) redirect("/subscribe");
@@ -73,14 +74,19 @@ export default async function TimelinePage({
     unseenCount(user.id).catch(() => 0),
   ]);
 
-  const moments =
+  // وجوهُ كلّ لحظةٍ في صفّين و«+N» (القاعدة ٥٢٦) — ثلاثةُ استعلاماتٍ للصفحة كلّها.
+  const moments = await withFaces(
     view === "private"
       ? await privateTimeline(user.id)
+      : view === "saved"
+        ? await savedTimeline(user.id)
       : view === "together"
         ? withId && ids.includes(withId)
           ? await togetherMoments(user.id, withId)
           : []
-        : await timeline(user.id);
+        : await timeline(user.id),
+    user.id,
+  );
 
   const friend =
     withId && ids.includes(withId)
@@ -298,6 +304,8 @@ export default async function TimelinePage({
             title={
               view === "private"
                 ? "ما فيه لحظات خاصة"
+                : view === "saved"
+                  ? "ما حفظت لحظات بعد"
                 : view === "together"
                   ? "ما فيه آثار بعد"
                   : "خطك الزمني فارغ"
@@ -305,6 +313,8 @@ export default async function TimelinePage({
             hint={
               view === "private"
                 ? "عند النشر اختر «من يراها» — تصنيفاً من أصدقائك أو أشخاصاً بأعيانهم."
+                : view === "saved"
+                  ? "اضغط علامة الحفظ أسفل أي لحظة لتجدها هنا."
                 : view === "together"
                   ? "أشِر إليه في لحظة، أو تفاعل مع لحظاته — وسيبدأ الخطّ المشترك."
                   : "اضغط الزائد وانشر لحظتك الأولى، أو انتظر أحداً من أصدقائك ينشر."
