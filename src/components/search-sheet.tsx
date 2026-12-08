@@ -13,29 +13,12 @@ const glass = { background: "rgba(255,255,255,.08)", borderRadius: 16 } as const
 const EXAMPLES = ["نورة", "الرياض", "قهوة", "مع خالد"];
 
 /**
- * البحثُ الذكيّ — نسخةُ `apps/mobile/components/search-sheet.tsx` (القاعدة ٣٣٥): عدسةٌ
- * بين «آثار+» والجرس تفتح نافذةً زجاجيّة. سطرٌ واحد يُفهم، والنتائجُ أصدقاءُ بأثرهم
- * المشترك، فأماكن، فمدن، فلحظات — من الخادم نفسه (`smartSearch`).
+ * البحثُ الذكيّ — نسخةُ `apps/mobile/components/search-sheet.tsx`: نافذةٌ زجاجيّة يفتحها شريطُ
+ * البحث المخفيّ تحت الغلاف (القاعدة ٥٣٦). سطرٌ واحد يُفهم، والنتائجُ أصدقاءُ بأثرهم المشترك،
+ * فأماكن، فمدن، فلحظات — من الخادم نفسه (`smartSearch`).
  */
-export function SearchButton({ isPlus }: { isPlus: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="البحث الذكي"
-        className="flex h-10 w-10 items-center justify-center rounded-full"
-        style={{ background: "rgba(255,255,255,.08)", color: "var(--color-chrome-ink)" }}
-      >
-        <SearchIcon size={19} />
-      </button>
-      {open ? <Body isPlus={isPlus} close={() => setOpen(false)} /> : null}
-    </>
-  );
-}
-
-function Body({ isPlus, close }: { isPlus: boolean; close: () => void }) {
+/** النافذةُ نفسها — يفتحها شريطُ البحث المخفيّ فوق الخطّ الزمنيّ (القاعدة ٥٣٦). */
+export function SearchSheet({ isPlus, close }: { isPlus: boolean; close: () => void }) {
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
   const [data, setData] = useState<SearchResult | null>(null);

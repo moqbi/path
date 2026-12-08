@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshIcon } from "@/components/icons";
+import { RefreshIcon, SearchIcon } from "@/components/icons";
+import { SearchSheet } from "@/components/search-sheet";
 import { LogoRefresh } from "@/components/logo-refresh";
 import { CoverLayer } from "@/components/ui";
 import { playRefresh } from "@/lib/sound";
@@ -11,6 +12,8 @@ const COVER = 176;
 /** أقصى ما يتمدّد الغلاف بالسحب، وحدّ الإفلات الذي يعني «حدّث». */
 const MAX_PULL = 96;
 const TRIGGER = 56;
+/** سحبةٌ قصيرة تكفي لإظهار شريط البحث. */
+const REVEAL = 20;
 const rubber = (delta: number) => (delta <= 0 ? 0 : MAX_PULL * (1 - Math.exp(-delta / 130)));
 
 /**
@@ -36,7 +39,13 @@ export function TimelineHead({
   since,
   children,
   logo = false,
+  search,
 }: {
+  /**
+   * شريطُ البحث المخفيّ (القاعدة ٥٣٦): يُمرَّر اشتراكُ صاحبه، وبلاه لا شريط.
+   * السحبةُ الأولى تُظهره، والثانيةُ وهو ظاهرٌ تُحدّث وتُخفيه.
+   */
+  search?: { isPlus: boolean };
   /** مؤشّرُ التحديث بالشعار (القاعدة ٣٢١) — للمالك وممنوحي اللوحة كلّها. */
   logo?: boolean;
   coverMediaId: string | null;
@@ -59,6 +68,14 @@ export function TimelineHead({
   const [pull, setPull] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [pending, start] = useTransition();
+  const [bar, setBar] = useState(false);
+  const barRef = useRef(false);
+  const [sheet, setSheet] = useState(false);
+
+  function showBar(on: boolean) {
+    barRef.current = on;
+    setBar(on);
+  }
 
   function set(value: number) {
     pulled.current = value;
@@ -73,7 +90,13 @@ export function TimelineHead({
 
   function release() {
     setDragging(false);
-    if (pulled.current >= TRIGGER) refresh();
+    if (search && !barRef.current) {
+      // السحبةُ الأولى تُظهر الشريطَ وحده مهما طالت (القاعدة ٥٣٦).
+      if (pulled.current >= REVEAL) showBar(true);
+    } else if (pulled.current >= TRIGGER) {
+      refresh();
+      if (search) showBar(false);
+    }
     set(0);
   }
 
@@ -134,6 +157,45 @@ export function TimelineHead({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // التمريرُ إلى أسفل يُخفي الشريط، وعجلةُ الفأرة في أعلى الصفحة سحبةٌ كالإصبع:
+  // دفعةٌ أولى تُظهره، ودفعةٌ ثانيةٌ أطول وهو ظاهرٌ تُحدّث (القاعدة ٥٣٦).
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el || !search) return;
+    let sum = 0;
+    let used = false;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      if (el.scrollTop > 40 && barRef.current) showBar(false);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (el.scrollTop > 0 || event.deltaY >= 0) return;
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        sum = 0;
+        used = false;
+      }, 260);
+      if (used) return;
+      sum -= event.deltaY;
+      if (!barRef.current && sum >= 60) {
+        used = true;
+        showBar(true);
+      } else if (barRef.current && sum >= 220) {
+        used = true;
+        refresh();
+        showBar(false);
+      }
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      clearTimeout(idle);
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("wheel", onWheel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(search)]);
+
   // الفأرة: للمتصفح على الحاسب، حيث لا لمس أصلاً.
   const mouse = useRef<number | null>(null);
 
@@ -187,7 +249,7 @@ export function TimelineHead({
               // قرصٌ داكن لا شفّاف: بلا درعٍ على الغلاف كان الأبيضُ يذوب في صورةٍ فاتحة.
               style={{ background: "rgba(14,26,36,.38)", color: "#fff" }}
             >
-              {logo && (pending || pull > 0) ? (
+              {logo && (pending || (pull > 0 && (!search || bar))) ? (
                 // والجلبُ الجاري شعارُ التطبيق يتنفّس وقوسُه يدور (القاعدة ٣٢١)، وقبله وهو
                 // يسحب العلامةُ ثابتةٌ والقوسُ وحده يدور حتى يُفلت (القاعدة ٣٤٧).
                 <LogoRefresh size={22} held={!pending} />
@@ -195,7 +257,7 @@ export function TimelineHead({
               <span
                 style={{
                   display: "block",
-                  transform: `rotate(${pull * 3.4}deg)`,
+                  transform: `rotate(${!search || bar ? pull * 3.4 : 0}deg)`,
                   transition: dragging ? "none" : "transform 300ms ease",
                   animation: spinning ? "athr-spin 900ms linear infinite" : undefined,
                 }}
@@ -225,6 +287,26 @@ export function TimelineHead({
             </div>
           </div>
         </div>
+        {/* شريطُ البحث المخفيّ تحت الغلاف (القاعدة ٥٣٦) — يُفتح بالسحب ويُطوى بالتمرير. */}
+        {search ? (
+          <div
+            className="overflow-hidden px-4"
+            style={{ height: bar ? 52 : 0, opacity: bar ? 1 : 0, transition: "height 220ms ease, opacity 180ms ease" }}
+            aria-hidden={!bar}
+          >
+            <button
+              type="button"
+              tabIndex={bar ? 0 : -1}
+              onClick={() => setSheet(true)}
+              className="mt-2 flex h-10 w-full items-center gap-2 rounded-full px-4 text-[13.5px]"
+              style={{ background: "var(--color-card)", border: "1px solid var(--color-line)", color: "var(--color-muted)" }}
+            >
+              <SearchIcon size={17} />
+              ابحث عن لحظة، مكان، مدينة، أو صديق
+            </button>
+          </div>
+        ) : null}
+        {sheet && search ? <SearchSheet isPlus={search.isPlus} close={() => setSheet(false)} /> : null}
         <div style={{ height: 8 }} />
       </div>
 
