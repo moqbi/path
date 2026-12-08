@@ -34,20 +34,6 @@ export const circleRoutes = new Hono()
     async (c) => c.json({ people: await discover.findPeople(me(c), c.req.valid("json").q) }),
   )
 
-  /**
-   * جهاتُ الاتصال (القاعدة ٥٣٤): تجزئاتُ البريد لا العناوين، ألفٌ في الطلب وثلاثةُ طلباتٍ
-   * في اليوم — فلا يُخمَّن بها من مسجّلٌ عندنا.
-   */
-  .post(
-    "/contacts",
-    rateLimitUser(3, 86_400),
-    zValidator(
-      "json",
-      z.object({ hashes: z.array(z.string().regex(/^[0-9a-fA-F]{64}$/)).max(discover.CONTACT_BATCH) }),
-    ),
-    async (c) => c.json(maskPresence({ people: await discover.contactMatches(me(c), c.req.valid("json").hashes) })),
-  )
-
   /** وجهاً لوجه: منارةٌ تعيش دقيقةً ومن حولك على كيلومتر، وتنبيهُ من فعّله (القاعدتان ٢٨٠ و٢٨٢). */
   .post(
     "/nearby",

@@ -1,1 +1,0 @@
-ALTER TABLE "User" ADD COLUMN "findByContacts" BOOLEAN NOT NULL DEFAULT false;
