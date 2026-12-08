@@ -1,5 +1,6 @@
 "use client";
 
+import { BirthSelect } from "@/components/birth-select";
 import { useActionState, useEffect, useState } from "react";
 import { signIn, signUp } from "@/app/actions";
 import { useGoogleLogin } from "./google";
@@ -203,7 +204,7 @@ export function LoginForm({ deleted = false, verify = "" }: { deleted?: boolean;
                   /* تاريخ الميلاد (القاعدة ٥٠١): إلزاميّ، ولا يظهر لأحد. */
                   <label className="flex flex-col gap-1 text-[12px]" style={{ color: "#b9b2a8" }}>
                     تاريخ ميلادك — للتأكد من أهليتك، ولا يظهر لأحد
-                    <input name="birthDate" type="date" required className="ls-field" max={new Date().toISOString().slice(0, 10)} />
+                    <BirthSelect name="birthDate" fieldClass="ls-field min-w-0 px-2" />
                   </label>
                 ) : null}
                 <input name="email" type="email" autoComplete="email" required placeholder="البريد" className="ls-field" />

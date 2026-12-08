@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Portal } from "@/components/sheet";
+import { BirthSelect } from "@/components/birth-select";
 import { Avatar, NameTag } from "@/components/ui";
 import { ReportSheet } from "@/components/comment-swipe";
 import { useGoBack } from "@/components/nav";
@@ -752,17 +753,8 @@ function BirthGate({ onDone }: { onDone: (state: WorldState) => void }) {
           نحتاج تاريخ ميلادك للتأكد من أهليتك. «اكتشف العالم» لمن بلغ ١٨ سنة فأكثر، والتاريخ خاص لا يظهر لأحد ولا يُغيَّر بعد حفظه إلا عبر الدعم.
         </p>
         <div className="mt-5 w-full rounded-[22px] p-4" style={{ background: GLASS, border: `1px solid ${GLASS_LINE}` }}>
-          <label className="block text-[12.5px] text-white/70">
-            تاريخ الميلاد
-            <input
-              type="date"
-              value={birth}
-              max={new Date().toISOString().slice(0, 10)}
-              onChange={(event) => setBirth(event.target.value)}
-              className="mt-1.5 block h-[50px] w-full rounded-xl px-3 text-[16px] text-white outline-none"
-              style={{ background: "rgba(255,255,255,.08)", border: `1px solid ${GLASS_LINE}`, colorScheme: "dark" }}
-            />
-          </label>
+          <p className="mb-1.5 text-[12.5px] text-white/70">تاريخ الميلاد</p>
+          <BirthSelect onChange={setBirth} />
         </div>
         {problem ? <p className="mt-2.5 text-[13px]" style={{ color: LIVE }}>{problem}</p> : null}
         <button
@@ -829,14 +821,9 @@ function CorrectionBox({ correction, onDone }: { correction: WorldCorrection | n
           <p className="mt-1.5 text-center text-[13px] leading-[21px]" style={{ color: MUTED }}>
             تراجعه الإدارة قبل أن يُعتمد، وقد تطلب منك ما يثبته عبر الدعم. والتاريخ لا يظهر لأحد.
           </p>
-          <input
-            type="date"
-            value={birth}
-            max={new Date().toISOString().slice(0, 10)}
-            onChange={(event) => setBirth(event.target.value)}
-            className="mt-3 h-12 w-full rounded-xl px-2.5 text-[15.5px] outline-none"
-            style={{ background: "#EFE9DD", color: INK }}
-          />
+          <div className="mt-3 w-full">
+            <BirthSelect tone="light" onChange={setBirth} fieldClass="h-12 min-w-0 rounded-xl px-1.5 text-[15px] outline-none" />
+          </div>
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}

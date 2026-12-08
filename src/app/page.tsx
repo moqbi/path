@@ -20,7 +20,6 @@ import { welcome } from "@/lib/welcome";
 import { weeklyFor, weeklyShown } from "@/lib/weekly";
 import { AthrHeaderMark } from "@/components/brand";
 import { BellIcon, GlobeIcon, SparkIcon, StoreIcon } from "@/components/icons";
-import { SearchButton } from "@/components/search-sheet";
 import { unseenCount } from "@/lib/notifications";
 import { Lenses } from "@/components/lenses";
 import { canTryStickers } from "@/lib/stickers";
@@ -149,8 +148,6 @@ export default async function TimelinePage({
             آثار+
           </Link>
 
-          {/* البحثُ الذكيّ بين آثار+ والجرس (القاعدة ٣٣٥) — مقابلَ نسخة التطوير. */}
-          {trial ? <SearchButton isPlus={user.isPlus} /> : null}
 
           {/* «اكتشف العالم» كرةٌ في الرأس كالجوّال (القاعدة ٥٠١). */}
           <Link
@@ -208,6 +205,7 @@ export default async function TimelinePage({
 
       <TimelineHead
         logo={trial}
+        search={{ isPlus: user.isPlus }}
         coverMediaId={user.coverMediaId}
         themeCoverMediaId={user.background?.coverMediaId}
         coverSpec={user.background?.spec ?? null}

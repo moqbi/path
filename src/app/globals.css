@@ -1508,10 +1508,9 @@ body:has(.login-page) {
   .world-card-inner { transition: none; }
 }
 
-/* رأسُ اللحظات بخمسة أقراصٍ و«آثار+» (البحث والكرة — القاعدة ٥٣٥): على الشاشة الضيّقة تصغر فلا تعلو العلامة. */
+/* رأسُ اللحظات بأقراصه و«آثار+» (القاعدة ٥٣٥): على الشاشة الضيّقة تصغر فلا تعلو العلامة. */
 @media (max-width: 430px) {
   .head-acts { gap: 4px; }
-  header:has(.head-acts) .athr-word { display: none; }
   .head-acts > a[aria-label], .head-acts > button { width: 34px; height: 34px; }
   .head-acts > a:not([aria-label]) { padding-inline: 9px; }
 }
