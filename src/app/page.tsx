@@ -1,3 +1,4 @@
+import { NoticeBanner } from "@/components/notice-banner";
 import Link from "next/link";
 import { withFaces } from "@/lib/faces";
 import { redirect } from "next/navigation";
@@ -18,7 +19,7 @@ import { WeeklyCard } from "@/components/weekly-card";
 import { welcome } from "@/lib/welcome";
 import { weeklyFor, weeklyShown } from "@/lib/weekly";
 import { AthrHeaderMark } from "@/components/brand";
-import { BellIcon, SparkIcon, StoreIcon } from "@/components/icons";
+import { BellIcon, GlobeIcon, SparkIcon, StoreIcon } from "@/components/icons";
 import { SearchButton } from "@/components/search-sheet";
 import { unseenCount } from "@/lib/notifications";
 import { Lenses } from "@/components/lenses";
@@ -132,7 +133,7 @@ export default async function TimelinePage({
     <div className="screen">
       <header className="chrome flex items-center justify-between px-5 pb-3 pt-4">
         <AthrHeaderMark />
-        <div className="flex items-center gap-1.5">
+        <div className="head-acts flex items-center gap-1.5">
           {/* «آثار+» قبل الرسائل: بابُ الاشتراك ومزاياه، لا زرّ دفعٍ مباشر. */}
           <Link
             href="/subscribe"
@@ -150,6 +151,17 @@ export default async function TimelinePage({
 
           {/* البحثُ الذكيّ بين آثار+ والجرس (القاعدة ٣٣٥) — مقابلَ نسخة التطوير. */}
           {trial ? <SearchButton isPlus={user.isPlus} /> : null}
+
+          {/* «اكتشف العالم» كرةٌ في الرأس كالجوّال (القاعدة ٥٠١). */}
+          <Link
+            href="/world"
+            aria-label="اكتشف العالم"
+            title="اكتشف العالم"
+            className="flex h-10 w-10 items-center justify-center rounded-full"
+            style={{ background: "rgba(255,255,255,.08)", color: "var(--color-chrome-ink)" }}
+          >
+            <GlobeIcon size={20} />
+          </Link>
 
           {/*
             المتجرُ هنا لا في الشريط — **بقرار المالك** (القاعدة ٤٥٦): مكانُه في
@@ -192,6 +204,7 @@ export default async function TimelinePage({
           </Link>
         </div>
       </header>
+      <NoticeBanner />
 
       <TimelineHead
         logo={trial}

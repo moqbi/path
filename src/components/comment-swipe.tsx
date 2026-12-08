@@ -98,8 +98,11 @@ export function ReportSheet({
   title,
   send,
   onClose,
+  reasons = REASONS,
 }: {
   title: string;
+  /** أسبابُ البلاغ — للحساب أسبابُه (القاعدة ٥٠١). */
+  reasons?: { key: string; label: string }[];
   send: (reason: string, note: string) => Promise<{ ok?: string; error?: string }>;
   onClose: () => void;
 }) {
@@ -126,7 +129,7 @@ export function ReportSheet({
         <div className="flex flex-col gap-3">
           <p className="text-center text-[12px] text-muted">نقرأ كلّ بلاغ خلال ٢٤ ساعة، ولا يعرف صاحبُه من أبلغ.</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {REASONS.map((one) => {
+            {reasons.map((one) => {
               const on = reason === one.key;
               return (
                 <button

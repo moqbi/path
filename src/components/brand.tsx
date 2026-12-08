@@ -94,7 +94,7 @@ export function AthrHeaderMark() {
     <span className="flex items-center gap-3">
       <AthrMark size={44} />
       {/* أقربُ إلى الجوّال (١٦ وتباعدُ ٢)، والرمزُ ٤٤ كما في القاعدة ٧. */}
-      <span className="latin" style={{ fontSize: 18, fontWeight: 700, letterSpacing: "2px", color: "var(--color-chrome-ink)" }}>
+      <span className="latin athr-word" style={{ fontSize: 18, fontWeight: 700, letterSpacing: "2px", color: "var(--color-chrome-ink)" }}>
         ATHAR
       </span>
     </span>

@@ -1,3 +1,4 @@
+import { NoticeBanner } from "@/components/notice-banner";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
@@ -222,6 +223,7 @@ export default async function StorePage({
           <PlusIcon size={14} className="text-gold" />
         </Link>
       </header>
+      <NoticeBanner />
 
       {/* الشرائح: «المميز»، فالأنواع، فما يضيفه المشرف — كالجوّال (القاعدة ٤٤د). */}
       <div className="shrink-0 px-5 pb-1 pt-3">

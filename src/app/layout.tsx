@@ -16,6 +16,8 @@ import { DeskDetail, EmbedGuard } from "@/components/desk/detail";
 import { DeskRefresh } from "@/components/desk/refresh";
 import { unreadCount } from "@/lib/dm";
 import { unseenCount } from "@/lib/notifications";
+import { noticeBanner } from "@/lib/notices";
+import { NoticeProvider } from "@/components/notice-banner";
 
 export const metadata: Metadata = {
   title: "آثار مومنتس · ATHAR Moments",
@@ -56,6 +58,9 @@ export default async function RootLayout({
   const desk = user && !framed ? await isDesktopRequest() : false;
   const [unread, unseen] = desk && user ? await Promise.all([unreadCount(user.id), unseenCount(user.id)]) : [0, 0];
 
+  // شريطُ التنبيه (القاعدة ٥٣٢) يُقرأ هنا مرّةً ويصل الرؤوسَ بسياق.
+  const banner = user ? await noticeBanner() : null;
+
   const shell = (
     <div
       className="shell"
@@ -76,7 +81,7 @@ export default async function RootLayout({
       {user ? <OpeningPromo coins={user.coins} isPlus={user.isPlus} /> : null}
       {/* «مود» و«سؤال» نافذتان في الجذر يفتحهما قوسُ النشر (القاعدة ٤٨٤). */}
       {user ? <MoodSheet /> : null}
-      {children}
+      <NoticeProvider banner={banner}>{children}</NoticeProvider>
     </div>
   );
 
