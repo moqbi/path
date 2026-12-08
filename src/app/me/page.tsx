@@ -1,3 +1,4 @@
+import { NoticeBanner } from "@/components/notice-banner";
 import Link from "next/link";
 import { withFaces } from "@/lib/faces";
 import { LinkedText } from "@/components/linked-text";
@@ -176,6 +177,7 @@ export default async function ProfilePage({
         </Link>
         </div>
       </header>
+      <NoticeBanner />
 
       {/*
         الرأس ثابت — الغلاف والصورة والبيانات وزرّ التعديل — ولحظاتي

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NoticeBanner } from "@/components/notice-banner";
 import { parseFit } from "@/lib/fit";
 import { SUPPORTER_TAG } from "@/lib/supporter";
 import { initial } from "@/lib/format";
@@ -414,6 +415,7 @@ export function ScreenHeader({
     و`mark` و`display` يُقبلان ولا يُقرآن: الاسمُ يحمل العلامةَ دائماً (القاعدة ٨٦).
   */
   return (
+    <>
     <header className="chrome flex items-center gap-2.5 px-5 pb-3 pt-4">
       {/*
         السحب من الحافة يرجع في كل شاشةٍ لها رجوع — والزرّ يرجع إلى ما
@@ -436,6 +438,9 @@ export function ScreenHeader({
       </div>
       {action}
     </header>
+    {/* شريطُ التنبيه تحت رأس كلّ تبويب — الشاشةُ برجوعٍ ليست تبويباً (القاعدة ٥٣٢). */}
+    {back ? null : <NoticeBanner />}
+    </>
   );
 }
 
