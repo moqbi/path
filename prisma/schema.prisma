@@ -253,6 +253,8 @@ model User {
   showInVisitors  Boolean @default(true)
   /// «يلقاني أهل مدينتي» (القاعدة ٥٣٣): يظهر في «من حولك» لمن في مدينته وفعّله هو أيضاً. مطفأٌ افتراضاً.
   findByCity      Boolean @default(false)
+  /// يجدني من يعرف بريدي في جهات اتصاله (القاعدة ٥٣٤) — مطفأٌ افتراضاً.
+  findByContacts  Boolean @default(false)
   /// من يراسلني على الخاص (القاعدة ٣٨٥): مطفأٌ = لا أحد، ومفتوحٌ = الدائرة كلّها أو تصنيفٌ
   /// بعينه (`dmGroupId`). نصٌّ لا علاقة: تصنيفٌ حُذف لا يفتح الخاصّ للجميع بحذفه.
   dmOpen          Boolean @default(true)

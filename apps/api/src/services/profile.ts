@@ -55,6 +55,7 @@ export async function me(userId: string) {
       hideOnline: true,
       showInVisitors: true,
       findByCity: true,
+      findByContacts: true,
       gender: true,
       notifyOnTag: true,
       notifyDm: true,
@@ -199,6 +200,7 @@ export async function savePrivacy(
     hideOnline?: boolean;
     showInVisitors?: boolean;
     findByCity?: boolean;
+    findByContacts?: boolean;
     dmOpen?: boolean;
     dmGroupId?: string | null;
   },
@@ -230,6 +232,8 @@ export async function savePrivacy(
       ...(input.showInVisitors === undefined ? {} : { showInVisitors: input.showInVisitors }),
       // «يلقاني أهل مدينتي» (القاعدة ٥٣٣) — لا يُكتب إلا إن أُرسل.
       ...(input.findByCity === undefined ? {} : { findByCity: input.findByCity }),
+      // «يجدني من يعرف بريدي» (القاعدة ٥٣٤) — لا يُكتب إلا إن أُرسل.
+      ...(input.findByContacts === undefined ? {} : { findByContacts: input.findByContacts }),
       // من يراسلني (القاعدة ٣٨٥) — لا يُكتب إلا إن أُرسل، فنسخةٌ قديمة لا تفتحه بحفظها.
       ...(input.dmOpen === undefined ? {} : { dmOpen: input.dmOpen, dmGroupId: input.dmOpen ? pick(input.dmGroupId) : null }),
     },

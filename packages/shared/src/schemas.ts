@@ -247,6 +247,8 @@ export const privacyInput = z.object({
   showInVisitors: z.boolean().optional(),
   /** «يلقاني أهل مدينتي» في «من حولك» (القاعدة ٥٣٣). */
   findByCity: z.boolean().optional(),
+  /** «يجدني من عنده بريدي في جهات اتصاله» (القاعدة ٥٣٤). */
+  findByContacts: z.boolean().optional(),
   /**
    * من يراسلني على الخاص (القاعدة ٣٨٥): `dmOpen` مطفأً لا أحد، ومفتوحاً الدائرةُ كلّها أو
    * `dmGroupId`. اختياريّان لنسخٍ قديمة لا ترسلهما، ولا يُكتبان إلا إن أُرسل `dmOpen`.

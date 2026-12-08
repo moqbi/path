@@ -122,6 +122,42 @@ export async function findPeople(userId: string, raw: string) {
   return withRelation(userId, people);
 }
 
+// ───────────────────────────── جهات الاتصال ─────────────────────────────
+
+/** ألفُ عنوانٍ في الطلب، وثلاثُ مزامناتٍ في اليوم (الحدُّ في المسار). */
+export const CONTACT_BATCH = 1000;
+
+/**
+ * المطابقةُ بجهات الاتصال (القاعدة ٥٣٤) — **بقرار المالك**: الجوّالُ يرسل تجزئةَ SHA-256
+ * لعناوين البريد في جهاته (مطويّةً: بلا فراغٍ وبحروفٍ صغيرة)، والقاعدةُ تحسب التجزئةَ
+ * نفسَها لبريد كلّ حسابٍ **مؤكَّد البريد ومفعِّلٍ «يجدني من جهات اتصاله»** وتقارن. لا يُحفظ
+ * ممّا أُرسل شيء — ما لم يطابق يُرمى مع الطلب — ولا عمودَ تجزئةٍ يُضاف: يُحسب ساعةَ السؤال.
+ * والتجزئةُ لا تُخفي البريدَ عن الخادم (يستطيع أن يجرّب)، لكنّها تُبقي العناوينَ خارجَ
+ * السجلّات وما يمرّ بالطريق. والمحجوبُ في الاتجاهين والموقوفُ ونفسُك خارجها.
+ */
+export async function contactMatches(userId: string, hashes: string[]) {
+  const wanted = [...new Set(hashes.map((h) => h.toLowerCase()))].slice(0, CONTACT_BATCH);
+  if (wanted.length === 0) return [];
+  const rows = await prisma.$queryRaw<{ id: string; hash: string }[]>`
+    SELECT id, encode(sha256(convert_to(lower(btrim(email)), 'UTF8')), 'hex') AS hash
+    FROM "User"
+    WHERE "findByContacts" = true
+      AND "emailVerifiedAt" IS NOT NULL
+      AND email IS NOT NULL
+      AND id <> ${userId}
+      AND ("suspendedUntil" IS NULL OR "suspendedUntil" < now())
+      AND encode(sha256(convert_to(lower(btrim(email)), 'UTF8')), 'hex') = ANY(${wanted})
+    LIMIT 300
+  `;
+  const blocked = new Set(await blockedWith(userId));
+  const kept = rows.filter((row) => !blocked.has(row.id));
+  if (kept.length === 0) return [];
+  const hashOf = new Map(kept.map((row) => [row.id, row.hash]));
+  const people = await prisma.user.findMany({ where: { id: { in: [...hashOf.keys()] } }, select: CARD });
+  const related = await withRelation(userId, people);
+  return related.map((person) => ({ ...person, hash: hashOf.get(person.id)! }));
+}
+
 // ───────────────────────────── وجهاً لوجه ─────────────────────────────
 
 /**
