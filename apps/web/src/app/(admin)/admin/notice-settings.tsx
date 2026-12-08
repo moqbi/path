@@ -3,7 +3,6 @@
 import { useEffect, useState, useTransition } from "react";
 import { saveBanner, saveRateCard } from "@/app/actions";
 import { ImagePicker } from "@/components/image-picker";
-import { mediaUrl } from "@/lib/media";
 
 const FIELD =
   "w-full rounded-xl border border-line bg-card px-4 py-3 text-[13.5px] text-ink outline-none focus:border-clay";
@@ -81,7 +80,7 @@ export function BannerSettings({ initial }: { initial: { on: boolean; text: stri
 export function RateSettings({
   initial,
 }: {
-  initial: { on: boolean; title: string; text: string; button: string; mediaId: string | null };
+  initial: { on: boolean; title: string; text: string; button: string; imageUrl: string | null };
 }) {
   const [on, setOn] = useState(initial.on);
   const [title, setTitle] = useState(initial.title);
@@ -94,7 +93,7 @@ export function RateSettings({
 
   useEffect(() => () => (image ? URL.revokeObjectURL(image.url) : undefined), [image]);
 
-  const shown = image?.url ?? (!cleared && initial.mediaId ? mediaUrl(initial.mediaId) : null);
+  const shown = image?.url ?? (!cleared ? initial.imageUrl : null);
 
   const save = () =>
     start(async () => {

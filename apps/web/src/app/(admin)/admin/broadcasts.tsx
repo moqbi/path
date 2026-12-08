@@ -33,7 +33,7 @@ export async function BroadcastsSection() {
     <>
       <BannerSettings initial={{ on: t("banner.on") === "1", text: t("banner.text"), bg: t("banner.bg") || "#F6B93B", fg: t("banner.fg") || "#0E1A24" }} />
       <RateSettings
-        initial={{ on: t("rate.on") === "1", title: t("rate.title"), text: t("rate.text"), button: t("rate.button"), mediaId: rateImage?.mediaId ?? null }}
+        initial={{ on: t("rate.on") === "1", title: t("rate.title"), text: t("rate.text"), button: t("rate.button"), imageUrl: rateImage ? mediaUrl(rateImage.mediaId) ?? null : null }}
       />
       <h2 className="mb-1 text-[15px] font-bold">التنبيهات</h2>
       <p className="mb-3 text-[11.5px] leading-relaxed text-muted">
