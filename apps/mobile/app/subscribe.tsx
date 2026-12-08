@@ -326,9 +326,20 @@ export default function Subscribe() {
             </View>
             <Text style={{ color: colors.ink, fontSize: 14, lineHeight: 24, textAlign: "center" }}>
               {welcome.live
-                ? "اشتراكك فعّال الآن — النجمة ووسم «داعم» بجانب اسمك، و١٠٠٠ نقطة في رصيدك."
+                ? "اشتراكك فعّال الآن، و١٠٠٠ نقطة في رصيدك كل شهر. هذا ما صار لك:"
                 : "وصل الدفع، والتفعيل يصل خلال دقيقة. ارجع إلى اللحظات واسحب للتحديث إن تأخّر."}
             </Text>
+            {/* المزايا من القائمة نفسها التي في الصفحة فلا تختلفان (القاعدة ٥٣٣). */}
+            {welcome.live ? (
+              <View style={{ alignSelf: "stretch", gap: 8 }}>
+                {PERKS.map((perk) => (
+                  <View key={perk.title} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                    <View style={{ width: 30, alignItems: "center" }}>{perk.icon}</View>
+                    <Text style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>{perk.title}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <Pressable
               onPress={() => {
                 setWelcome(null);

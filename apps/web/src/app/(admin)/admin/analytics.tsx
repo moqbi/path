@@ -547,6 +547,8 @@ export async function AnalyticsSection({ month, test = false }: { month?: string
         </figure>
       </section>
 
+      <StoreSales span={span} prev={prev} inPeriod={inPeriod} />
+
       <RecentSales rows={recent} />
 
       <section className="grid gap-3 lg:grid-cols-2">
@@ -786,6 +788,132 @@ function RecentSales({ rows }: { rows: SaleRow[] }) {
           </tbody>
         </table>
       </figure>
+    </section>
+  );
+}
+
+const KIND_NAME: Record<string, string> = {
+  FRAME: "الإطارات",
+  CHARM: "التشارمز",
+  THEME: "الثيمات",
+  BACKGROUND: "الثيمات",
+  BUNDLE: "الحزم",
+  GALLERY: "المعرض",
+  BOOK: "الكتاب",
+};
+
+/**
+ * مشترياتُ المتجر بالنقاط (القاعدة ٥٣٣) — **بقرار المالك**: الأصنافُ ومجموعاتُ الملصقات،
+ * شراءً وإهداءً. والنقاطُ ما دُفع فعلاً (`paidCoins`). وصفُّ الشراء واحدٌ لكلّ صنفٍ ومالكه
+ * (`userId+itemId`) يُحدَّث بالتمديد، فالتمديدُ لا يُعدّ عمليّةً ثانية — يُعدّ بتاريخ أوّل شراء.
+ */
+async function StoreSales({ span, prev, inPeriod }: { span: Span; prev: Span | null; inPeriod: string }) {
+  const [items, packs, before, beforePacks] = await Promise.all([
+    prisma.purchase.findMany({
+      where: { createdAt: span },
+      select: { userId: true, giftedById: true, paidCoins: true, item: { select: { id: true, name: true, kind: true } } },
+    }),
+    prisma.stickerPurchase.findMany({
+      where: { createdAt: span },
+      select: { userId: true, giftedById: true, paidCoins: true, pack: { select: { id: true, name: true } } },
+    }),
+    prev ? prisma.purchase.aggregate({ where: { createdAt: prev }, _count: true, _sum: { paidCoins: true } }) : null,
+    prev ? prisma.stickerPurchase.aggregate({ where: { createdAt: prev }, _count: true, _sum: { paidCoins: true } }) : null,
+  ]);
+  const all = [
+    ...items.map((row) => ({ ...row, kind: KIND_NAME[row.item.kind] ?? row.item.kind, key: row.item.id, name: row.item.name })),
+    ...packs.map((row) => ({ ...row, kind: "الملصقات", key: row.pack.id, name: row.pack.name })),
+  ];
+  const coins = all.reduce((sum, row) => sum + row.paidCoins, 0);
+  const gifts = all.filter((row) => row.giftedById).length;
+  const buyers = new Set(all.map((row) => row.giftedById ?? row.userId)).size;
+  const countBefore = before && beforePacks ? before._count + beforePacks._count : null;
+  const coinsBefore = before && beforePacks ? (before._sum.paidCoins ?? 0) + (beforePacks._sum.paidCoins ?? 0) : null;
+
+  const byKind = new Map<string, { count: number; coins: number }>();
+  const byItem = new Map<string, { name: string; kind: string; count: number; coins: number }>();
+  for (const row of all) {
+    const kind = byKind.get(row.kind) ?? { count: 0, coins: 0 };
+    kind.count += 1;
+    kind.coins += row.paidCoins;
+    byKind.set(row.kind, kind);
+    const item = byItem.get(row.key) ?? { name: row.name, kind: row.kind, count: 0, coins: 0 };
+    item.count += 1;
+    item.coins += row.paidCoins;
+    byItem.set(row.key, item);
+  }
+  const kinds = [...byKind].sort((a, b) => b[1].coins - a[1].coins);
+  const top = [...byItem.values()].sort((a, b) => b.count - a.count || b.coins - a.coins).slice(0, 10);
+
+  return (
+    <section>
+      <h2 className="mb-2.5 text-[15px] font-bold">مشتريات المتجر {inPeriod}</h2>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Tile label="عمليات الشراء" value={ar(all.length)} hint="أصنافٌ وملصقات — التمديدُ لا يُعدّ ثانيةً">
+          <Change now={all.length} before={countBefore} />
+        </Tile>
+        <Tile label="المشترون" value={ar(buyers)} hint="من دفع — المُهدي في الهديّة" />
+        <Tile label="النقاط المصروفة" value={ar(coins)}>
+          <Change now={coins} before={coinsBefore} />
+        </Tile>
+        <Tile label="هدايا" value={ar(gifts)} hint={`${pct(gifts, all.length)} من العمليات`} />
+      </div>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <figure className="overflow-x-auto rounded-2xl border border-line bg-card px-4 py-3.5">
+          <figcaption className="mb-2 text-[13px] font-bold">حسب النوع</figcaption>
+          <table className="w-full min-w-[300px] text-[12.5px]">
+            <thead>
+              <tr className="text-[11px] text-muted">
+                <th className="py-1 text-start font-normal">النوع</th>
+                <th className="py-1 text-start font-normal">العمليات</th>
+                <th className="py-1 text-start font-normal">النقاط</th>
+              </tr>
+            </thead>
+            <tbody>
+              {kinds.map(([name, row]) => (
+                <tr key={name} className="border-t border-line">
+                  <td className="py-1.5">{name}</td>
+                  <td className="py-1.5 font-bold">{ar(row.count)}</td>
+                  <td className="py-1.5">{ar(row.coins)}</td>
+                </tr>
+              ))}
+              {kinds.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="py-2 text-muted">لا مشتريات في هذه الفترة.</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </figure>
+        <figure className="overflow-x-auto rounded-2xl border border-line bg-card px-4 py-3.5">
+          <figcaption className="mb-2 text-[13px] font-bold">الأكثر شراءً</figcaption>
+          <table className="w-full min-w-[300px] text-[12.5px]">
+            <thead>
+              <tr className="text-[11px] text-muted">
+                <th className="py-1 text-start font-normal">الصنف</th>
+                <th className="py-1 text-start font-normal">النوع</th>
+                <th className="py-1 text-start font-normal">العمليات</th>
+                <th className="py-1 text-start font-normal">النقاط</th>
+              </tr>
+            </thead>
+            <tbody>
+              {top.map((row) => (
+                <tr key={row.name + row.kind} className="border-t border-line">
+                  <td className="py-1.5">{row.name}</td>
+                  <td className="py-1.5 text-muted">{row.kind}</td>
+                  <td className="py-1.5 font-bold">{ar(row.count)}</td>
+                  <td className="py-1.5">{ar(row.coins)}</td>
+                </tr>
+              ))}
+              {top.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-2 text-muted">—</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </figure>
+      </div>
     </section>
   );
 }

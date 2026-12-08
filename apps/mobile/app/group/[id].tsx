@@ -1,4 +1,5 @@
 import { Spinner } from "../../components/spinner";
+import { PhotoConfirm, type PickedPhoto } from "../../components/photo-confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View, FlatList, Pressable, Alert } from "react-native";
 import { Text, TextInput } from "../../components/type";
@@ -114,6 +115,8 @@ export default function Group() {
     onError: (problem: Error) => setError(problem.message),
   });
 
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
+
   async function sendPhoto() {
     const granted = await Picker.requestMediaLibraryPermissionsAsync();
     if (!granted.granted) {
@@ -122,7 +125,11 @@ export default function Group() {
     }
     const result = await Picker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
     if (result.canceled || !result.assets[0]) return;
-    const asset = result.assets[0];
+    // تُراجَع قبل أن تخرج (القاعدة ٥٣٣).
+    setPicked(result.assets[0]);
+  }
+
+  async function sendAsset(asset: PickedPhoto) {
     try {
       const mediaId = await uploadFile(asset.uri, asset.mimeType ?? "image/jpeg", "MESSAGE", asset);
       pinned.current = true;
@@ -362,6 +369,14 @@ export default function Group() {
         </View>
       </View>
       {reporting ? <ReportSheet target="MESSAGE" targetId={reporting} onClose={() => setReporting(null)} /> : null}
+      <PhotoConfirm
+        photo={picked}
+        onCancel={() => setPicked(null)}
+        onSend={(photo) => {
+          setPicked(null);
+          void sendAsset(photo);
+        }}
+      />
     </SafeAreaView>
   );
 }

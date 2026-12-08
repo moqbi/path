@@ -6,7 +6,7 @@ import { RtlStrip } from "./rtl-strip";
 import { Text } from "./type";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MediaImage } from "./media-image";
-import { firstColor } from "./avatar";
+import { Avatar, firstColor } from "./avatar";
 import { CheckIcon, LockIcon } from "./icons";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
@@ -259,6 +259,7 @@ export function StoreGrid({
   /* نتيجةُ الشراء تُقال نافذةً: «تمّ الشراء» أو «رصيدك لا يكفي». */
   const [said, setSaid] = useState<{ ok?: string; error?: string } | null>(null);
   const [showing, setShowing] = useState(false);
+  const viewer = useSession((state) => state.me);
   /*
     المدّةُ المختارة — **بقرار المالك**: للصنف مُدَدٌ بأسعار («يوم بـ٢٥،
     خمسة أيام بـ٥٠، شهر بـ١٥٠») تُختار من قائمةٍ منسدلة في بطاقته، ويظهر
@@ -566,7 +567,23 @@ export function StoreGrid({
                 onPress={() => setShowing(false)}
                 style={{ flex: 1, backgroundColor: "rgba(14,26,36,.88)", alignItems: "center", justifyContent: "center", padding: 32 }}
               >
-                {chosen.kind === "BOOK" ? (
+                {chosen.kind === "FRAME" || chosen.kind === "CHARM" ? (
+                  /*
+                    الإطارُ والتشارم على صورتك أنت قبل الشراء (القاعدة ٥٣٣) — **بقرار المالك**: الرسمُ
+                    وحده لا يقول كيف سيبدو، والمعاينةُ هي هيئتُه في كلّ مكانٍ تظهر فيه صورتُك.
+                  */
+                  <View style={{ alignItems: "center", gap: 14 }}>
+                    <Avatar
+                      name={viewer?.name ?? ""}
+                      mediaId={viewer?.avatarMediaId ?? null}
+                      size={200}
+                      frame={(chosen.kind === "FRAME" ? chosen : viewer?.frame ?? null) as never}
+                      charm={(chosen.kind === "CHARM" ? chosen : viewer?.charm ?? null) as never}
+                    />
+                    <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 18 }}>{chosen.name}</Text>
+                    <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 12.5 }}>هكذا يظهر على صورتك</Text>
+                  </View>
+                ) : chosen.kind === "BOOK" ? (
                   <BookThumb item={chosen} height={380} />
                 ) : chosen.mediaId || chosen.promoMediaId ? (
                   <MediaImage

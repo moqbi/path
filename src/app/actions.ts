@@ -1461,6 +1461,8 @@ export async function savePrivacy(formData: FormData): Promise<void> {
       hideOnline: formData.get("hideOnline") === "on" && user.isPlus,
       // «أظهرني في من زار الموقع» (القاعدة ٤٨٥): لا يُكتب إلا والحقلُ في النموذج.
       ...(formData.has("showInVisitorsField") ? { showInVisitors: formData.get("showInVisitors") === "on" } : {}),
+      // «يلقاني أهل مدينتي» (القاعدة ٥٣٣) — لا يُكتب إلا والحقلُ في النموذج.
+      ...(formData.has("findByCityField") ? { findByCity: formData.get("findByCity") === "on" } : {}),
       // من يراسلني (القاعدة ٣٨٥): «off» لا أحد، ومعرّفُ تصنيفٍ يملكه، وفراغٌ الدائرةُ كلّها.
       // ونموذجٌ بلا الحقل لا يمسّه.
       ...(formData.has("dmChoice")

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openCommentReact } from "./comment-react-sheet";
 import { startReply } from "../lib/reply";
+import { isShowing } from "../lib/pane";
 import { FaceRows } from "./faces";
 import { mentionPeople, splitMentions, type MentionPerson } from "../lib/mentions";
 import { View, Pressable } from "react-native";
@@ -196,7 +197,14 @@ function CommentReacts({
 }) {
   const isPlus = useSession((s) => s.me?.isPlus ?? false);
   const [reactions, setReactions] = useState(initial);
-  useEffect(() => setReactions(initial), [initial]);
+  /*
+    ما يأتي من القائمة لا يكتب فوق ضغطةٍ لم يردّ عليها الخادمُ بعد: كان جلبُ الخطّ في
+    منتصف الطلب يُعيد التفاعلَ القديم فيُرى التفاعلُ «يتأخّر حتى يُحفظ».
+  */
+  const inFlight = useRef(0);
+  useEffect(() => {
+    if (inFlight.current === 0) setReactions(initial);
+  }, [initial]);
   const mine = reactions.find((one) => one.userId === viewerId);
   const react = useMutation({
     mutationFn: (input: { kind: string; emoji?: string | null }) =>
@@ -205,6 +213,7 @@ function CommentReacts({
         body: JSON.stringify(input.emoji ? input : { kind: input.kind }),
       }),
     onMutate: (input) => {
+      inFlight.current += 1;
       // في الحال لا بعد الخادم: الضغطةُ ترى أثرها.
       setReactions((list) => {
         const rest = list.filter((one) => one.userId !== viewerId);
@@ -212,8 +221,15 @@ function CommentReacts({
         return same ? rest : [...rest, { kind: input.kind, emoji: input.emoji ?? null, userId: viewerId }];
       });
     },
-    onSuccess: (res) => setReactions(res.reactions),
-    onError: () => setReactions(initial),
+    // آخرُ ردٍّ وحده يُكتب: ضغطتان متتاليتان لا يكتب أولاهما فوق الثانية.
+    onSuccess: (res) => {
+      inFlight.current -= 1;
+      if (inFlight.current === 0) setReactions(res.reactions);
+    },
+    onError: () => {
+      inFlight.current -= 1;
+      if (inFlight.current === 0) setReactions(initial);
+    },
   });
   const groups = useMemo(() => {
     const map = new Map<string, { kind: string; emoji: string | null; count: number }>();
@@ -464,7 +480,8 @@ export function CommentList({
                           avatarMediaId: comment.user.avatarMediaId ?? null,
                           commentId: comment.id,
                         });
-                        if (!replyHere) go(router, `/m/${momentId}` as never);
+                        // في صفحة اللحظة نفسها لا تُفتح فوقها ولا تهتزّ — سطرُ الحدث كان يمرّ بلا `replyHere`.
+                        if (!replyHere && !isShowing(`/m/${momentId}`)) go(router, `/m/${momentId}` as never);
                       }
                     : undefined
                 }

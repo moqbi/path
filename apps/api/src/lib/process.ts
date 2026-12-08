@@ -363,6 +363,8 @@ export async function compressStoryVideo(
   look: VideoLook | null = null,
   /** مقطعُ لحظةٍ لمشترك آثار+ (القاعدة ٤٧٤): ضلعٌ قصيرٌ ١٠٨٠ بجودةٍ أعلى — عشرون ثانيةً منه دون ١٤ ميغا. */
   plus = false,
+  /** مقطعُ اللحظة مربّعٌ كصورتها (القاعدة ٥٣٣): يُقصّ من وسطه قبل التصغير. */
+  square = false,
 ): Promise<{ bytes: Uint8Array; seconds: number; width: number; height: number }> {
   const folder = await mkdtemp(join(tmpdir(), "athr-"));
   const source = join(folder, `in.${extension}`);
@@ -370,7 +372,9 @@ export async function compressStoryVideo(
   try {
     await writeFile(source, input);
     const short = plus ? 1080 : 720;
-    const scale = `scale='if(gt(iw,ih),-2,min(${short},iw))':'if(gt(iw,ih),min(${short},ih),-2)',fps=30`;
+    const scale = square
+      ? `crop='min(iw,ih)':'min(iw,ih)',scale='min(${short},iw)':'min(${short},ih)',setsar=1,fps=30`
+      : `scale='if(gt(iw,ih),-2,min(${short},iw))':'if(gt(iw,ih),min(${short},ih),-2)',fps=30`;
     /*
       الفلترُ يُطبع في المقطع (القاعدة ٤٠٧): مصفوفةُ الألوان نفسُها التي يرسمها Skia في المعاينة
       تصير جدولَ ألوانٍ ثلاثيّاً (`lut3d`) — خطّيٌّ بقصٍّ في طرفيه فيُطابقها بلا تقريبٍ يُرى —

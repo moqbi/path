@@ -79,6 +79,8 @@ export default function Settings() {
   const [hidden, setHidden] = useState(Boolean(me?.hideOnline && me?.isPlus));
   // «أظهرني في من زار الموقع» (القاعدة ٤٨٥) — مفعّلٌ افتراضاً، ولا يظهر إلا والخاصيّةُ مفتوحةٌ من اللوحة.
   const [visible, setVisible] = useState(me?.showInVisitors !== false);
+  // «يلقاني أهل مدينتي» (القاعدة ٥٣٣) — مطفأٌ افتراضاً.
+  const [byCity, setByCity] = useState(me?.findByCity === true);
   // من يراسلني (القاعدة ٣٨٥): مطفأً لا أحد، ومفتوحاً الدائرةُ كلّها أو تصنيف.
   const [dmOpen, setDmOpen] = useState(me?.dmOpen !== false);
   const [dmGroup, setDmGroup] = useState<string | null>(me?.dmGroupId ?? null);
@@ -97,6 +99,7 @@ export default function Settings() {
           shareLocation: place,
           hideOnline: hidden,
           ...(me?.visitorsOpen ? { showInVisitors: visible } : {}),
+          findByCity: byCity,
           dmOpen,
           dmGroupId: dmOpen ? dmGroup : null,
           // وإشعارُ الإشارة يُحفظ من «التنبيهات»، فلا يُرسل من هنا.
@@ -230,6 +233,17 @@ export default function Settings() {
                 />
               </>
             ) : null}
+            <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />
+            <Toggle
+              title="يلقاني أهل مدينتي"
+              note={
+                byCity
+                  ? "تظهر في «من حولك» لمن في مدينتك وفعّل هذا الخيار — المدينةُ من موقع جهازك، بلا موضعك"
+                  : "لا تظهر في «من حولك» إلا لمن هو قريبٌ منك فعلاً"
+              }
+              value={byCity}
+              onChange={setByCity}
+            />
             {me.visitorsOpen ? (
               <>
                 <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />

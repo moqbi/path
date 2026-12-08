@@ -37,7 +37,8 @@ export default function Camera() {
     لحظةُ الصورة مربّعة (القاعدة ٥١٩)، فالمعاينةُ مربّعةٌ من أوّلها — ما يُرى في الكاميرا هو
     ما يُنشر، لا شاشةٌ كاملة تُقصّ بعد التصوير.
   */
-  const square = params.square === "1" && mode === "picture";
+  // والفيديو كذلك (القاعدة ٥٣٣): الخادمُ يقصّه مربّعاً من وسطه، فالكاميرا تُريه كما سيُنشر.
+  const square = params.square === "1";
   const limit = Number(params.seconds) > 0 ? Number(params.seconds) : STORY_SECONDS;
 
   const rig = useCameraRig({ mode, limit });
@@ -85,7 +86,14 @@ export default function Camera() {
         {shot.video ? (
           /* المقطع يُشغَّل ويُعاد — لا سطرٌ يصفه على شاشةٍ سوداء. */
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-            <StoryVideo source={shot.uri} local width={screen.width} height={screen.height * 0.78} loop />
+            <StoryVideo
+              source={shot.uri}
+              local
+              width={screen.width}
+              height={square ? screen.width : screen.height * 0.78}
+              cover={square}
+              loop
+            />
             <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 12.5, marginTop: 8 }}>
               {ar(shot.seconds)} ثانية
             </Text>

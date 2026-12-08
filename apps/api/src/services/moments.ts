@@ -942,15 +942,20 @@ export async function reactComment(userId: string, commentId: string, input: { k
       update: { kind: input.kind as never, emoji },
     });
     if (!existing && comment.userId !== userId) {
-      const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+      // الجرسُ لا يؤخّر الردّ: من ضغط ينتظر تفاعلَه لا اسمَه.
       const face = input.kind === "CUSTOM" ? (emoji ?? "") : (REACTION_EMOJI[input.kind] ?? "");
-      void push({
-        userId: comment.userId,
-        kind: "REACTION",
-        title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
-        body: comment.body.slice(0, 120),
-        path: `/m/${comment.momentId}`,
-      });
+      void prisma.user
+        .findUnique({ where: { id: userId }, select: { name: true } })
+        .then((who) =>
+          push({
+            userId: comment.userId,
+            kind: "REACTION",
+            title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
+            body: comment.body.slice(0, 120),
+            path: `/m/${comment.momentId}`,
+          }),
+        )
+        .catch(() => undefined);
     }
   }
   const reactions = await prisma.commentReaction.findMany({

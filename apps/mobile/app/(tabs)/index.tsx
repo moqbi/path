@@ -1,3 +1,4 @@
+import { NoticeBanner } from "../../components/notice-banner";
 import { Spinner } from "../../components/spinner";
 import { useChromePad, useEdgePad, useDuoPad } from "../../lib/pane";
 import { BackChevron } from "../../components/screen-header";
@@ -425,6 +426,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
         </View>
       </View>
 
+      {stacked ? null : <NoticeBanner />}
       {/*
         الغلافُ واللحظات في طبقةٍ واحدة تنزل بالسحب: هما ما يتحرّك،
         والرأس والشريط السفلي ثابتان.

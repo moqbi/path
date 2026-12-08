@@ -52,6 +52,7 @@ import { Launch, UpdateWait, useLaunch } from "../components/launch";
 import { useFreshUpdate, useResumeUpdate } from "../lib/fresh-update";
 import { StorePromo } from "../components/store-promo";
 import { BroadcastCard, openBroadcast } from "../components/broadcast-card";
+import { RateCard } from "../components/rate-card";
 import { UpdatePrompt } from "../components/update-prompt";
 import { checkHuaweiUpdate } from "../lib/huawei";
 import { identify, initTelemetry, screen, wrapRoot } from "../lib/telemetry";
@@ -466,6 +467,7 @@ function Gate() {
     {me ? <StorePromo key={`promo-${me.id}`} /> : null}
     {/* وبطاقةُ تنبيه المشرف فوقهما: فُتحت بضغطةٍ قصدها صاحبُها (القاعدة ٣٦٣). */}
     {me ? <BroadcastCard /> : null}
+    {me ? <RateCard /> : null}
     {me ? <UpdatePrompt /> : null}
     </>
   );

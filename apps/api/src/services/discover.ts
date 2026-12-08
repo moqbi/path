@@ -268,7 +268,8 @@ export async function nearby(userId: string, spot: { lat: number; lng: number })
     const d = meters(spot, beacon);
     if (d <= NEAR_METERS) distance.set(id, d);
   }
-  if (distance.size === 0) return { people: [], rang, autoOn };
+  const city = await sameCity(userId, blocked, distance);
+  if (distance.size === 0) return { people: [], rang, autoOn, ...city };
 
   const people = await prisma.user.findMany({
     where: { id: { in: [...distance.keys()] } },
@@ -276,7 +277,34 @@ export async function nearby(userId: string, spot: { lat: number; lng: number })
   });
   // الأقربُ أوّلاً: من يجلس معك على الطاولة قبل من في آخر المقهى.
   people.sort((a, b) => (distance.get(a.id) ?? 0) - (distance.get(b.id) ?? 0));
-  return { people: await withRelation(userId, people), rang, autoOn };
+  return { people: await withRelation(userId, people), rang, autoOn, ...city };
+}
+
+/** المدينةُ بلا دولتها: «دبي، الإمارات» و«دبي» مدينةٌ واحدة (القاعدة ٢٨٦). */
+const baseCity = (value: string | null) => (value ?? "").split("،")[0]!.split(",")[0]!.trim();
+
+/**
+ * «من في مدينتك» (القاعدة ٥٣٣) — **بقرار المالك**: من فعّل «يلقاني أهل مدينتي» في خصوصيّته
+ * ومدينتُه المكتشفة من موضع جهازه (`lastCity` — القاعدة ١٥٦) مدينتُك. **ولمن فعّله هو أيضاً**:
+ * من لا يُظهر نفسه لا يتصفّح غيره. بلا موضعٍ ولا مسافة — المدينةُ وحدها تُقال — والحظرُ
+ * والموقوفُ ونفسُك ومن ظهر في القريب خارجها، والأحدثُ ظهوراً أوّلاً، خمسون على الأكثر.
+ */
+async function sameCity(userId: string, blocked: Set<string>, near: Map<string, number>) {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { findByCity: true, lastCity: true } });
+  const city = baseCity(me?.lastCity ?? null);
+  if (!me?.findByCity || !city) return { city: city || null, cityOn: Boolean(me?.findByCity), cityPeople: [] };
+  const rows = await prisma.user.findMany({
+    where: {
+      findByCity: true,
+      id: { notIn: [userId, ...blocked, ...near.keys()] },
+      OR: [{ lastCity: city }, { lastCity: { startsWith: `${city}،` } }, { lastCity: { startsWith: `${city},` } }],
+      AND: [{ OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }] }],
+    },
+    orderBy: { lastSeenAt: { sort: "desc", nulls: "last" } },
+    take: 50,
+    select: CARD,
+  });
+  return { city, cityOn: true, cityPeople: await withRelation(userId, rows) };
 }
 
 /**

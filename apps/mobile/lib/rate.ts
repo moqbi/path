@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import * as StoreReview from "expo-store-review";
 import { getItem, setItem } from "./store";
+import { fetchNotices } from "./notices";
+import { showRateCard } from "../components/rate-card";
 
 /**
  * طلبُ التقييم في المتجرين.
@@ -65,6 +67,9 @@ async function askIfDue(createdAt: string | null | undefined): Promise<void> {
 
     // والختمُ يُكتب قبل الطلب: نافذةٌ ابتلعها النظام لا تُعاد غداً.
     await setItem(ASKED_AT, String(Date.now()));
+    // بطاقةُ اللوحة إن فُعّلت (القاعدة ٥٣٢)، وزرُّها يطلب النافذةَ نفسها — وإلّا النافذةُ وحدها.
+    const card = (await fetchNotices())?.rate;
+    if (card) return showRateCard(card);
     await StoreReview.requestReview();
   } catch {
     // سؤالٌ لم يُعرض لا يُعطّل ما قبله.

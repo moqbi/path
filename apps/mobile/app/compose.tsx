@@ -1013,7 +1013,7 @@ export default function Compose() {
         }}
         onVideo={() => {
           setAsking(false);
-          router.push(`/camera?mode=video&seconds=${MOMENT_VIDEO_SECONDS}` as never);
+          router.push(`/camera?mode=video&seconds=${MOMENT_VIDEO_SECONDS}&square=1` as never);
         }}
         onLibrary={() => void pickImage()}
       />

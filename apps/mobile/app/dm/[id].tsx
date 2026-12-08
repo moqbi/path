@@ -1,4 +1,5 @@
 import { Spinner } from "../../components/spinner";
+import { PhotoConfirm, type PickedPhoto } from "../../components/photo-confirm";
 import { chatRefused } from "../../lib/dm-closed";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ReportButton, ReportSheet } from "../../components/report-sheet";
@@ -415,6 +416,8 @@ export default function Conversation() {
     }
   }
 
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
+
   /** صورةٌ من الكاميرا أو الألبوم تُرفع ثمّ تُرسل. */
   async function sendAsset(asset: { uri: string; mimeType?: string | null; width: number; height: number }) {
     try {
@@ -448,7 +451,8 @@ export default function Conversation() {
     }
     const result = await Picker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
     if (result.canceled || !result.assets[0]) return;
-    await sendAsset(result.assets[0]);
+    // تُراجَع قبل أن تخرج (القاعدة ٥٣٣) — لقطةُ الكاميرا رُوجعت في الكاميرا نفسها.
+    setPicked(result.assets[0]);
   }
 
   const sendText = () => {
@@ -911,6 +915,14 @@ export default function Conversation() {
         </View>
       </View>
       {reporting ? <ReportSheet target="MESSAGE" targetId={reporting} onClose={() => setReporting(null)} /> : null}
+      <PhotoConfirm
+        photo={picked}
+        onCancel={() => setPicked(null)}
+        onSend={(photo) => {
+          setPicked(null);
+          void sendAsset(photo);
+        }}
+      />
     </SafeAreaView>
   );
 }

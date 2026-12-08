@@ -1,4 +1,5 @@
 import { Spinner } from "../../components/spinner";
+import { NoticeBanner } from "../../components/notice-banner";
 import { useChromePad, useEdgePad, useDuoPad } from "../../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { usePullLogo } from "../../components/logo-refresh";
@@ -219,6 +220,7 @@ export default function Store() {
         </Pressable>
       </View>
 
+      <NoticeBanner />
       {/* شريط التصنيفات: «المميز» أولاً، ثم ما يضيفه المشرف. */}
       <View style={{ paddingTop: 12, paddingBottom: 4 }}>
         <RtlStrip contentContainerStyle={{ ...listPad.pad, gap: 8 }}>
