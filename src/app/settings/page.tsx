@@ -43,6 +43,7 @@ export default async function SettingsPage() {
         shareLocation: true,
         hideOnline: true,
         showInVisitors: true,
+        findByCity: true,
         dmOpen: true,
         dmGroupId: true,
         notifyOnTag: true,
@@ -222,6 +223,18 @@ export default async function SettingsPage() {
                 </span>
               </span>
               <IncognitoBox initial={settings?.hideOnline === true} isPlus={user.isPlus} />
+            </label>
+
+            {/* «يلقاني أهل مدينتي» (القاعدة ٥٣٣): «من حولك» في التطبيق يُري من في المدينة وفعّله. */}
+            <label className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4">
+              <input type="hidden" name="findByCityField" value="1" />
+              <span className="min-w-0 grow">
+                <span className="block text-[13.5px] font-semibold">يلقاني أهل مدينتي</span>
+                <span className="mt-0.5 block text-[11.5px] text-muted">
+                  تظهر في «من حولك» لمن في مدينتك وفعّل هذا الخيار — المدينةُ من موقع جهازك، بلا موضعك
+                </span>
+              </span>
+              <input name="findByCity" type="checkbox" defaultChecked={settings?.findByCity === true} className="h-6 w-6 shrink-0 accent-[#f6b93b]" />
             </label>
 
             {/* «إظهاري في من زار الموقع» (القاعدة ٤٨٥) — يظهر ما دامت الخاصيّةُ مفتوحةً من اللوحة. */}

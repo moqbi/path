@@ -145,11 +145,16 @@ export const usePane = create<PaneState>((set, get) => ({
  * `router.push` لما قد يُفتح في اللوحة: على الشاشة العريضة لوحةٌ، وإلّا شاشةٌ كما كان.
  * يُكتب مكانَ `router.push` في القوائم التي تحمل لوحة وما يُرسم فيها.
  */
-export function go(router: ReturnType<typeof useRouter>, path: string): void {
-  // ما هو ظاهرٌ الآن لا يُفتح فوق نفسه: هزّةٌ لا صفحةٌ جديدة (القاعدة ٤٩٩).
+/** هل `path` هو الظاهرُ الآن — في اللوحة أو في المكدّس. */
+export function isShowing(path: string): boolean {
   const { host, trail } = usePane.getState();
   const showing = host && PANE_PATH.test(path) ? (trail[host] ?? []).at(-1) : currentPath();
-  if (showing === path) {
+  return showing === path;
+}
+
+export function go(router: ReturnType<typeof useRouter>, path: string): void {
+  // ما هو ظاهرٌ الآن لا يُفتح فوق نفسه: هزّةٌ لا صفحةٌ جديدة (القاعدة ٤٩٩).
+  if (isShowing(path)) {
     shake();
     return;
   }

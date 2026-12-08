@@ -3,6 +3,7 @@ import { ar } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { BroadcastComposer } from "./broadcast-composer";
 import { BroadcastDelete } from "./broadcast-delete";
+import { BannerSettings, RateSettings } from "./notice-settings";
 
 /**
  * قسمُ التنبيهات في اللوحة (القاعدة ٣٦٣): تنبيهٌ لكلّ مستخدم، ومن ضغطه رأى
@@ -22,8 +23,18 @@ export async function BroadcastsSection() {
     select: { id: true, title: true },
   });
 
+  const texts = await prisma.siteText.findMany({
+    where: { OR: [{ key: { startsWith: "banner." } }, { key: { startsWith: "rate." } }] },
+  });
+  const t = (key: string) => texts.find((row) => row.key === key)?.value ?? "";
+  const rateImage = await prisma.siteImage.findUnique({ where: { key: "rate" }, select: { mediaId: true } });
+
   return (
     <>
+      <BannerSettings initial={{ on: t("banner.on") === "1", text: t("banner.text"), bg: t("banner.bg") || "#F6B93B", fg: t("banner.fg") || "#0E1A24" }} />
+      <RateSettings
+        initial={{ on: t("rate.on") === "1", title: t("rate.title"), text: t("rate.text"), button: t("rate.button"), mediaId: rateImage?.mediaId ?? null }}
+      />
       <h2 className="mb-1 text-[15px] font-bold">التنبيهات</h2>
       <p className="mb-3 text-[11.5px] leading-relaxed text-muted">
         تنبيهٌ يصل إلى جوّال كلّ مستخدم: عنوانٌ ونصٌّ تحته. ومن ضغطه تُفتح له نافذةٌ بصورةٍ

@@ -425,7 +425,7 @@ async function shape(
     const cap = purpose === "STORY" ? STORY_SECONDS : MOMENT_VIDEO_SECONDS;
     let out: Awaited<ReturnType<typeof compressStoryVideo>> | null = null;
     try {
-      out = await compressStoryVideo(bytes, EXT[mime] ?? "bin", start, Math.min(cap, Math.max(1, length ?? cap)), purpose === "STORY" ? look : null, plus && purpose === "MOMENT");
+      out = await compressStoryVideo(bytes, EXT[mime] ?? "bin", start, Math.min(cap, Math.max(1, length ?? cap)), purpose === "STORY" ? look : null, plus && purpose === "MOMENT", purpose === "MOMENT");
     } catch (problem) {
       if (!(problem instanceof NoFfmpeg)) throw await reject(mediaId, key, "تعذّرت قراءة المقطع");
       // بلا ffmpeg يبقى الطريقُ القديم: المصدرُ نفسه بحدّه ومدّته، والسطرُ ليُثبَّت.

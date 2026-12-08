@@ -1,4 +1,5 @@
 import { Spinner } from "../../components/spinner";
+import { NoticeBanner } from "../../components/notice-banner";
 import { GalleryLobby } from "../../components/gallery-lobby";
 import { useChromePad, useEdgePad, useDuoPad } from "../../lib/pane";
 import { useBarSpace } from "../../components/glass-bar";
@@ -282,6 +283,7 @@ export function Me() {
         ) : null}
       </View>
 
+      <NoticeBanner />
       <View style={{ flex: 1 }}>
       <Animated.SectionList
         ref={list as never}

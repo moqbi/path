@@ -3366,3 +3366,52 @@ export async function reviewAge(userId: string, _prev: AdminResult, formData: Fo
   revalidatePath("/admin", "layout");
   return { ok: "تمّ الحفظ" };
 }
+
+// ─────────────────── شريطُ التنبيه وبطاقةُ التقييم (القاعدة ٥٣٢) ───────────────────
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+async function writeTexts(pairs: Record<string, string>) {
+  for (const [key, value] of Object.entries(pairs)) {
+    if (value === "") await prisma.siteText.deleteMany({ where: { key } });
+    else await prisma.siteText.upsert({ where: { key }, create: { key, value }, update: { value } });
+  }
+}
+
+/**
+ * شريطُ تنبيهٍ تحت الرأس لكلّ مستخدم — نصٌّ ولونان، ويبقى حتى يُطفأ من هنا. والخادمُ
+ * يقرؤه نصف دقيقةٍ في الذاكرة، فالتغييرُ يصل خلالها.
+ */
+export async function saveBanner(formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const on = formData.get("on") === "1";
+  const text = String(formData.get("text") ?? "").trim();
+  const bg = String(formData.get("bg") ?? "");
+  const fg = String(formData.get("fg") ?? "");
+  if (on && !text) return { error: "اكتب نصّ التنبيه" };
+  if (text.length > 160) return { error: "النصّ أطول من ١٦٠ حرفاً" };
+  if (!HEX.test(bg) || !HEX.test(fg)) return { error: "اللون غير صالح" };
+  await writeTexts({ "banner.on": on ? "1" : "", "banner.text": text, "banner.bg": bg, "banner.fg": fg });
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
+  return { ok: on ? "الشريط ظاهر للجميع" : "الشريط مطفأ" };
+}
+
+/**
+ * بطاقةُ التقييم — **بقرار المالك**: صورةٌ وعنوانٌ ووصفٌ وزرّ، تظهر في موعد طلب التقييم
+ * (القاعدة ١٠٤ب) وزرُّها يفتح نافذةَ المتجر. ومطفأةً يُطلب التقييمُ بنافذة النظام وحدها.
+ */
+export async function saveRateCard(formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const on = formData.get("on") === "1";
+  const title = String(formData.get("title") ?? "").trim();
+  const text = String(formData.get("text") ?? "").trim();
+  const button = String(formData.get("button") ?? "").trim();
+  if (title.length > 60 || text.length > 240 || button.length > 24) return { error: "نصٌّ أطول من حدّه" };
+  await writeTexts({ "rate.on": on ? "1" : "", "rate.title": title, "rate.text": text, "rate.button": button });
+  const img = formData.get("image");
+  if (img instanceof File && img.size > 0) await setSiteImage("rate", formData);
+  else if (formData.get("clearImage") === "1") await clearSiteImage("rate");
+  revalidatePath("/admin", "layout");
+  return { ok: on ? "البطاقة مفعّلة" : "البطاقة مطفأة — نافذة النظام وحدها" };
+}

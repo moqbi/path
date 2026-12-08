@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkedText } from "@/components/linked-text";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -227,7 +228,7 @@ export default async function ProfilePage({
           <>
             {user.bio ? (
               <p dir="auto" className="mt-1 text-[13px] leading-relaxed text-ground-ink">
-                {user.bio}
+                <LinkedText text={user.bio} />
               </p>
             ) : null}
 

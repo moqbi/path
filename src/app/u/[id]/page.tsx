@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LinkedText } from "@/components/linked-text";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -546,7 +547,7 @@ function ProfileHead({
         </div>
         {person.bio ? (
           <p dir="auto" className="mt-1 text-[13px] leading-relaxed text-ground-ink">
-            {person.bio}
+            <LinkedText text={person.bio} />
           </p>
         ) : null}
         <p className="mt-1.5 text-[12.5px] text-ground-ink">{line.join("  │  ")}</p>

@@ -520,19 +520,53 @@ export async function map(userId: string) {
   const lngOf = (row: (typeof rows)[number]) => row.ownLng ?? row.lng;
 
   const yearOf = (at: Date) => riyadhDay(at).y;
+  /*
+    والموضعُ هو الحَكَم: لحظةٌ بلا مدينةٍ مكتوبة كانت تأخذ مدينةَ آخر وصولٍ قبلها، فوصولٌ إلى
+    موسكو لم يُكتب بعده رجوعٌ جعل لحظاتِ الرياض كلَّها في موسكو. الآن تأخذ مدينةَ أقرب لحظةٍ
+    مكتوبةِ المدينة على خمسين كيلومتراً منها، ولا تأخذ مدينةَ الوصول إلا إن وافق موضعُها دولتَه.
+  */
+  const named = rows.filter((row) => row.placeCity && latOf(row) != null && lngOf(row) != null);
+  const km = (aLat: number, aLng: number, bLat: number, bLng: number) => {
+    const rad = Math.PI / 180;
+    const x = (bLng - aLng) * rad * Math.cos(((aLat + bLat) / 2) * rad);
+    const y = (bLat - aLat) * rad;
+    return Math.sqrt(x * x + y * y) * 6371;
+  };
+  const nearCity = (lat: number, lng: number) => {
+    let best: { d: number; row: (typeof rows)[number] } | null = null;
+    for (const row of named) {
+      const d = km(lat, lng, latOf(row) as number, lngOf(row) as number);
+      if (d <= 50 && (!best || d < best.d)) best = { d, row };
+    }
+    return best?.row ?? null;
+  };
+  // ما يقع جزءٌ منه في مستطيل المملكة — دولتُه تُصدَّق داخله.
+  const NEIGHBORS = ["الإمارات", "قطر", "البحرين", "الكويت", "الأردن", "العراق", "اليمن", "عمان", "عُمان", "مصر", "فلسطين", "إيران"];
+  const fits = (country: string, lat: number, lng: number) =>
+    country === "السعودية" ? inSaudi(lat, lng) : !inSaudi(lat, lng) || NEIGHBORS.some((name) => country.includes(name));
   const points = rows
     .filter((row) => row.kind !== "CITY" && latOf(row) != null && lngOf(row) != null)
     .map((row) => {
-      const arrived = whereAt(row.createdAt);
+      const lat = latOf(row) as number;
+      const lng = lngOf(row) as number;
+      let arrived = whereAt(row.createdAt);
+      // وصولٌ يخالفه الموضعُ لا يُقرأ: لحظةٌ في الرياض بعد وصولٍ إلى موسكو لم يُكتب رجوعُه.
+      if (arrived && !fits(arrived.country, lat, lng)) arrived = null;
+      const near = row.placeCity ? null : nearCity(lat, lng);
+      const city = row.placeCity ?? near?.placeCity ?? arrived?.city ?? null;
+      let country = near
+        ? countryOf(near.placeCity, near.createdAt, whereAt(near.createdAt), lat, lng)
+        : countryOf(city, row.createdAt, arrived, lat, lng);
+      if (!fits(country, lat, lng)) country = inSaudi(lat, lng) ? "السعودية" : (whereAt(row.createdAt)?.country ?? country);
       return {
         id: row.id,
         kind: row.kind,
         text: row.text,
         placeName: row.placeName,
-        placeCity: row.placeCity ?? arrived?.city ?? null,
-        country: countryOf(row.placeCity ?? arrived?.city ?? null, row.createdAt, arrived, latOf(row) as number, lngOf(row) as number),
-        lat: latOf(row) as number,
-        lng: lngOf(row) as number,
+        placeCity: city,
+        country,
+        lat,
+        lng,
         mediaId: row.mediaId,
         at: row.createdAt.toISOString(),
         year: yearOf(row.createdAt),

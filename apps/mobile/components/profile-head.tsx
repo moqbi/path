@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native";
+import { openIn } from "../lib/browse";
 import { Text } from "./type";
 import { AvatarMenu, type WornItem } from "./avatar-menu";
 import { NoteBubble } from "./note-bubble";
@@ -164,11 +165,42 @@ export function ProfileHead({
       <View style={{ alignItems: "flex-start", marginTop: 12 + frameBleed(size, frame) }}>
         {bio ? (
           <Text style={{ color: colors.groundInk, fontSize: 13.5, textAlign: "right", lineHeight: 22, writingDirection: "auto" }}>
-            {bio}
+            {/* الرابطُ في النبذة يُضغط ويُفتح في المتصفّح المدمج (القاعدتان ٦٢ و٥٣٣). */}
+            {splitUrls(bio).map((part, index) =>
+              part.url ? (
+                <Text
+                  key={index}
+                  suppressHighlighting
+                  onPress={() => void openIn(part.url as string)}
+                  style={{ color: colors.clayInk, textDecorationLine: "underline", writingDirection: "ltr" }}
+                >
+                  {part.text}
+                </Text>
+              ) : (
+                <Text key={index}>{part.text}</Text>
+              ),
+            )}
           </Text>
         ) : null}
         <Text style={{ color: colors.groundInk, fontSize: 11.5, marginTop: bio ? 6 : 0, textAlign: "right" }}>{meta}</Text>
       </View>
     </View>
   );
+}
+
+/** يقسم النصَّ إلى قطعٍ، والروابطُ (http/https أو www.) قطعٌ تُضغط. */
+export function splitUrls(text: string): { text: string; url: string | null }[] {
+  const parts: { text: string; url: string | null }[] = [];
+  const pattern = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const at = match.index ?? 0;
+    // علامةُ ترقيمٍ في آخر الرابط ليست منه.
+    const raw = match[0].replace(/[).,،!؟?]+$/, "");
+    if (at > last) parts.push({ text: text.slice(last, at), url: null });
+    parts.push({ text: raw, url: raw.startsWith("www.") ? `https://${raw}` : raw });
+    last = at + raw.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), url: null });
+  return parts;
 }

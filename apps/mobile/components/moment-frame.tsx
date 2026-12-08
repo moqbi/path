@@ -1,13 +1,13 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { Animated, PanResponder, Pressable, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { Text } from "./type";
-import { ScreenHeader } from "./screen-header";
+import { BackChevron, ScreenHeader } from "./screen-header";
 import { ReportSheet } from "./report-sheet";
-import { BackIcon, BellIcon, FlagIcon, MessageIcon, MuteIcon } from "./icons";
+import { BellIcon, FlagIcon, MessageIcon, MuteIcon } from "./icons";
 import { showToast } from "./accounts-sheet";
 import { api } from "../lib/api";
 import { chatRefused } from "../lib/dm-closed";
@@ -27,6 +27,9 @@ import { PlaceVisitors } from "./place-visitors";
 const GlassContext = createContext(false);
 export const useMomentGlass = () => useContext(GlassContext);
 
+/** قائمةُ «…» مفتوحةٌ أم لا — في النافذة كلِّها، فلمسةٌ في أيّ موضعٍ منها تطويها (القاعدة ٥٣٣). */
+const MenuContext = createContext<{ open: boolean; setOpen: (v: boolean | ((v: boolean) => boolean)) => void } | null>(null);
+
 /**
  * اللحظةُ نافذةٌ زجاجيّة لا صفحة (القاعدة ٥٢٥) — **برسم المالك**: تصعد فوق ما فُتحت منه
  * فيبقى الخطُّ الزمنيّ ظاهراً فوقها، والضغطُ عليه يُغلقها. في رأسها الرجوعُ يميناً والعنوانُ
@@ -37,6 +40,34 @@ export function MomentFrame({ children, menu }: { children: ReactNode; menu?: Re
   const insets = useSafeAreaInsets();
   const inPane = usePaneRoute() !== null;
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuState = useMemo(() => ({ open: menuOpen, setOpen: setMenuOpen }), [menuOpen]);
+  const { height } = useWindowDimensions();
+  const drop = useRef(new Animated.Value(0)).current;
+  const closing = useRef(false);
+  /*
+    السحبُ إلى أسفل من الرأس يُنزل النافذةَ مع الإصبع، وما تجاوز ١٢٠ أو أُفلت بسرعةٍ يُكمل
+    نزولَه ويُغلقها، وإلّا عادت بارتداد (كالقاعدة ٢٤٧). والحركةُ على الخيط الأصليّ.
+  */
+  const grip = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderMove: (_, g) => drop.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_, g) => {
+          if (g.dy > 120 || g.vy > 1) {
+            if (closing.current) return;
+            closing.current = true;
+            Animated.timing(drop, { toValue: height, duration: 200, useNativeDriver: true }).start(() => close());
+          } else {
+            Animated.spring(drop, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
+          }
+        },
+        onPanResponderTerminate: () => Animated.spring(drop, { toValue: 0, useNativeDriver: true }).start(),
+      }),
+    [height], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   if (inPane) {
     return (
@@ -49,8 +80,9 @@ export function MomentFrame({ children, menu }: { children: ReactNode; menu?: Re
 
   return (
     <GlassContext.Provider value>
-      <View style={{ flex: 1 }}>
-        <Pressable accessibilityLabel="أغلق" onPress={close} style={{ height: insets.top + 36 }} />
+      <MenuContext.Provider value={menuState}>
+      <Animated.View style={{ flex: 1, transform: [{ translateY: drop }] }}>
+        <Pressable accessibilityLabel="أغلق" onPress={close} style={{ height: insets.top + 36 }} {...grip.panHandlers} />
         <View style={{ flex: 1, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: "hidden" }}>
           {/* الزجاجُ تحت النافذة كلِّها لا تحت رأسها وحده — زجاجُ الشريط السفليّ نفسه (القاعدة ٢٢٨). */}
           <BlurView intensity={80} tint="systemUltraThinMaterialDark" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
@@ -65,27 +97,40 @@ export function MomentFrame({ children, menu }: { children: ReactNode; menu?: Re
               backgroundColor: "rgba(255,255,255,.22)",
             }}
           />
-          {/* الرأسُ بلا قصّ وفوق ما تحته: قائمةُ «…» تتدلّى منه فوق البطاقة. */}
-          <View style={{ zIndex: 20, elevation: 20 }}>
+          {/*
+            الرأسُ بلا قصّ وفوق ما تحته: قائمةُ «…» تتدلّى منه فوق البطاقة. ويُسحب إلى أسفل
+            فتنزل النافذةُ مع الإصبع وتُغلق (القاعدة ٥٣٣). والرجوعُ في اليمين والقائمةُ في اليسار
+            بموضعٍ مطلق — لا يتبعان اتجاه صفٍّ قد لا يصله اتجاهُ الجذر في نافذةٍ شفّافة.
+          */}
+          <View style={{ zIndex: 20, elevation: 20 }} {...grip.panHandlers}>
             <View style={{ alignItems: "center", paddingTop: 8 }}>
               <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,.35)" }} />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, gap: 10 }}>
+            <View style={{ height: 54, justifyContent: "center" }}>
+              <Text style={{ color: "#fff", fontSize: 17, fontWeight: "800", textAlign: "center" }}>لحظة</Text>
               <Pressable
                 accessibilityLabel="رجوع"
                 onPress={close}
                 hitSlop={8}
-                style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.12)" }}
+                style={{ position: "absolute", right: 14, top: 8, width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.12)" }}
               >
-                <BackIcon size={20} color="#fff" />
+                <BackChevron color="#fff" />
               </Pressable>
-              <Text style={{ flex: 1, color: "#fff", fontSize: 17, fontWeight: "800", textAlign: "center" }}>لحظة</Text>
-              {menu ?? <View style={{ width: 38 }} />}
+              {menu ? <View style={{ position: "absolute", left: 14, top: 8 }}>{menu}</View> : null}
             </View>
           </View>
           {children}
+          {/* لمسةٌ في أيّ موضعٍ من النافذة والقائمةُ مفتوحة تطويها ولا تصل إلى ما تحتها. */}
+          {menuOpen ? (
+            <Pressable
+              accessibilityLabel="أغلق القائمة"
+              onPress={() => setMenuOpen(false)}
+              style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 15, elevation: 15 }}
+            />
+          ) : null}
         </View>
-      </View>
+      </Animated.View>
+      </MenuContext.Provider>
       {/*
         النوافذُ داخل نافذة اللحظة لا في الجذر (القاعدة ١٢٦): من الجذر لا تُعرض فوقها، ويبقى
         حاجبُها فيعلق التطبيق — هكذا كان «+N» لا يفتح شيئاً ثمّ لا يستجيب شيء.
@@ -119,7 +164,10 @@ export function MomentMenu({
 }) {
   const router = useRouter();
   const client = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const shared = useContext(MenuContext);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = shared ? shared.open : ownOpen;
+  const setOpen = shared ? shared.setOpen : setOwnOpen;
   const [report, setReport] = useState(false);
   const flags = useQuery({
     queryKey: ["moment-flags", momentId],

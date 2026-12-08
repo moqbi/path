@@ -6,6 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { AthrMark } from "./brand";
 import { useChromePad, usePaneRoute } from "../lib/pane";
 import { colors } from "../theme/tokens";
+import { NoticeBanner } from "./notice-banner";
 
 /**
  * رأس الشاشة: الشعار ثابتٌ ثم العنوان.
@@ -62,6 +63,7 @@ export function ScreenHeader({
     العلامةُ والعنوان، وما في `right` من أزرارٍ في الطرف الآخر — اليسار (الاسمُ تاريخيّ).
   */
   return (
+    <>
     <View
       style={{
         flexDirection: "row",
@@ -90,6 +92,9 @@ export function ScreenHeader({
 
       {right}
     </View>
+    {/* شريطُ التنبيه تحت رأس التبويب وحده — شاشةٌ فرعيّة برجوعٍ لا تكرّره (القاعدة ٥٣٢). */}
+    {back === undefined ? <NoticeBanner /> : null}
+    </>
   );
 }
 

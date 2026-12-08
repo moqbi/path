@@ -276,12 +276,15 @@ function aliasOf(person: FoundPerson): string {
 
 function Near({ row }: { row: (p: FoundPerson, alias?: boolean) => React.ReactNode }) {
   const me = useSession((s) => s.me);
+  const routerRef = useRouter();
   const [state, setState] = useState<"asking" | "on" | "denied">("asking");
   const [geo, setGeo] = useState<FoundPerson[]>([]);
   const [ble, setBle] = useState<FoundPerson[]>([]);
   const [ble$, setBle$] = useState<BleState>(beacon ? "asking" : "none");
   const bleOn = ble$ === "on" || ble$ === "asking";
   const [rang, setRang] = useState(false);
+  // «من في مدينتك» (القاعدة ٥٣٣): يأتي مع النبضة نفسها، ولمن فعّل الخيار في خصوصيّته.
+  const [town, setTown] = useState<{ city: string | null; on: boolean; people: FoundPerson[] } | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stop = useCallback(() => {
@@ -337,7 +340,14 @@ function Near({ row }: { row: (p: FoundPerson, alias?: boolean) => React.ReactNo
         if (!fix) return;
         try {
           const here = { coords: { latitude: fix.lat, longitude: fix.lng } };
-          const res = await api<{ people: FoundPerson[]; rang?: number; autoOn?: boolean }>("/v1/circle/nearby", {
+          const res = await api<{
+            people: FoundPerson[];
+            rang?: number;
+            autoOn?: boolean;
+            city?: string | null;
+            cityOn?: boolean;
+            cityPeople?: FoundPerson[];
+          }>("/v1/circle/nearby", {
             method: "POST",
             body: JSON.stringify({ lat: here.coords.latitude, lng: here.coords.longitude }),
           });
@@ -345,6 +355,7 @@ function Near({ row }: { row: (p: FoundPerson, alias?: boolean) => React.ReactNo
           if (res.autoOn) void useSession.getState().refresh();
           if (!alive) return;
           setGeo(res.people);
+          if (res.cityOn !== undefined) setTown({ city: res.city ?? null, on: res.cityOn, people: res.cityPeople ?? [] });
           if (res.rang) setRang(true);
         } catch {
           // نبضةٌ فاتت لا توقف البحث: التالية بعد ثوانٍ.
@@ -492,6 +503,36 @@ function Near({ row }: { row: (p: FoundPerson, alias?: boolean) => React.ReactNo
           نبحث عمّن فتحها جنبك…
         </Text>
       )}
+      {/* من في مدينتك — بخيار «يلقاني أهل مدينتي» في الخصوصية (القاعدة ٥٣٣). */}
+      {town ? (
+        town.on ? (
+          town.people.length ? (
+            <View style={{ marginTop: 16 }}>
+              <Text style={{ color: "rgba(255,255,255,.6)", fontSize: 12, marginBottom: 2 }}>
+                في {town.city ?? "مدينتك"} ({ar(town.people.length)})
+              </Text>
+              {town.people.map((person) => row(person, true))}
+            </View>
+          ) : (
+            <Text style={{ color: "rgba(255,255,255,.55)", fontSize: 12, textAlign: "center", marginTop: 14 }}>
+              ما فيه أحد في {town.city ?? "مدينتك"} فعّل «يلقاني أهل مدينتي» بعد.
+            </Text>
+          )
+        ) : (
+          <Pressable
+            onPress={() => {
+              closeAddSheet();
+              setTimeout(() => routerRef.push("/settings" as never), 350);
+            }}
+            style={{ ...glassRow, marginTop: 16, padding: 12, borderRadius: 14 }}
+          >
+            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center" }}>شوف من في مدينتك</Text>
+            <Text style={{ color: "rgba(255,255,255,.65)", fontSize: 11.5, textAlign: "center", marginTop: 3, lineHeight: 18 }}>
+              فعّل «يلقاني أهل مدينتي» من الخصوصية — تظهر لمن فعّله في مدينتك ويظهرون لك.
+            </Text>
+          </Pressable>
+        )
+      ) : null}
       <Text style={{ color: "rgba(255,255,255,.4)", fontSize: 11, textAlign: "center", marginTop: 14 }}>
         {rang
           ? "نبّهنا من فعّل «من حولك» قريباً منك — وتبقى ظاهراً لهم عشر دقائق."
