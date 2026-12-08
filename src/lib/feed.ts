@@ -70,6 +70,8 @@ export const momentShape = {
       editedAt: true,
       // من أُشير إليه (القاعدة ٣٨٧).
       mentionIds: true,
+      // الردُّ يجلس تحت ما ردّ عليه (القاعدة ٥٢٤).
+      replyToId: true,
       // تفاعلُ التعليق (القاعدة ٥٢٤).
       reactions: { select: { kind: true, emoji: true, userId: true }, orderBy: { createdAt: "asc" } },
       createdAt: true,

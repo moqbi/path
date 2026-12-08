@@ -209,6 +209,7 @@ function Comments({
         trial={trial}
         people={mentionPeople(moment, null)}
         isPlus={isPlus}
+        momentId={moment.id}
       />
       {hidden > 0 ? (
         <Link href={`/m/${moment.id}`} className="text-[11.5px] font-semibold text-clay-ink">

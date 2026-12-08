@@ -6,6 +6,7 @@ import { BASE } from "@/lib/base";
 import { CommentSwipe } from "@/components/comment-swipe";
 import { LinkPreview } from "@/components/link-preview";
 import { CommentReacts } from "@/components/faces";
+import { ReplyButton } from "@/components/reply";
 
 /**
  * التعليقات: كلّ تعليق في فقاعته — صورة صاحبه، ثم اسمه ووقته، ثم نصّه.
@@ -24,6 +25,8 @@ export type CommentShape = {
   editedAt?: Date | null;
   /** من أُشير إليه بـ@ (القاعدة ٣٨٧). */
   mentionIds?: string[];
+  /** ما ردّ عليه (القاعدة ٥٢٤) — يجلس تحته. */
+  replyToId?: string | null;
   /** تفاعلُ التعليق (القاعدة ٥٢٤). */
   reactions?: { kind: string; emoji: string | null; userId: string }[];
   user: {
@@ -46,7 +49,10 @@ export function CommentList({
   trial = false,
   people,
   isPlus = false,
+  momentId,
 }: {
+  /** لزرّ «رد» — بلاه لا ردّ. */
+  momentId?: string;
   /** الإيموجي الحرّ على التعليق لآثار+ (القاعدة ٥٢٤). */
   isPlus?: boolean;
   /** من قد يُشار إليه — «@اسمُه» رابطٌ إلى ملفّه (القاعدة ٣٨٧). وبلاه معلّقو القائمة. */
@@ -66,11 +72,11 @@ export function CommentList({
 
   return (
     <ul className="flex list-none flex-col gap-2">
-      {comments.map((comment) => {
+      {threaded(comments).map(({ comment, reply }) => {
         const href = comment.user.id === viewerId ? "/me" : `/u/${comment.user.id}`;
 
         return (
-          <li key={comment.id}>
+          <li key={comment.id} className={reply ? "ms-8" : undefined}>
            <CommentSwipe
             commentId={comment.id}
             mine={comment.user.id === viewerId || momentAuthorId === viewerId}
@@ -129,7 +135,17 @@ export function CommentList({
                   <LinkPreview text={comment.body} className="mt-1.5" />
                 </>
               )}
-              <CommentReacts commentId={comment.id} initial={comment.reactions ?? []} viewerId={viewerId} isPlus={isPlus} />
+              <CommentReacts
+                commentId={comment.id}
+                initial={comment.reactions ?? []}
+                viewerId={viewerId}
+                isPlus={isPlus}
+                extra={
+                  momentId && comment.user.id !== viewerId ? (
+                    <ReplyButton momentId={momentId} commentId={comment.id} person={{ id: comment.user.id, name: comment.user.name }} />
+                  ) : null
+                }
+              />
             </div>
            </div>
            </CommentSwipe>
@@ -138,4 +154,22 @@ export function CommentList({
       })}
     </ul>
   );
+}
+
+/** التعليقُ وردودُه بعده (القاعدة ٥٢٤) — نسخةُ الجوّال: كلُّ ردٍّ تحت جذر سلسلته بترتيب كتابته. */
+function threaded(comments: CommentShape[]) {
+  const byId = new Map(comments.map((comment) => [comment.id, comment]));
+  const rootOf = (comment: CommentShape) => {
+    let at = comment;
+    for (let hop = 0; hop < 20 && at.replyToId && byId.has(at.replyToId); hop++) at = byId.get(at.replyToId)!;
+    return at.id;
+  };
+  const replies = new Map<string, CommentShape[]>();
+  const roots: CommentShape[] = [];
+  for (const comment of comments) {
+    const root = comment.replyToId ? rootOf(comment) : comment.id;
+    if (root === comment.id) roots.push(comment);
+    else (replies.get(root) ?? replies.set(root, []).get(root)!).push(comment);
+  }
+  return roots.flatMap((root) => [{ comment: root, reply: false }, ...(replies.get(root.id) ?? []).map((comment) => ({ comment, reply: true }))]);
 }
