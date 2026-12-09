@@ -219,7 +219,7 @@ async function reject(mediaId: string, key: string | null, message: string) {
  * يذهب هو وكائنه في اللحظة نفسها: ملفٌّ مرفوضٌ يبقى في الدلو هو ملفٌّ
  * لا يعرف أحدٌ أنّه هناك.
  */
-export async function commit(userId: string, mediaId: string, options: { start?: number; look?: VideoLook | null; length?: number } = {}) {
+export async function commit(userId: string, mediaId: string, options: { start?: number; look?: VideoLook | null; length?: number; portrait?: boolean } = {}) {
   const media = await prisma.media.findUnique({
     where: { id: mediaId },
     select: { id: true, ownerId: true, key: true, mime: true, purpose: true, ready: true },
@@ -275,7 +275,7 @@ async function accept(
   media: { id: string; key: string; mime: string },
   purpose: PresignInput["purpose"],
   bytes: Uint8Array,
-  options: { start?: number; look?: VideoLook | null; length?: number; plus?: boolean },
+  options: { start?: number; look?: VideoLook | null; length?: number; plus?: boolean; portrait?: boolean },
 ) {
   const rule = RULES[purpose];
   const real = sniff(bytes);
@@ -318,7 +318,7 @@ async function accept(
     throw await reject(media.id, media.key, "الملف كبير");
   }
 
-  const shaped = await shape(media.id, media.key, actual, purpose, moving, bytes, options.start ?? 0, options.look ?? null, options.length, options.plus ?? false);
+  const shaped = await shape(media.id, media.key, actual, purpose, moving, bytes, options.start ?? 0, options.look ?? null, options.length, options.plus ?? false, options.portrait ?? false);
 
   const ready = await prisma.media.update({
     where: { id: media.id },
@@ -346,6 +346,7 @@ async function shape(
   look: VideoLook | null = null,
   length?: number,
   plus = false,
+  portrait = false,
 ): Promise<{ mime: string; width: number; height: number; seconds?: number; peaks?: number[] }> {
   // صندوقُ `chnl` الذي يكتبه آبل ٢٦ ولا يقرؤه ffmpeg 6 يُطمس، ويُكتب الملفُّ المصحَّح مكان الأصل
   // فيقرؤه كلُّ مشغّلٍ بعده (القاعدة ٤٠٣). يسري على الصوت والمقطع: الكاميرا تكتبه أيضاً.
@@ -425,7 +426,7 @@ async function shape(
     const cap = purpose === "STORY" ? STORY_SECONDS : MOMENT_VIDEO_SECONDS;
     let out: Awaited<ReturnType<typeof compressStoryVideo>> | null = null;
     try {
-      out = await compressStoryVideo(bytes, EXT[mime] ?? "bin", start, Math.min(cap, Math.max(1, length ?? cap)), purpose === "STORY" ? look : null, plus && purpose === "MOMENT", purpose === "MOMENT");
+      out = await compressStoryVideo(bytes, EXT[mime] ?? "bin", start, Math.min(cap, Math.max(1, length ?? cap)), purpose === "STORY" ? look : null, plus && purpose === "MOMENT", purpose === "MOMENT" ? (portrait ? "portrait" : true) : false);
     } catch (problem) {
       if (!(problem instanceof NoFfmpeg)) throw await reject(mediaId, key, "تعذّرت قراءة المقطع");
       // بلا ffmpeg يبقى الطريقُ القديم: المصدرُ نفسه بحدّه ومدّته، والسطرُ ليُثبَّت.

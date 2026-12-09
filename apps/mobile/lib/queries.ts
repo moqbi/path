@@ -80,6 +80,15 @@ export type Moment = {
   mood?: { id: string; emoji: string; name: string; color: string; mediaId: string | null } | null;
   /** سؤالٌ إجاباتُه لصاحبه ولكاتب كلٍّ منها وحدهما. */
   answersPrivate?: boolean;
+  /** السؤال (القاعدة ٥٣٧): كم أجاب، وهل الإجاباتُ مغطّاةٌ عن القارئ حتى يجيب، وأفضلُها. خادمٌ قديم لا يرسلها. */
+  answers?: number;
+  answerLocked?: boolean;
+  bestAnswer?: {
+    id: string;
+    body: string;
+    stickerId: string | null;
+    user: { id: string; name: string; avatarMediaId: string | null; frame?: { spec: string; mediaId: string | null; frameHole?: number | null; fit?: string | null } | null };
+  } | null;
   createdAt: string;
   author: Person;
   tags: { id: string; name: string }[];

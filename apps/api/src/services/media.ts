@@ -2,7 +2,7 @@ import { prisma } from "@athar/db";
 import { cloudReady, deleteObjects, getObject, putObject } from "@athar/storage";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { squareCrop, videoPoster } from "../lib/process";
+import { MOMENT_PORTRAIT, ratioCrop, videoPoster } from "../lib/process";
 
 /**
  * حذفٌ لا يُبقي أثراً.
@@ -89,7 +89,7 @@ export async function copyMedia(
  * المنشور هو ما ضبطه صاحبُه، ولا يبقى في الدلو غيرُه. المتحرّكةُ تُترك كما هي
  * (القاعدة ٨٢)، والفشلُ يردّ `false` فتبقى الصورةُ كاملةً بموضعها ولا يسقط النشر.
  */
-export async function squareMomentPhoto(id: string, x: number, y: number, plus = false): Promise<boolean> {
+export async function squareMomentPhoto(id: string, x: number, y: number, plus = false, portrait = false): Promise<boolean> {
   const media = await prisma.media.findUnique({
     where: { id },
     select: { mime: true, key: true, bytes: true },
@@ -109,7 +109,8 @@ export async function squareMomentPhoto(id: string, x: number, y: number, plus =
     const meta = await sharp(Buffer.from(input), { animated: true }).metadata();
     if ((meta.pages ?? 1) > 1) return false;
 
-    const out = await squareCrop(input, x, y, plus);
+    // ٣:٤ قائماً لنسخةٍ ترسل `portrait` (القاعدة ٥٣٨)، والمربّعُ لما قبلها.
+    const out = await ratioCrop(input, x, y, portrait ? MOMENT_PORTRAIT : 1, plus);
     if (media.key) {
       await putObject(media.key, out.bytes, out.mime);
       await prisma.media.update({ where: { id }, data: { mime: out.mime, width: out.width, height: out.height } });
@@ -133,7 +134,7 @@ export async function squareMomentPhoto(id: string, x: number, y: number, plus =
  */
 export async function posterFor(ownerId: string, videoId: string, plus = false): Promise<string | null> {
   try {
-    const video = await prisma.media.findUnique({ where: { id: videoId }, select: { key: true, bytes: true } });
+    const video = await prisma.media.findUnique({ where: { id: videoId }, select: { key: true, bytes: true, width: true, height: true } });
     if (!video) return null;
     let input: Uint8Array;
     if (video.key) {
@@ -146,7 +147,9 @@ export async function posterFor(ownerId: string, videoId: string, plus = false):
 
     const frame = await videoPoster(input, "mp4");
     // مربّعٌ للجميع (القاعدة ٥١٩)، وغلافُ آثار+ بجودته الأعلى.
-    const out = await squareCrop(frame, 50, 50, plus);
+    // الغلافُ بنسبة مقطعه: ٣:٤ للقائم (القاعدة ٥٣٨)، ومربّعٌ لما قبله.
+    const portrait = Boolean(video.width && video.height && video.height > video.width * 1.1);
+    const out = await ratioCrop(frame, 50, 50, portrait ? MOMENT_PORTRAIT : 1, plus);
     if (cloudReady()) {
       const key = `${ownerId}/${randomUUID()}.${EXT[out.mime] ?? "bin"}`;
       await putObject(key, out.bytes, out.mime);

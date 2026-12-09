@@ -7,6 +7,7 @@ import { CommentSwipe } from "@/components/comment-swipe";
 import { LinkPreview } from "@/components/link-preview";
 import { CommentReacts } from "@/components/faces";
 import { ReplyButton } from "@/components/reply";
+import { BestStar } from "@/components/best-star";
 
 /**
  * التعليقات: كلّ تعليق في فقاعته — صورة صاحبه، ثم اسمه ووقته، ثم نصّه.
@@ -50,7 +51,10 @@ export function CommentList({
   people,
   isPlus = false,
   momentId,
+  best,
 }: {
+  /** أفضلُ إجابة (القاعدة ٥٣٧): لصاحب السؤال نجمةٌ بجانب كلّ إجابةٍ من غيره. */
+  best?: { momentId: string; id: string | null };
   /** لزرّ «رد» — بلاه لا ردّ. */
   momentId?: string;
   /** الإيموجي الحرّ على التعليق لآثار+ (القاعدة ٥٢٤). */
@@ -106,6 +110,9 @@ export function CommentList({
                   {relative(comment.createdAt)}
                   {comment.editedAt ? " · عُدّل" : ""}
                 </span>
+                {best && comment.user.id !== viewerId ? (
+                  <BestStar momentId={best.momentId} commentId={comment.id} on={best.id === comment.id} />
+                ) : null}
               </div>
               {comment.sticker ? (
                 // eslint-disable-next-line @next/next/no-img-element

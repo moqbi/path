@@ -143,7 +143,8 @@ export async function uploadMomentVideo(
   size: { width: number; height: number },
   length?: number,
 ): Promise<string> {
-  const done = await send(uri, mime, "MOMENT", size, { start, ...(length ? { length } : {}) });
+  // ٣:٤ قائماً (القاعدة ٥٣٨): الخادمُ يقصّه من وسطه.
+  const done = await send(uri, mime, "MOMENT", size, { start, portrait: true, ...(length ? { length } : {}) });
   return done.mediaId;
 }
 
@@ -152,7 +153,7 @@ async function send(
   mime: string,
   purpose: Purpose,
   size: { width: number; height: number },
-  extra?: { start: number; length?: number; look?: { matrix: number[]; vignette?: number } },
+  extra?: { start: number; length?: number; look?: { matrix: number[]; vignette?: number }; portrait?: boolean },
 ): Promise<{ mediaId: string; commit: { seconds?: number; peaks?: number[] } }> {
 
   /*

@@ -707,6 +707,9 @@ model Moment {
   mood           Mood?   @relation(fields: [moodId], references: [id], onDelete: SetNull)
   /// «الإجاباتُ لي وحدي» في `QUESTION`: تعليقاتُها لصاحبها ولكاتب كلٍّ منها وحده.
   answersPrivate Boolean @default(false)
+  /// أفضلُ إجابة يختارها صاحبُ السؤال (القاعدة ٥٣٧) — حذفُ التعليق يمحو الاختيار.
+  bestAnswerId   String?  @unique
+  bestAnswer     Comment? @relation("BestAnswer", fields: [bestAnswerId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -824,6 +827,7 @@ model Comment {
   replyTo    Comment?  @relation("CommentReply", fields: [replyToId], references: [id], onDelete: SetNull)
   replies    Comment[] @relation("CommentReply")
   reactions  CommentReaction[]
+  bestOf     Moment?   @relation("BestAnswer")
 
   moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

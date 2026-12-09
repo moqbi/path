@@ -58,6 +58,8 @@ export const momentInput = z.object({
    * تبقى على إطار ٥:٤ بموضعٍ يُقصّ عند العرض.
    */
   square: z.boolean().optional(),
+  /** مع `square`: يُقصّ ٣:٤ قائماً لا مربّعاً (القاعدة ٥٣٨). */
+  portrait: z.boolean().optional(),
   /** الصورُ بعد الأولى (القاعدة ٣٤٣): خمسٌ مع `mediaId` على الأكثر. */
   photos: z.array(cuid).max(MOMENT_PHOTOS_MAX - 1).optional(),
   /** مقطعُ اللحظة (القاعدة ٤٣٤) بدل الصور — والخادمُ يصنع غلافَه ويكتبه `mediaId`. */

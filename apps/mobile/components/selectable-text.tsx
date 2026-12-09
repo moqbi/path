@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, type TextStyle, type StyleProp } from "react-native";
 import { Text, TextInput } from "./type";
 import { DEV_FEATURES } from "../lib/dev-features";
@@ -41,8 +41,14 @@ export function SelectableText({
   const downXY = useRef({ x: 0, y: 0 });
   const scrolledSince = useRef(false);
   const [picking, setPicking] = useState(false);
-  // التحديدُ الأوّل كلُّه، كائنٌ ثابت: كائنٌ جديدٌ مع كلّ رسمةٍ يُعيد المقبضين إلى طرفي النصّ.
-  const all = useMemo(() => ({ start: 0, end: text.length }), [text.length]);
+  /*
+    التحديدُ الأوّل كلُّه ثمّ يتبع المقبضين (القاعدة ٥٣٧): كان `selection` ثابتاً على النصّ كلّه،
+    فكلُّ سحبةِ مقبضٍ ترتدّ إلى الطرفين — فلا يُحدَّد جزءٌ إلا بعناء. الآن يُكتب ما يختاره الإصبع.
+  */
+  const [sel, setSel] = useState({ start: 0, end: text.length });
+  useEffect(() => {
+    if (picking) setSel({ start: 0, end: text.length });
+  }, [picking, text.length]);
   // الحقلُ يعود نصّاً مع أوّل تمرير — والمستمعُ للمحدَّد وحده لا لكلّ نصٍّ على الشاشة.
   useEffect(() => (picking ? onScrolled(() => setPicking(false)) : undefined), [picking]);
 
@@ -70,7 +76,8 @@ export function SelectableText({
     <TextInput
       value={text}
       editable={false}
-      selection={all}
+      selection={sel}
+      onSelectionChange={(event) => setSel(event.nativeEvent.selection)}
       onBlur={() => setPicking(false)}
       multiline
       scrollEnabled={false}

@@ -78,3 +78,16 @@ export async function reactComment(
     return failed(error);
   }
 }
+
+/** أفضلُ إجابة (القاعدة ٥٣٧) — من الخادم نفسه: الشرطُ والتنبيهُ هناك. */
+export async function pickBestAnswer(momentId: string, commentId: string | null): Promise<string | null> {
+  const user = await currentUser();
+  if (!user) return "سجّل الدخول أولاً";
+  try {
+    await apiAs(user.id, `/v1/moments/${encodeURIComponent(momentId)}/best`, { method: "POST", body: { commentId } });
+  } catch (error) {
+    return error instanceof Error ? error.message : "تعذّر — حاول ثانية";
+  }
+  revalidatePath("/", "layout");
+  return null;
+}

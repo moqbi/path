@@ -51,7 +51,7 @@ function orderTouches(rows: Touch[], skip: Set<string>, hideAnswers: boolean) {
 export async function withFaces<T extends { id: string; author: { id: string }; answersPrivate?: boolean }>(
   moments: T[],
   viewerId: string,
-): Promise<(T & { faces: Face[]; people: number; saved: boolean })[]> {
+): Promise<(T & { faces: Face[]; people: number; saved: boolean; answers?: number; answerLocked?: boolean })[]> {
   if (!moments.length) return [];
   const ids = moments.map((m) => m.id);
   const [touches, blocked, saves] = await Promise.all([
@@ -85,6 +85,17 @@ export async function withFaces<T extends { id: string; author: { id: string }; 
       const user = userById.get(one.userId);
       return user ? [{ ...user, reaction: one.reaction, commented: one.commented }] : [];
     });
-    return { ...moment, faces, people: list.length, saved: savedIds.has(moment.id) };
+    const out = { ...moment, faces, people: list.length, saved: savedIds.has(moment.id) };
+    // السؤال (القاعدة ٥٣٧) — نسخةُ `withFaces` في الخادم حرفاً بحرف.
+    const asked = moment as T & { kind?: string; bestAnswer?: { user: { id: string } } | null };
+    if (asked.kind !== "QUESTION") return out;
+    const rows = byMoment.get(moment.id) ?? [];
+    const answers = rows.filter((row) => row.src === 1 && row.userId !== moment.author.id).length;
+    const mine = moment.author.id === viewerId;
+    const answered = rows.some((row) => row.src === 1 && row.userId === viewerId);
+    const answerLocked = !mine && !moment.answersPrivate && !answered;
+    const best = asked.bestAnswer ?? null;
+    const showBest = best && (mine || (!moment.answersPrivate && answered) || best.user.id === viewerId);
+    return { ...out, answers, answerLocked, bestAnswer: showBest ? best : null };
   });
 }

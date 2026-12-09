@@ -55,7 +55,7 @@ export function ReactionGlyph({
   if (kind === "CUSTOM") {
     return (
       <span
-        style={{ width: size, height: size, fontSize: size * 0.6, lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+        style={{ width: size, height: size, fontSize: size * 0.6, lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: EMOJI_FONT, background: "none" }}
         aria-hidden
       >
         {emoji ?? "🙂"}
@@ -376,28 +376,34 @@ export function Reactors({
  * تُقرأ كومةً، ومن نزل فيها لا يعرف أين هو. والمفتاح يحمل اسم
  * المجموعة معه — الوجه الواحد يجلس في مجموعتين.
  */
+/** الإيموجي برسم الجهاز لا بخطّ المتن: IBM Plex يرسم بعضَها مشوّهاً أو بصندوق (القاعدة ٥٣٧). */
+export const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+
 export function EmojiBoard({
   onPick,
   stop,
+  glass = false,
 }: {
+  /** داخل نافذةٍ زجاجيّة داكنة: بلا أرضيةٍ فاتحة، والعنوانُ على الزجاج نفسه. */
+  glass?: boolean;
   onPick: (emoji: string) => void;
   /** يوقف صعود الحدث إلى الرابط الذي تحت الشريط (القاعدة ٢٨). */
   stop: (event: React.MouseEvent) => void;
 }) {
   return (
     <div
-      className="no-bar mt-1 overflow-y-auto border-t border-line pt-1.5"
-      style={{ maxHeight: 208, width: 246 }}
+      className={glass ? "no-bar overflow-y-auto" : "no-bar mt-1 overflow-y-auto border-t border-line pt-1.5"}
+      style={glass ? { maxHeight: 240, width: "100%", maxWidth: 360 } : { maxHeight: 208, width: 246 }}
     >
       {EMOJI_GROUPS.map((group) => (
         <div key={group.label}>
           <p
             className="sticky top-0 z-10 px-1 py-1 text-[10.5px] font-semibold"
-            style={{ background: "var(--color-card)", color: "var(--color-muted)" }}
+            style={glass ? { background: "rgba(14,26,36,.92)", color: "rgba(255,255,255,.6)" } : { background: "var(--color-card)", color: "var(--color-muted)" }}
           >
             {group.label}
           </p>
-          <div className="grid grid-cols-6 gap-0.5">
+          <div className={glass ? "grid grid-cols-8 gap-0.5" : "grid grid-cols-6 gap-0.5"}>
             {group.items.map((emoji) => (
               <button
                 key={`${group.label}:${emoji}`}
@@ -406,7 +412,8 @@ export function EmojiBoard({
                   stop(event);
                   onPick(emoji);
                 }}
-                className="flex h-10 items-center justify-center rounded-lg text-[21px] leading-none hover:bg-chip"
+                className={glass ? "flex h-10 items-center justify-center rounded-lg text-[22px] leading-none hover:bg-white/10" : "flex h-10 items-center justify-center rounded-lg text-[21px] leading-none hover:bg-chip"}
+                style={{ fontFamily: EMOJI_FONT }}
               >
                 {emoji}
               </button>

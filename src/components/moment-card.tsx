@@ -530,6 +530,39 @@ export function EventLine({
   );
 }
 
+/**
+ * أفضلُ إجابة، و«أجب لترى إجاباتهم» (القاعدة ٥٣٧) — من `withFaces` حيث تحملها الصفحة.
+ */
+export function QuestionExtras({ moment }: { moment: FeedMoment }) {
+  const extra = moment as FeedMoment & {
+    answers?: number;
+    answerLocked?: boolean;
+    bestAnswer?: { id: string; body: string; stickerId: string | null; user: { id: string; name: string; avatarMediaId: string | null } } | null;
+  };
+  const best = extra.bestAnswer ?? null;
+  return (
+    <>
+      {best ? (
+        <div className="flex w-full flex-col gap-1.5 rounded-2xl border p-2.5" style={{ background: "var(--color-gold-soft, #faedd6)", borderColor: "var(--color-gold-line, #ecdcb6)" }}>
+          <p className="text-[11.5px] font-bold text-gold-ink">★ أفضل إجابة اختارها {moment.author.name}</p>
+          <div className="flex items-start gap-2">
+            <Avatar name={best.user.name} size={24} mediaId={best.user.avatarMediaId} />
+            <div className="min-w-0 grow">
+              <p dir="auto" className="truncate text-[12px] font-bold">{best.user.name}</p>
+              <p dir="auto" className="break-words text-[12.5px] leading-relaxed text-ink-2">{best.stickerId ? "ملصق" : best.body}</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {extra.answerLocked && (extra.answers ?? 0) > 0 ? (
+        <p className="flex w-full items-center gap-1.5 rounded-xl px-2.5 py-2 text-[12px] font-semibold text-gold-ink" style={{ background: "var(--color-gold-soft, #faedd6)" }}>
+          <PrivateIcon size={13} /> أجاب {ar(extra.answers ?? 0)} من دائرتك — أجب لترى إجاباتهم
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function MomentCard({
   moment,
   viewerId,
@@ -643,6 +676,7 @@ export function MomentCard({
         {moment.recapYear ? null : <LinkPreview text={moment.text} className="mb-2" />}
         {kind === "QUESTION" ? (
           <div className="mb-2 flex flex-col items-start gap-1.5">
+            <QuestionExtras moment={moment} />
             {moment.answersPrivate ? (
               <p className="text-[11.5px] text-muted">
                 {moment.author.id === viewerId ? "الإجابات لك وحدك" : "إجابتك يراها صاحب السؤال وحده"}
