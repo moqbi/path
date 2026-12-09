@@ -92,6 +92,15 @@ export default async function SettingsPage() {
               <span className="text-[12px] text-muted">{ar(blocked)} محظور</span>
             </Link>
 
+            {/* الأجهزة وسجلّ الدخول (القاعدة ٥٤٠). */}
+            <Link
+              href="/settings/security"
+              className="flex items-center justify-between rounded-2xl border border-line bg-card p-4"
+            >
+              <span className="text-[13.5px] font-semibold">الأجهزة وسجل الدخول</span>
+              <span className="text-[12px] text-muted">من دخل حسابك ومتى</span>
+            </Link>
+
             {/* الخروجُ هنا — صار «أنا» أقراصاً بجانب الاسم (القاعدة ٣٢٢). */}
             <form action={signOut}>
               <button

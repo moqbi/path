@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
 
     const identity = await readIdentity("SNAP", payload.access_token, null);
     const { userId } = await upsertIdentity(identity);
-    await createSession(userId);
+    await createSession(userId, "SNAP");
   } catch (problem) {
     return back("fail", problem instanceof Error ? problem.message : String(problem));
   }

@@ -147,7 +147,7 @@ export function hasPanelPower(row: {
 }
 
 /** الجلسة من الكوكي: المعرّف وبصمة الكلمة، أو null إن لم توجد جلسة صالحة. */
-async function readSession(): Promise<{ id: string; pv: string | null } | null> {
+async function readSession(): Promise<{ id: string; pv: string | null; fam: string | null; iat: number } | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -155,7 +155,12 @@ async function readSession(): Promise<{ id: string; pv: string | null } | null> 
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string") return null;
-    return { id: payload.sub, pv: typeof payload.pv === "string" ? payload.pv : null };
+    return {
+      id: payload.sub,
+      pv: typeof payload.pv === "string" ? payload.pv : null,
+      fam: typeof payload.fam === "string" ? payload.fam : null,
+      iat: typeof payload.iat === "number" ? payload.iat * 1000 : 0,
+    };
   } catch {
     // توقيع فاسد أو جلسة منتهية — يُعامَل كعدم تسجيل دخول.
     return null;
@@ -255,6 +260,7 @@ export const currentUser = cache(async function currentUser(): Promise<SessionUs
       lastSeenAt: true,
       passwordHash: true,
       totpSecret: true,
+      sessionsResetAt: true,
       frameId: true,
       backgroundId: true,
       charmId: true,
@@ -267,6 +273,16 @@ export const currentUser = cache(async function currentUser(): Promise<SessionUs
   if (!user) return null;
   // كوكي بلا بصمةٍ أو ببصمةٍ قديمة: صدر قبل تغيير الكلمة، فلا يُقبل.
   if (session.pv !== passwordMark(user.passwordHash)) return null;
+  // وجلسةٌ أُخرجت من «الأجهزة» أو بـ«أمّن حسابي» (القاعدة ٥٤٠) — كتطبيق الويب حرفاً بحرف.
+  if (session.fam) {
+    const live = await prisma.refreshToken.findFirst({
+      where: { userId: user.id, family: session.fam, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true },
+    });
+    if (!live) return null;
+  } else if (user.sessionsResetAt && session.iat < user.sessionsResetAt.getTime()) {
+    return null;
+  }
 
   await touch(user.id, user.lastSeenAt);
 

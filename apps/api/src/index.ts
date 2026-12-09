@@ -35,6 +35,8 @@ import { announceInvites, rewardInvites } from "./services/invites";
 import { announcePacks, announceStore } from "./services/store-news";
 import { expireListings, expireRentals } from "./services/store";
 import { sweepAccess } from "./services/access";
+import { sweepLogins } from "./services/logins";
+import { securityRoutes } from "./routes/v1/security";
 import { storyRoutes } from "./routes/v1/stories";
 import { siteRoutes } from "./routes/v1/site";
 import { placeRoutes } from "./routes/v1/places";
@@ -166,6 +168,7 @@ setInterval(
     void announcePacks().catch((error) => console.error("✗ إعلان الملصقات", error));
     // وسجلُّ الدخول الأقدم من تسعين يوماً يُكنس (القاعدة ١٩٤).
     void sweepAccess().catch((error) => console.error("✗ كنس سجلّ الدخول", error));
+    void sweepLogins().catch((error) => console.error("✗ كنس سجلّ الدخول والخروج", error));
     // وسجلُّ الإشراف بعد ستّين يوماً (القاعدة ١٩٩).
     void sweepModerationLog().catch((error) => console.error("✗ كنس سجلّ الإشراف", error));
     // وموافقاتُ «اكتشف العالم» لمن حُذف حسابُه بعد سنة (القاعدة ٥٠٦).
@@ -206,6 +209,7 @@ app.route("/v1/circle", circleRoutes);
 app.route("/v1/world", worldRoutes);
 app.route("/v1/users", userRoutes);
 app.route("/v1/me", profileRoutes);
+app.route("/v1/security", securityRoutes);
 app.route("/v1/store", storeRoutes);
 app.route("/v1/plus", plusRoutes);
 app.route("/v1/coins", coinRoutes);

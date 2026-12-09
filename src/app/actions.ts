@@ -226,7 +226,7 @@ export async function signInWithProvider(
   try {
     const identity = await readIdentity(provider, idToken, null);
     const { userId } = await upsertIdentity(identity);
-    await createSession(userId);
+    await createSession(userId, provider);
   } catch (problem) {
     return { error: problem instanceof Error ? problem.message : "تعذّر الدخول" };
   }
@@ -1578,7 +1578,7 @@ export async function changePassword(
   });
   // الجلسةُ تحمل بصمةَ الكلمة: تُعاد لهذا المتصفّح فلا يُخرَج منه صاحبُه،
   // وما سواه من متصفّحاتٍ يخرج — ومن غيّر كلمته لشكٍّ يريد ذلك.
-  await createSession(user.id);
+  await createSession(user.id, null);
 
   return { ok: "تم تغيير كلمة المرور" };
 }

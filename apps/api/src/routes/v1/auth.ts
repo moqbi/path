@@ -12,6 +12,7 @@ import {
 import * as auth from "../../services/auth";
 import { requireAuth, me } from "../../middleware/auth";
 import { rateLimit } from "../../middleware/rate-limit";
+import { clientOf } from "../../services/logins";
 
 /**
  * مسارات الحساب.
@@ -39,8 +40,7 @@ export const authRoutes = new Hono()
 
   .post("/login", zValidator("json", loginInput), async (c) => {
     const input = c.req.valid("json");
-    const device = c.req.header("user-agent");
-    return c.json(await auth.login({ ...input, device }));
+    return c.json(await auth.login({ ...input, client: clientOf(c) }));
   })
 
   /**
@@ -49,13 +49,12 @@ export const authRoutes = new Hono()
    */
   .post("/oauth", zValidator("json", oauthInput), async (c) => {
     const input = c.req.valid("json");
-    const device = c.req.header("user-agent");
-    return c.json(await auth.oauth({ ...input, device }));
+    return c.json(await auth.oauth({ ...input, client: clientOf(c) }));
   })
 
   .post("/refresh", zValidator("json", refreshInput), async (c) => {
     const { refreshToken } = c.req.valid("json");
-    return c.json(await auth.refresh(refreshToken, c.req.header("user-agent")));
+    return c.json(await auth.refresh(refreshToken, clientOf(c)));
   })
 
   /**

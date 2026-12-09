@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     const token = await exchangeTikTok(code, appUrl("/api/tiktok/finish"));
     const identity = await readIdentity("TIKTOK", token, null);
     const { userId } = await upsertIdentity(identity);
-    await createSession(userId);
+    await createSession(userId, "TIKTOK");
   } catch (problem) {
     return back("fail", problem instanceof Error ? problem.message : String(problem));
   }

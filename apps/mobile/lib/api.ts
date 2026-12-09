@@ -2,6 +2,8 @@ import { randomUUID } from "expo-crypto";
 import { deleteItem, getItem, setItem } from "./store";
 import { NetworkError, reportOffline, reportOnline } from "./network";
 import { DEV_FEATURES } from "./dev-features";
+import { Platform } from "react-native";
+import * as Device from "expo-device";
 
 /**
  * بابُ الخادم الوحيد.
@@ -123,6 +125,16 @@ async function deviceId(): Promise<string> {
   return (device = fresh);
 }
 
+/**
+ * اسمُ الجهاز كما يقرؤه صاحبُه في «الأجهزة وسجل الدخول» (القاعدة ٥٤٠):
+ * «iPhone 15 Pro - iOS 26.1». ترويسةٌ فلا يُكتب فيها إلا اللاتينيّ.
+ */
+const DEVICE_NAME = [Device.modelName, [Device.osName, Device.osVersion].filter(Boolean).join(" ")]
+  .filter(Boolean)
+  .join(" - ")
+  .replace(/[^\x20-\x7e]/g, "")
+  .slice(0, 60);
+
 export async function api<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const token = access ?? (await getItem(ACCESS));
   if (token && !access) setAccess(token);
@@ -154,6 +166,8 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
       ...(init.body instanceof FormData ? {} : { "content-type": "application/json" }),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       "x-device-id": await deviceId(),
+      ...(DEVICE_NAME ? { "x-device-name": DEVICE_NAME } : {}),
+      "x-platform": Platform.OS,
       /*
         درجةُ أنواع اللحظات التي يرسمها هذا البناء (القاعدة ٢٢٦): الخادمُ
         يحجب عن نسخةٍ قديمة ما لا تعرفه، وإلّا رسمته بطاقةً فارغة. نوعٌ جديد

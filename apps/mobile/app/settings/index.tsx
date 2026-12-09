@@ -155,7 +155,7 @@ export default function Settings() {
 
       <ScrollView ref={scrollRef} onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentContainerStyle={{ padding: 20, paddingBottom: 40, direction: "rtl" }} keyboardShouldPersistTaps="handled">
         {/* ── الحساب ── */}
-        <Section title="الحساب" note="بريدك وكلمتك، ومن منعتَه، وبابُ الخروج الأخير">
+        <Section title="الحساب" note="بريدك وكلمتك، وأجهزتك، ومن منعتَه، وبابُ الخروج الأخير">
           <VerifyEmail verified={Boolean(me.emailVerifiedAt)} hasEmail={Boolean(me.email)} />
           <ChangePassword hasPassword={me.hasPassword !== false} />
           <ChangeEmail current={me.email} hasPassword={me.hasPassword !== false} />
@@ -169,6 +169,9 @@ export default function Settings() {
             }
             onPress={() => router.push("/settings/blocked" as never)}
           />
+
+          {/* الأجهزة وسجلّ الدخول (القاعدة ٥٤٠). */}
+          <Link title="الأجهزة وسجل الدخول" onPress={() => router.push("/settings/security" as never)} />
 
           {/* حذف الحساب هنا يُبحث عنه، لا في أسفل الملف. */}
           <DeleteAccount />

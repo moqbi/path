@@ -8,6 +8,7 @@ import { MIN_AGE, TOKEN, UNVERIFIED_MINUTES, ageOn, appUrl, parseBirth } from "@
 import { hashToken, newFamily, readRefresh, signAccess, signRefresh } from "../lib/tokens";
 import { badRequest, forbidden, unauthorized } from "../lib/errors";
 import { suspensionOf, untilText } from "../middleware/auth";
+import { type Client, type LoginMethod, labelOf, recordEvent, recordLogin } from "./logins";
 
 const scrypt = promisify(scryptCb) as (
   password: string,
@@ -58,8 +59,9 @@ const PUBLIC_USER = {
  */
 async function issue(
   user: { id: string; role: "USER" | "ADMIN" },
-  device?: string,
+  client?: Client,
   inherited?: string,
+  carried?: { deviceKey: string | null; label: string | null },
 ) {
   const family = inherited ?? newFamily();
   const [access, refresh] = await Promise.all([
@@ -72,12 +74,27 @@ async function issue(
       userId: user.id,
       hash: hashToken(refresh),
       family,
-      device: device?.slice(0, 120) ?? null,
+      device: client?.ua.slice(0, 120) || null,
+      // بصمةُ الجهاز واسمُه يُنسخان مع كلّ تدوير (القاعدة ٥٤٠): تجديدٌ من نسخةٍ لا ترسلهما
+      // لا يمحو ما قاله الدخول.
+      deviceKey: client?.key || carried?.deviceKey || null,
+      label: (client?.key ? client.label : null) || carried?.label || client?.label || null,
       expiresAt: new Date(Date.now() + TOKEN.refreshDays * 86_400_000),
     },
   });
 
-  return { accessToken: access, refreshToken: refresh };
+  return { accessToken: access, refreshToken: refresh, family };
+}
+
+/** جلسةٌ جديدة من دخول: تُصدَر ثمّ يُكتب سطرُها ويُقرع الجرسُ للجهاز الجديد. */
+async function openSession(
+  user: { id: string; role: "USER" | "ADMIN" },
+  client: Client | undefined,
+  method: LoginMethod,
+) {
+  const { family, ...tokens } = await issue(user, client);
+  if (client) void recordLogin(user.id, client, method, family);
+  return tokens;
 }
 
 /**
@@ -214,7 +231,7 @@ export async function oauth(input: {
   provider: "GOOGLE" | "APPLE" | "SNAP" | "TIKTOK";
   idToken: string;
   name?: string | null;
-  device?: string;
+  client?: Client;
 }) {
   /*
      تيك توك يأتي بشيفرةٍ لا برمز: تُبادَل هنا بسرّ العميل (`exchangeTikTok`)،
@@ -246,10 +263,10 @@ export async function oauth(input: {
     );
   }
 
-  return { user: row, ...(await issue(row, input.device)) };
+  return { user: row, ...(await openSession(row, input.client, input.provider)) };
 }
 
-export async function login(input: { email: string; password: string; device?: string }) {
+export async function login(input: { email: string; password: string; client?: Client }) {
   const row = await prisma.user.findUnique({
     where: { email: input.email },
     select: { ...PUBLIC_USER, passwordHash: true },
@@ -276,7 +293,7 @@ export async function login(input: { email: string; password: string; device?: s
   }
 
   const { passwordHash: _ignored, ...user } = row;
-  return { user, ...(await issue(user, input.device)) };
+  return { user, ...(await openSession(user, input.client, "PASSWORD")) };
 }
 
 /**
@@ -285,7 +302,7 @@ export async function login(input: { email: string; password: string; device?: s
  * كل تجديدٍ يُبطل القديم ويصدر جديداً. وإن عاد توكنٌ مُبطَل فهذه سرقةٌ
  * ظاهرة: تُلغى عائلة الجلسة كلها ويُطالَب صاحبها بالدخول من جديد.
  */
-export async function refresh(token: string, device?: string) {
+export async function refresh(token: string, client?: Client) {
   let claims: { sub: string; family: string };
   try {
     claims = await readRefresh(token);
@@ -316,7 +333,8 @@ export async function refresh(token: string, device?: string) {
     if (successor) {
       const user = await prisma.user.findUnique({ where: { id: row.userId }, select: PUBLIC_USER });
       if (!user) throw unauthorized();
-      return { user, ...(await issue(user, device, row.family)) };
+      const { family: _f, ...tokens } = await issue(user, client, row.family, row);
+      return { user, ...tokens };
     }
   }
 
@@ -336,15 +354,27 @@ export async function refresh(token: string, device?: string) {
     data: { revokedAt: new Date() },
   });
 
-  return { user, ...(await issue(user, device, row.family)) };
+  const { family: _f, ...tokens } = await issue(user, client, row.family, row);
+  return { user, ...tokens };
 }
 
 /** الخروج: يُبطل جلسةً واحدة. والخروج من كل الأجهزة يُبطل ما لصاحبها. */
 export async function logout(token: string): Promise<void> {
+  const row = await prisma.refreshToken.findUnique({
+    where: { hash: hashToken(token) },
+    select: { userId: true, family: true, revokedAt: true, label: true, device: true, deviceKey: true },
+  });
   await prisma.refreshToken.updateMany({
     where: { hash: hashToken(token), revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  if (row && !row.revokedAt) {
+    await recordEvent(row.userId, "LOGOUT", {
+      label: row.label || labelOf(row.device ?? "").label,
+      device: row.deviceKey ?? "",
+      family: row.family,
+    });
+  }
 }
 
 export async function logoutAll(userId: string): Promise<void> {
@@ -352,6 +382,9 @@ export async function logoutAll(userId: string): Promise<void> {
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  // وجلساتُ الويب معها (القاعدة ٥٤٠): «من كل الأجهزة» يعني المتصفّحَ أيضاً.
+  await prisma.user.update({ where: { id: userId }, data: { sessionsResetAt: new Date() } });
+  await recordEvent(userId, "LOGOUT", { label: "كل الأجهزة" });
 }
 
 export async function profile(userId: string) {
