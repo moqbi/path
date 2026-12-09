@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, View } from "react-native";
+import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
@@ -29,10 +30,13 @@ export function useGame(momentId: string, initial: GameState) {
     queryFn: () => api<GameState>(`/v1/games/${momentId}`),
     initialData: initial,
     initialDataUpdatedAt: 0,
+    // الجالسُ والجولةُ تُلعب يُسأل كلَّ ثانيةٍ وخُمس: كانت ثلاثاً فتصل حركةُ الخصم متأخّرة
+    // (القاعدة ٥٤٤). والمتفرّجُ كلَّ ثلاث، واللعبةُ المنشورةُ نتيجتُها لا تُسأل.
     refetchInterval: (q) => {
       const game = q.state.data;
-      if (!game) return false;
-      if (game.status !== "DONE") return 3000;
+      if (!game || game.closedAt) return false;
+      if (game.status === "PLAYING") return seated(game) ? 1200 : 3000;
+      if (game.status === "WAITING") return 3000;
       return seated(game) ? 8000 : false;
     },
   });
@@ -40,9 +44,17 @@ export function useGame(momentId: string, initial: GameState) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function act(path: string, body?: object, tag = path) {
+  /**
+   * `guess` يرسم الحركةَ قبل ردّ الخادم فلا ينتظرها الإصبع، والردُّ يكتب فوقها —
+   * وبالفشل تُعاد الحالُ من الخادم.
+   */
+  async function act(path: string, body?: object, tag = path, guess?: (game: GameState) => GameState) {
     setBusy(tag);
     setError(null);
+    if (guess) {
+      await client.cancelQueries({ queryKey: ["game", momentId] });
+      client.setQueryData(["game", momentId], (was: GameState | undefined) => (was ? guess(was) : was));
+    }
     try {
       const next = await api<GameState>(`/v1/games/${momentId}/${path}`, {
         method: "POST",
@@ -208,6 +220,53 @@ export function Lobby({ game, seated, busy, act, max = 4 }: { game: GameState; s
       />
       {!seated && players.length < max ? <GameAction label="انضم والعب" busy={busy === "join"} onPress={() => act("join")} /> : null}
       {seated && players.length >= 2 ? <GameAction label="ابدأ" tone="clay" busy={busy === "begin"} onPress={() => act("begin")} /> : null}
+    </View>
+  );
+}
+
+/**
+ * آخرُ اللعبة (القاعدة ٥٤٤): بعد الجولة «إنهاء ونشر النتيجة» لأيّ لاعب — فتبقى البطاقةُ
+ * بنتيجتها عند الجميع ولا جولةَ بعدها — ثمّ «لعبة جديدة» تنشر لعبةً أخرى من النوع نفسه.
+ */
+export function GameEnd({
+  game,
+  seated,
+  busy,
+  act,
+}: {
+  game: GameState;
+  seated: boolean;
+  busy: string | null;
+  act: (path: string) => Promise<boolean>;
+}) {
+  const client = useQueryClient();
+  const [starting, setStarting] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  if (game.status !== "DONE") return null;
+
+  async function again() {
+    setStarting(true);
+    setProblem(null);
+    try {
+      const { momentId } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind: game.kind }) });
+      void client.invalidateQueries({ queryKey: ["feed"] });
+      router.push(`/m/${momentId}` as never);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "تعذّر";
+      if (message.includes("قريباً")) openGamesSheet();
+      else setProblem(message);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  if (!game.closedAt)
+    return seated ? <GameAction label="إنهاء ونشر النتيجة" tone="clay" busy={busy === "finish"} onPress={() => void act("finish")} /> : null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Hint text="انتهت اللعبة ونُشرت النتيجة" />
+      {seated || game.canPlay ? <GameAction label="لعبة جديدة" busy={starting} onPress={() => void again()} /> : null}
+      <GameError text={problem} />
     </View>
   );
 }

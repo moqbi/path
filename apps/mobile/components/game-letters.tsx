@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import { Text, TextInput } from "./type";
-import { GameAction, GameError, Hint, Lobby, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
+import { GameAction, GameEnd, GameError, Hint, Lobby, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -79,7 +79,7 @@ export function GameLetters({ momentId, initial }: { momentId: string; initial: 
         <Results game={game} categories={categories} meId={meId} />
       )}
 
-      {game.status === "DONE" && seated ? <GameAction label="جولة جديدة بحرف جديد" busy={busy === "rematch"} onPress={() => void act("rematch")} /> : null}
+      <GameEnd game={game} seated={seated} busy={busy} act={act} />
       <GameError text={error} />
     </View>
   );
@@ -192,12 +192,16 @@ function Results({ game, categories, meId }: { game: GameState; categories: stri
             {players.map((p) => {
               const word = p.words?.[i] ?? "";
               const pts = p.points?.[i] ?? 0;
+              // ما ردّه الحكَمُ يُقال (القاعدة ٥٤٤) — «جبنة» بالجيم ليست جماداً.
+              const wrong = p.valid?.[i] === false && Boolean(word);
               return (
                 <View key={p.seat} style={{ flex: 1, minWidth: 0, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 6, backgroundColor: pts ? `${SEAT_COLORS[p.seat]}2E` : "transparent" }}>
                   <Text numberOfLines={1} style={{ color: word ? colors.ink : colors.muted, fontSize: 12, fontWeight: "600", textDecorationLine: word && !pts ? "line-through" : "none" }}>
                     {word || "—"}
                   </Text>
-                  <Text style={{ color: pts === 10 ? SEAT_COLORS[p.seat] : colors.muted, fontSize: 10.5, fontWeight: "800" }}>+{ar(pts)}</Text>
+                  <Text style={{ color: pts === 10 ? SEAT_COLORS[p.seat] : colors.muted, fontSize: 10.5, fontWeight: "800" }}>
+                    {wrong ? "مو صحيحة" : `+${ar(pts)}`}
+                  </Text>
                 </View>
               );
             })}
@@ -213,7 +217,7 @@ function Results({ game, categories, meId }: { game: GameState; categories: stri
         </View>
       </View>
       <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>
-        عشر للفريدة · خمس للمكرّرة · صفر لما لا يبدأ بالحرف — والمجموع عبر الجولات
+        عشر للفريدة · خمس للمكرّرة · صفر لما لا يبدأ بالحرف أو ليس من خانته
       </Text>
     </View>
   );

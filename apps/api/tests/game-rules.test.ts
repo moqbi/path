@@ -12,6 +12,10 @@ import {
   pickLetter,
   scoreLetters,
   startsWithLetter,
+  jackMoves,
+  jackNew,
+  jackPlay,
+  type JackState,
 } from "../src/services/game-rules";
 
 describe("اكس او", () => {
@@ -80,7 +84,55 @@ describe("إنسان حيوان جماد", () => {
     expect(out[0]).toEqual([5, 10, 0, 10, 10]);
     expect(out[1]).toEqual([5, 10, 10, 0, 10]);
   });
+  it("ما ردّه الحكَمُ صفرٌ ولو بدأ بالحرف", () => {
+    const out = scoreLetters("ج", [["جميل", "جمل", "جرجير", "جبنة", "جدة"]], [[true, true, true, false, true]]);
+    expect(out[0]).toEqual([10, 10, 10, 0, 10]);
+  });
   it("حرفٌ جديدٌ لم يُلعب", () => {
     expect(pickLetter(["ا"], () => 0)).toBe("ب");
+  });
+});
+
+describe("جاكارو", () => {
+  const blank = (hand: string[]): JackState => {
+    const state = jackNew(() => 0.5);
+    state.hands = [hand, [], [], []];
+    return state;
+  };
+  it("لا يخرج حجرٌ إلا بالآس أو الشايب", () => {
+    expect(jackMoves(blank(["5S"]), "5S")).toEqual([]);
+    expect(jackMoves(blank(["KS"]), "KS").every((m) => m.label === "أخرج")).toBe(true);
+  });
+  it("الإخراجُ ثمّ الخطوات ثمّ الضرب", () => {
+    let state = blank(["AS", "3H", "3D", "3C"]);
+    state = jackPlay(state, 0, jackMoves(state, "AS")[0], ["أ", "ب", "ج", "د"]);
+    expect(state.marbles[0][0]).toEqual({ at: "track", t: 0 });
+    expect(state.turn).toBe(1);
+    state.turn = 0;
+    // حجرٌ للخصم على بعد ثلاث خطوات يُضرب.
+    state.marbles[1][0] = { at: "track", t: 64 - 16 + 3 };
+    const hit = jackMoves(state, "3H").find((m) => m.kill);
+    expect(hit?.kill).toEqual({ s: 1, i: 0 });
+    state = jackPlay(state, 0, hit!, ["أ", "ب", "ج", "د"]);
+    expect(state.marbles[1][0].at).toBe("yard");
+  });
+  it("الدخولُ إلى البيت بالعدّ تماماً", () => {
+    const state = blank(["2S", "6S"]);
+    state.marbles[0][0] = { at: "track", t: 62 };
+    expect(jackMoves(state, "2S")[0].to).toEqual({ at: "lane", t: 0, k: 0 });
+    expect(jackMoves(state, "6S")).toEqual([]);
+  });
+  it("الحجرُ على بدايته محميّ لا يُقفز فوقه", () => {
+    const state = blank(["5S"]);
+    state.marbles[0][0] = { at: "track", t: 14 };
+    state.marbles[1][0] = { at: "track", t: 0 };
+    expect(jackMoves(state, "5S")).toEqual([]);
+  });
+  it("يفوز الفريقُ حين يدخل لوناه البيت", () => {
+    const state = blank(["2S"]);
+    state.marbles[0] = [0, 1, 2].map((k) => ({ at: "lane" as const, t: 0, k: k + 1 })).concat({ at: "track", t: 62 });
+    state.marbles[2] = [0, 1, 2, 3].map((k) => ({ at: "lane" as const, t: 0, k }));
+    const next = jackPlay(state, 0, jackMoves(state, "2S")[0], ["أ", "ب", "ج", "د"]);
+    expect(next.over).toBe(0);
   });
 });

@@ -23,6 +23,7 @@ import { GameXO } from "./game-xo";
 import { GameConnect4 } from "./game-connect4";
 import { GameDots } from "./game-dots";
 import { GameLetters } from "./game-letters";
+import { GameJackaroo } from "./game-jackaroo";
 import { SpoilerLine } from "./spoiler";
 import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
@@ -621,6 +622,8 @@ export function MomentCard({
             <GameDots momentId={moment.id} initial={moment.game} />
           ) : moment.game.kind === "LETTERS" ? (
             <GameLetters momentId={moment.id} initial={moment.game} />
+          ) : moment.game.kind === "JACKAROO" ? (
+            <GameJackaroo momentId={moment.id} initial={moment.game} />
           ) : (
             <GameXO momentId={moment.id} initial={moment.game} />
           )
@@ -793,6 +796,7 @@ const GAME_LINE: Record<string, string> = {
   CONNECT4: "تحدّى دائرته في كونكت فور",
   DOTS: "يجمع دائرته في النقاط والمربعات",
   LETTERS: "يجمع دائرته في إنسان حيوان جماد",
+  JACKAROO: "يجمع دائرته في جاكارو",
 };
 const QUESTION_ART = require("../assets/composer/question.png");
 

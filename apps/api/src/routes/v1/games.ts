@@ -7,7 +7,7 @@ import { rateLimitUser } from "../../middleware/rate-limit";
 import * as games from "../../services/games";
 
 const byId = z.object({ id: cuid });
-const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS"] as const;
+const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO"] as const;
 
 function knownGames(c: Context): (typeof KINDS)[number][] {
   const raw = (c.req.header("x-game-kinds") ?? "XO").split(",").map((one) => one.trim());
@@ -62,4 +62,25 @@ export const gameRoutes = new Hono()
 
   .post("/:id/rematch", requireActive, zValidator("param", byId), async (c) =>
     c.json(await games.rematch(me(c), c.req.valid("param").id)),
+  )
+
+  // «إنهاء ونشر النتيجة» (القاعدة ٥٤٤).
+  .post("/:id/finish", requireActive, zValidator("param", byId), async (c) =>
+    c.json(await games.finishGame(me(c), c.req.valid("param").id)),
+  )
+
+  // جاكارو: ورقةٌ وحركتُها من قائمة الخادم، و`move: -1` حرق (القاعدة ٥٤٤).
+  .post(
+    "/:id/jack",
+    requireActive,
+    rateLimitUser(900, 3600),
+    zValidator("param", byId),
+    zValidator(
+      "json",
+      z.object({ card: z.number().int().min(0).max(8), move: z.number().int().min(-1).max(200), v: z.string().max(12) }),
+    ),
+    async (c) => {
+      const { card, move, v } = c.req.valid("json");
+      return c.json(await games.jackMove(me(c), c.req.valid("param").id, card, move, v));
+    },
   );

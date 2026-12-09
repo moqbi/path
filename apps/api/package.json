@@ -11,6 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
     "@athar/db": "workspace:*",
     "@athar/shared": "workspace:*",
     "@athar/storage": "workspace:*",

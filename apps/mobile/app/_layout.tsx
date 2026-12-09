@@ -315,6 +315,8 @@ function Gate() {
         void client.invalidateQueries({ queryKey: ["dm"] });
       } else if (path.startsWith("/m/")) {
         void client.invalidateQueries({ queryKey: ["moment", path.slice(3)] });
+        // حركةُ الخصم في لعبة (القاعدة ٥٤٤): تُجلب ساعةَ يصل «دورك» لا مع السؤال التالي.
+        void client.invalidateQueries({ queryKey: ["game", path.slice(3)] });
         void client.invalidateQueries({ queryKey: ["feed"] });
         void client.invalidateQueries({ queryKey: ["me", "moments"] });
       }

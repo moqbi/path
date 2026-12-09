@@ -19,17 +19,20 @@ const SINCE: Record<string, number> = {
   GAME: 4,
   // كونكت فور والنقاط وإنسان حيوان جماد (القاعدة ٥٤٣): نسخةُ الدرجة ٤ ترسم كلَّ لعبةٍ لوحةَ اكس او.
   GAME_MORE: 5,
+  // جاكارو (القاعدة ٥٤٤): نسخةُ الدرجة ٥ لا ترسم لوحتَها.
+  GAME_JACK: 6,
 };
 
 /**
- * شرطُ ما يُعرض — الأنواعُ المحجوبة، و`GAME_MORE` ليس نوعاً بل ألعابٌ غيرُ اكس او
- * تُحجب عمّن يعرف اللعبةَ ولا يعرفها.
+ * شرطُ ما يُعرض — الأنواعُ المحجوبة، و`GAME_MORE` و`GAME_JACK` ليسا نوعين بل ألعابٌ
+ * تُحجب عمّن يعرف اللعبةَ ولا يعرفها: غيرُ اكس او، وجاكارو.
  */
 export function knownWhere(hide: string[]) {
-  const kinds = hide.filter((kind) => kind !== "GAME_MORE");
+  const kinds = hide.filter((kind) => !kind.startsWith("GAME_"));
   const parts: object[] = [];
   if (kinds.length) parts.push({ kind: { notIn: kinds } });
   if (hide.includes("GAME_MORE")) parts.push({ NOT: { game: { is: { kind: { not: "XO" } } } } });
+  if (hide.includes("GAME_JACK")) parts.push({ NOT: { game: { is: { kind: "JACKAROO" } } } });
   return parts.length ? { AND: parts } : {};
 }
 

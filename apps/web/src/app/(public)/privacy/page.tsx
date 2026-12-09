@@ -84,6 +84,11 @@ export default function PrivacyPage() {
               screen recording. Never sold or used for advertising; both services host data in the United States.
             </li>
             <li>
+              <strong>Game answers:</strong> in the word game, the five words you submit are sent — alone, with no
+              name or account — to Anthropic&apos;s Claude to judge whether each fits its category. They are not
+              used to train models.
+            </li>
+            <li>
               <strong>Your rights:</strong> delete your account at any time in the app or at{" "}
               <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link> (immediate
               and permanent); edit your profile in the app; request a copy of your data via{" "}
@@ -253,6 +258,11 @@ export default function PrivacyPage() {
               تُفتح ومتى يُفتح التطبيق — لنُصلح ما يتعطّل ونعرف ما يُستعمل. ويُربطان بمعرّف حسابك
               وحده: <strong>لا اسمَك ولا بريدَك ولا نصَّ لحظاتك ورسائلك ولا صورَك ولا موقعَك</strong>،
               ولا تسجيلَ للشاشة. ولا نبيعها ولا نستعملها للإعلان، وخوادمُ الخدمتين في الولايات المتحدة.
+            </li>
+            <li>
+              <strong>إجابات الألعاب</strong>: في «إنسان حيوان جماد» تُرسل كلماتُك الخمس حين تسلّمها —
+              وحدَها بلا اسمٍ ولا حساب — إلى Claude من Anthropic ليحكم هل كلُّ كلمةٍ من خانتها. ولا
+              تُستعمل لتدريب النماذج.
             </li>
           </ul>
           <p>
