@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import { MediaImage } from "./media-image";
 import { viewPhoto } from "./photo-viewer";
+import { viewVideo } from "./video-viewer";
+import { PlayIcon } from "./icons";
 import { PHOTO_RATIO } from "./photo-frame";
 import { Text } from "./type";
 import { ar } from "../lib/format";
@@ -23,7 +25,10 @@ export function PhotoCarousel({
   style,
   radius = 14,
   ratio,
+  videos,
 }: {
+  /** مقطعٌ في موضع كلّ صفحة (القاعدة ٥٤٢) — والصفحةُ صورةُ غلافه بزرّ تشغيل. */
+  videos?: (string | null)[];
   /** نسبةُ إطار لحظة آثار+ (القاعدة ٤٧٤) — نسبةُ أولاها، وبلاها نسبةُ البطاقة. */
   ratio?: number | null;
   ids: string[];
@@ -119,6 +124,13 @@ export function PhotoCarousel({
                 position={positions?.[at] ?? (at === 0 ? position : undefined)}
                 style={{ width: "100%", height: "100%" }}
               />
+              {videos?.[at] ? (
+                <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,26,36,.62)", paddingLeft: 3 }}>
+                    <PlayIcon size={24} color="#fff" />
+                  </View>
+                </View>
+              ) : null}
             </Animated.View>
           ))
         : null}
@@ -127,8 +139,14 @@ export function PhotoCarousel({
         زرَّها والصفحاتُ مكدّسةٌ في مكانٍ واحد، فتأخذ الضغطةَ غيرُ التي تُرى.
       */}
       <Pressable
-        accessibilityLabel={`افتح الصورة ${ar(shown + 1)}`}
-        onPress={() => viewPhoto(ids[now.index] ?? ids[0], ids)}
+        accessibilityLabel={videos?.[shown] ? `شغّل المقطع ${ar(shown + 1)}` : `افتح الصورة ${ar(shown + 1)}`}
+        onPress={() => {
+          const video = videos?.[now.index];
+          if (video) return viewVideo(video);
+          // الصورُ وحدها تُقلَّب في نافذتها — غلافُ المقطع ليس صورةً من اللحظة.
+          const photos = ids.filter((_, at) => !videos?.[at]);
+          viewPhoto(ids[now.index] ?? ids[0], photos);
+        }}
         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
       />
 

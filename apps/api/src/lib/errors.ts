@@ -19,3 +19,5 @@ export const notFound = (message = "غير موجود") => new HTTPException(404
 
 export const tooMany = (message = "محاولات كثيرة — انتظر قليلاً") =>
   new HTTPException(429, { message });
+
+export const conflict = (message = "تغيّر الحال — حدّث وحاول") => new HTTPException(409, { message });

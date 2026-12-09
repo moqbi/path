@@ -23,7 +23,10 @@ export function Photo({
   more = [],
   morePos = [],
   ratio = PHOTO_RATIO,
+  videos = [],
 }: {
+  /** مقطعٌ في موضع كلّ صفحة بترتيب `[mediaId, ...more]` (القاعدة ٥٤٢) — والصفحةُ تُشغّله في مكانها. */
+  videos?: (string | null)[];
   /** نسبةُ الإطار — نسبةُ ملفّ لحظة آثار+ (القاعدة ٤٧٤)، وإلّا نسبةُ البطاقة. */
   ratio?: number;
   /** الصورُ بعد الأولى — تُقلَّب يميناً ويساراً (القاعدة ٣٤٣). */
@@ -40,14 +43,16 @@ export function Photo({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const ids = [mediaId, ...more];
+  // الصورُ وحدها تُقلَّب في النافذة — غلافُ المقطع ليس صورةً من اللحظة.
+  const photoIds = ids.filter((_, at) => !videos[at]);
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   /** صورةٌ بعد المفتوحة أو قبلها — والصورُ تُقلَّب وهي مفتوحة (القاعدة ٣٤٥). */
   const step = (by: 1 | -1) =>
     setOpen((now) => {
       if (!now) return now;
-      const at = ids.indexOf(now) + by;
-      return at >= 0 && at < ids.length ? ids[at] : now;
+      const at = photoIds.indexOf(now) + by;
+      return at >= 0 && at < photoIds.length ? photoIds[at] : now;
     });
 
   useEffect(() => {
@@ -84,7 +89,19 @@ export function Photo({
             className="flex snap-x snap-mandatory overflow-x-auto"
             style={{ scrollbarWidth: "none" }}
           >
-            {ids.map((id, at) => (
+            {ids.map((id, at) =>
+              videos[at] ? (
+                <div key={id} className="block w-full shrink-0 snap-center" style={{ lineHeight: 0 }} onClick={stop}>
+                  <video
+                    src={`${BASE}/api/media/${videos[at]}`}
+                    poster={`${BASE}/api/media/${id}`}
+                    controls
+                    playsInline
+                    preload="none"
+                    style={{ width: "100%", ...(height ? { height } : { aspectRatio: ratio }), display: "block", objectFit: "cover", background: "#0E1A24" }}
+                  />
+                </div>
+              ) : (
               <button
                 key={id}
                 type="button"
@@ -110,7 +127,8 @@ export function Photo({
                   }}
                 />
               </button>
-            ))}
+              ),
+            )}
           </div>
           <span
             className="pointer-events-none absolute right-2.5 top-2.5 rounded-full px-2 text-[11px] font-bold leading-[22px] text-white"
@@ -163,20 +181,20 @@ export function Photo({
           className="fixed inset-0 z-40 flex items-center justify-center p-4"
           style={{ background: "rgba(8,14,20,.94)", animation: "athr-veil 160ms ease both" }}
         >
-          <ZoomImage key={open} src={`${BASE}/api/media/${open}`} onClose={() => setOpen(null)} onSwipe={ids.length > 1 ? step : undefined} />
+          <ZoomImage key={open} src={`${BASE}/api/media/${open}`} onClose={() => setOpen(null)} onSwipe={photoIds.length > 1 ? step : undefined} />
           {/*
             صورُ اللحظة كلُّها محمّلةٌ خفيّةً ما دامت مفتوحة: التقليبُ يجد التاليةَ في الذاكرة
             ومفكوكةً، فلا يرمش الإطارُ فارغاً حتى تصل (الصفُّ يحمّل ما بعد الأولى كسولاً).
           */}
-          {ids.length > 1
-            ? ids.map((id) =>
+          {photoIds.length > 1
+            ? photoIds.map((id) =>
                 id === open ? null : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={id} src={`${BASE}/api/media/${id}`} alt="" aria-hidden decoding="sync" className="pointer-events-none absolute h-px w-px opacity-0" />
                 ),
               )
             : null}
-          {ids.length > 1 ? (
+          {photoIds.length > 1 ? (
             <>
               {(
                 [
@@ -184,8 +202,8 @@ export function Photo({
                   [1, "left-3", "التالية", "‹"],
                 ] as const
               ).map(([by, side, label, glyph]) => {
-                const at = ids.indexOf(open) + by;
-                return at >= 0 && at < ids.length ? (
+                const at = photoIds.indexOf(open) + by;
+                return at >= 0 && at < photoIds.length ? (
                   <button
                     key={by}
                     type="button"
@@ -202,7 +220,7 @@ export function Photo({
                 ) : null;
               })}
               <span className="pointer-events-none absolute inset-x-0 bottom-6 z-10 text-center text-[12.5px] font-bold text-white">
-                {ar(ids.indexOf(open) + 1)}/{ar(ids.length)}
+                {ar(photoIds.indexOf(open) + 1)}/{ar(photoIds.length)}
               </span>
             </>
           ) : null}

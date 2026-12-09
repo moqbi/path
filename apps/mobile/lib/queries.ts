@@ -37,6 +37,26 @@ export type Person = {
   tag: { name: string; bg: string; fg: string } | null;
 };
 
+/** لعبةٌ داخل اللحظة (القاعدة ٥٤١) — اكس او: «.» فارغة، «X» المضيف، «O» الخصم. */
+export type GameState = {
+  id: string;
+  kind: "XO";
+  board: string;
+  status: "WAITING" | "PLAYING" | "DONE";
+  turnId: string | null;
+  winnerId: string | null;
+  winLine: number[];
+  round: number;
+  hostWins: number;
+  guestWins: number;
+  draws: number;
+  updatedAt: string;
+  host: { id: string; name: string; avatarMediaId: string | null; frame: Person["frame"] };
+  guest: { id: string; name: string; avatarMediaId: string | null; frame: Person["frame"] } | null;
+  /** يُتاح لك أن تنضمّ وتلعب — من `/v1/games/:id` وحده. */
+  canPlay?: boolean;
+};
+
 export type Moment = {
   id: string;
   kind: string;
@@ -61,6 +81,8 @@ export type Moment = {
   morePhotos?: string[];
   /** موضعُ كلٍّ منها (القاعدة ٣٤٨) — خادمٌ قديم لا يرسله فالوسط. */
   morePhotoPos?: { x: number; y: number }[];
+  /** مقطعٌ في موضع كلٍّ منها (القاعدة ٥٤٢) — `morePhotos` غلافُه. خادمٌ قديم لا يرسله. */
+  moreVideos?: (string | null)[];
   /** نسبةُ إطار لحظة آثار+ (القاعدة ٤٧٤) — `null` أو غائبةٌ فالمربّع. */
   ratio?: number | null;
   /** قفلُ التعليقات بيد صاحبها — اختياريٌّ لخادمٍ أقدم لا يرسله. */
@@ -80,6 +102,8 @@ export type Moment = {
   mood?: { id: string; emoji: string; name: string; color: string; mediaId: string | null } | null;
   /** سؤالٌ إجاباتُه لصاحبه ولكاتب كلٍّ منها وحدهما. */
   answersPrivate?: boolean;
+  /** اللعبة (القاعدة ٥٤١) — خادمٌ قديم لا يرسلها. */
+  game?: GameState | null;
   /** السؤال (القاعدة ٥٣٧): كم أجاب، وهل الإجاباتُ مغطّاةٌ عن القارئ حتى يجيب، وأفضلُها. خادمٌ قديم لا يرسلها. */
   answers?: number;
   answerLocked?: boolean;

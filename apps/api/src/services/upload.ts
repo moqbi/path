@@ -512,6 +512,7 @@ export async function sweepOrphans(): Promise<number> {
       moment: { is: null },
       momentPhoto: { is: null },
       momentVideo: { is: null },
+      momentPhotoVideo: { is: null },
       storeItem: { is: null },
       storeCover: { is: null },
       storePromo: { is: null },

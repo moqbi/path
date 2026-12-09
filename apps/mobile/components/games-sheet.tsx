@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { Image, Pressable, View } from "react-native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { create } from "zustand";
+import { Text } from "./type";
+import { GlassSheet } from "./glass-sheet";
+import { Spinner } from "./spinner";
+import { api } from "../lib/api";
+import { colors } from "../theme/tokens";
+
+/**
+ * زرُّ الألعاب في قوس النشر (القاعدة ٥٤١): نافذةٌ زجاجيّة في الجذر (القاعدة ١٣٧).
+ * لمن تُتاح له قائمةُ الألعاب وكلٌّ ينشر لحظةَ لعبةٍ لدائرته، ولغيره «راح تتاح قريباً» —
+ * والإتاحةُ من اللوحة، يسألها الخادمُ لا الجوّال.
+ */
+const useSheet = create<{ open: boolean }>(() => ({ open: false }));
+export const openGamesSheet = () => useSheet.setState({ open: true });
+const close = () => useSheet.setState({ open: false });
+
+const DICE = require("../assets/composer/games.png");
+
+type Access = { open: boolean; games: { kind: "XO"; name: string; players: number }[] };
+
+export function GamesSheet() {
+  const open = useSheet((s) => s.open);
+  return open ? <Body /> : null;
+}
+
+function Body() {
+  const client = useQueryClient();
+  const access = useQuery({
+    queryKey: ["games", "access"],
+    queryFn: () => api<Access>("/v1/games/access"),
+    staleTime: 30_000,
+  });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function start(kind: string) {
+    setBusy(kind);
+    setError(null);
+    try {
+      const { momentId } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind }) });
+      void client.invalidateQueries({ queryKey: ["feed"] });
+      close();
+      router.push(`/m/${momentId}` as never);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "تعذّر النشر");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const soon = access.data && !access.data.open;
+
+  return (
+    <GlassSheet
+      icon={<Image source={DICE} style={{ width: 26, height: 26 }} resizeMode="contain" />}
+      title="الألعاب"
+      subtitle={soon ? undefined : "انشر لعبة، وأوّل من ينضمّ من دائرتك يلعب معك"}
+      onClose={close}
+      centered
+      width={400}
+    >
+      <View style={{ padding: 18, paddingTop: 10, gap: 12 }}>
+        {access.isLoading ? (
+          <View style={{ height: 120, alignItems: "center", justifyContent: "center" }}>
+            <Spinner color="#fff" />
+          </View>
+        ) : soon || access.isError ? (
+          <View style={{ alignItems: "center", gap: 10, paddingVertical: 14 }}>
+            <Image source={DICE} style={{ width: 72, height: 72 }} resizeMode="contain" />
+            <Text style={{ color: "#fff", fontSize: 19, fontWeight: "800", textAlign: "center" }}>الألعاب راح تتاح قريباً</Text>
+            <Text style={{ color: "rgba(255,255,255,.72)", fontSize: 13.5, lineHeight: 22, textAlign: "center" }}>
+              ألعابٌ تنشرها كلحظة ويلعبها معك أصدقاؤك داخل الخطّ الزمني — نجهّزها الآن.
+            </Text>
+            <Pressable
+              onPress={close}
+              style={{ marginTop: 6, height: 46, alignSelf: "stretch", borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.clay }}
+            >
+              <Text style={{ color: colors.onBrand, fontSize: 14.5, fontWeight: "700" }}>تمام</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            {access.data?.games.map((game) => (
+              <Pressable
+                key={game.kind}
+                accessibilityLabel={`انشر ${game.name}`}
+                disabled={busy !== null}
+                onPress={() => void start(game.kind)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: 14,
+                  borderRadius: 18,
+                  backgroundColor: "rgba(255,255,255,.08)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,.12)",
+                }}
+              >
+                <XoGlyph />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ color: "#fff", fontSize: 16, fontWeight: "800" }}>{game.name}</Text>
+                  <Text style={{ color: "rgba(255,255,255,.68)", fontSize: 12.5 }}>لاعبان · بالدور · بلا حدّ للوقت</Text>
+                </View>
+                {busy === game.kind ? (
+                  <Spinner color="#fff" />
+                ) : (
+                  <View style={{ paddingHorizontal: 14, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.clay }}>
+                    <Text style={{ color: colors.onBrand, fontSize: 13, fontWeight: "700" }}>انشر</Text>
+                  </View>
+                )}
+              </Pressable>
+            ))}
+            {error ? <Text style={{ color: "#FF9C84", fontSize: 12.5, textAlign: "center" }}>{error}</Text> : null}
+          </>
+        )}
+      </View>
+    </GlassSheet>
+  );
+}
+
+/** شبكةٌ صغيرة بعلامتين — رمزُ اكس او في القائمة. */
+function XoGlyph() {
+  const cells = ["X", "", "O", "", "X", "", "O", "", ""];
+  return (
+    <View style={{ width: 46, height: 46, borderRadius: 12, padding: 5, backgroundColor: "#0b1620", flexDirection: "row", flexWrap: "wrap", direction: "ltr" }}>
+      {cells.map((mark, index) => (
+        <View key={index} style={{ width: "33.33%", height: "33.33%", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 10, lineHeight: 12, fontWeight: "800", color: mark === "X" ? colors.clay : "#FF7A5A" }}>{mark}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}

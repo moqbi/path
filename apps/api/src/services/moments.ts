@@ -1,6 +1,6 @@
 import { prisma } from "@athar/db";
 import { recordCity } from "./city";
-import { MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
+import { MOMENT_PHOTOS_MAX, MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { reverseGeocode } from "../lib/places";
 import { expandMusicUrl, pickMusicUrl, resolveTrack } from "../lib/music-link";
@@ -188,7 +188,9 @@ export async function createMoment(userId: string, input: MomentInput) {
   */
   const poll = input.poll?.map((option) => option.trim()).filter(Boolean) ?? [];
   if (poll.length) {
-    if (input.kind !== "THOUGHT") throw badRequest("الاستطلاع على اللحظة النصية");
+    // واللحظةُ بلا صورٍ من الزائد تصير خاطرة (القاعدة ٥٤٢) — فالاستطلاعُ عليها كذلك.
+    const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
+    if (!textOnly) throw badRequest("الاستطلاع على اللحظة النصية");
     if (!(await canRunGroups(userId))) throw forbidden("الاستطلاع للمشرف");
     if (poll.length < 2) throw badRequest("اكتب خيارين على الأقل");
     if (new Set(poll).size !== poll.length) throw badRequest("الخيارات مكرّرة");
@@ -215,33 +217,62 @@ export async function createMoment(userId: string, input: MomentInput) {
   const track = musicUrl ? await resolveTrack(musicUrl) : null;
 
   /*
-    مقطعُ اللحظة (القاعدة ٤٣٤): لصاحبه، معتمدٌ، غيرُ موصول — ومعه غلافٌ يصنعه الخادم
-    ويكتبه `mediaId`، فيقرؤه كلُّ ما يقرأ صورة اللحظة. ولا صورَ معه.
+    صورُ اللحظة ومقاطعُها بترتيبها (القاعدة ٥٤٢): `items` من نسخة اليوم — صورٌ ومقاطع معاً
+    حتى خمس — وما قبلها يُترجم إليها: مقطعٌ وحده (القاعدة ٤٣٤)، أو صورةٌ وبعدها صور (٣٤٣).
+    كلٌّ لصاحبه، معتمدٌ، غيرُ موصول؛ والمقطعُ يصنع له الخادمُ غلافاً يكتبه `mediaId`،
+    فيقرؤه الجوّالُ القديم والكتابُ والمعرضُ والخريطة صورةً كما هي.
   */
-  let videoId: string | null = null;
-  let posterId: string | null = null;
-  if (input.kind === "PHOTO" && input.videoId) {
-    const video = await prisma.media.findFirst({
-      where: { id: input.videoId, ownerId: userId, ready: true, mime: { startsWith: "video/" }, moment: null, momentVideo: null },
-      select: { id: true },
+  const wanted: { photo?: string; video?: string; x?: number; y?: number }[] =
+    input.kind !== "PHOTO"
+      ? []
+      : input.items?.length
+        ? input.items
+        : input.videoId
+          ? [{ video: input.videoId }]
+          : input.mediaId
+            ? [
+                { photo: input.mediaId, x: input.photoX, y: input.photoY },
+                ...(input.photos ?? []).map((id, index) => ({ photo: id, ...input.photoPositions?.[index] })),
+              ]
+            : [];
+  const ids = wanted.map((item) => item.photo ?? item.video);
+  if (new Set(ids).size !== ids.length) throw badRequest("ملفٌّ مكرّر");
+  if (wanted.length > MOMENT_PHOTOS_MAX) throw badRequest(`${MOMENT_PHOTOS_MAX} على الأكثر`);
+  const photoIds = wanted.flatMap((item) => (item.photo ? [item.photo] : []));
+  const videoIds = wanted.flatMap((item) => (item.video ? [item.video] : []));
+  if (photoIds.length) {
+    const found = await prisma.media.count({
+      where: { id: { in: photoIds }, ownerId: userId, ready: true, mime: { startsWith: "image/" }, moment: null, momentPhoto: null },
     });
-    if (!video) throw notFound("الملف غير موجود");
-    videoId = video.id;
-    posterId = await posterFor(userId, video.id, plus);
+    if (found !== photoIds.length) throw notFound("الملف غير موجود");
   }
-  const mediaId = videoId ? posterId : input.mediaId ? await ownMedia(userId, input.mediaId) : null;
-  /*
-    الصورُ بعد الأولى (القاعدة ٣٤٣): لصاحبها، معتمدةٌ، صورٌ لا مقاطع، بلا تكرار —
-    وعلى لحظة صورةٍ لها أولى. والأولى تبقى `mediaId` فيقرؤها الجوّالُ القديم.
-  */
-  const extra = input.kind === "PHOTO" && mediaId && !videoId ? [...new Set(input.photos ?? [])].filter((id) => id !== mediaId) : [];
-  if (extra.length) {
-    const found = await prisma.media.findMany({
-      where: { id: { in: extra }, ownerId: userId, ready: true, mime: { startsWith: "image/" }, moment: null, momentPhoto: null },
-      select: { id: true },
+  if (videoIds.length) {
+    const found = await prisma.media.count({
+      where: {
+        id: { in: videoIds },
+        ownerId: userId,
+        ready: true,
+        mime: { startsWith: "video/" },
+        momentVideo: null,
+        momentPhotoVideo: null,
+      },
     });
-    if (found.length !== extra.length) throw notFound("الملف غير موجود");
+    if (found !== videoIds.length) throw notFound("الملف غير موجود");
   }
+  const entries: { mediaId: string | null; videoId: string | null; x: number | null; y: number | null; photo: boolean }[] = [];
+  for (const item of wanted) {
+    if (item.video) {
+      const poster = await posterFor(userId, item.video, plus);
+      // مقطعٌ وحده بلا غلاف يُنشر كما كان (القاعدة ٤٣٤)؛ وما بعد الأولى صفٌّ يشترط غلافاً.
+      if (!poster && entries.length) throw badRequest("تعذّر تجهيز المقطع — حاول مرة ثانية");
+      entries.push({ mediaId: poster, videoId: item.video, x: null, y: null, photo: false });
+    } else {
+      entries.push({ mediaId: item.photo!, videoId: null, x: item.x ?? null, y: item.y ?? null, photo: true });
+    }
+  }
+  const first = entries[0] ?? null;
+  const mediaId = first?.mediaId ?? null;
+  const videoId = first?.videoId ?? null;
   /*
     لحظةُ صورةٍ بلا صورة خاطرةٌ بنصّها — **بقرار المالك**: كانت تُلبَس تدرّجاً
     عشوائيّاً (`imageSpec`) فتنزل قالباً أصفر فارغاً فوق ما كتبه صاحبُها. وبلا
@@ -261,14 +292,8 @@ export async function createMoment(userId: string, input: MomentInput) {
     فيصير الموضعُ الوسطَ. وما لم يُقصّ يبقى بموضعه يُقصّ عند العرض.
   */
   const squared = new Set<string>();
-  if (input.square && kind === "PHOTO" && mediaId && !videoId) {
-    const jobs = [
-      { id: mediaId, x: input.photoX ?? 50, y: input.photoY ?? 50 },
-      ...extra.map((id) => {
-        const pos = input.photoPositions?.[(input.photos ?? []).indexOf(id)];
-        return { id, x: pos?.x ?? 50, y: pos?.y ?? 50 };
-      }),
-    ];
+  if (input.square && kind === "PHOTO") {
+    const jobs = entries.flatMap((entry) => (entry.photo && entry.mediaId ? [{ id: entry.mediaId, x: entry.x ?? 50, y: entry.y ?? 50 }] : []));
     const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y, plus, input.portrait === true)));
     jobs.forEach((job, index) => done[index] && squared.add(job.id));
   }
@@ -281,16 +306,18 @@ export async function createMoment(userId: string, input: MomentInput) {
       mediaId,
       videoId,
       fullFrame: false,
-      photoX: mediaId ? (squared.has(mediaId) ? 50 : (input.photoX ?? null)) : null,
-      photoY: mediaId ? (squared.has(mediaId) ? 50 : (input.photoY ?? null)) : null,
-      photos: extra.length
+      photoX: first?.mediaId ? (squared.has(first.mediaId) || !first.photo ? 50 : first.x) : null,
+      photoY: first?.mediaId ? (squared.has(first.mediaId) || !first.photo ? 50 : first.y) : null,
+      // ما بعد الأولى بترتيبه، والمقطعُ فيه بغلافه (القاعدة ٥٤٢).
+      photos: entries.length > 1
         ? {
-            create: extra.map((id, index) => {
-              // الموضعُ بترتيب ما أُرسل لا بعد طرح المكرّر (القاعدة ٣٤٨).
-              const pos = input.photoPositions?.[(input.photos ?? []).indexOf(id)];
-              if (squared.has(id)) return { mediaId: id, position: index + 1, x: 50, y: 50 };
-              return { mediaId: id, position: index + 1, x: pos?.x ?? 50, y: pos?.y ?? 50 };
-            }),
+            create: entries.slice(1).map((entry, index) => ({
+              mediaId: entry.mediaId!,
+              videoId: entry.videoId,
+              position: index + 1,
+              x: squared.has(entry.mediaId!) || !entry.photo ? 50 : (entry.x ?? 50),
+              y: squared.has(entry.mediaId!) || !entry.photo ? 50 : (entry.y ?? 50),
+            })),
           }
         : undefined,
       lat: where.lat,
@@ -390,7 +417,7 @@ export async function checkInCity(userId: string, lat: number, lng: number, devi
 export async function deleteMoment(userId: string, momentId: string) {
   const moment = await prisma.moment.findUnique({
     where: { id: momentId },
-    select: { authorId: true, mediaId: true, videoId: true, photos: { select: { mediaId: true } } },
+    select: { authorId: true, mediaId: true, videoId: true, photos: { select: { mediaId: true, videoId: true } } },
   });
   if (!moment) throw notFound("اللحظة غير موجودة");
 
@@ -403,7 +430,7 @@ export async function deleteMoment(userId: string, momentId: string) {
 
   await prisma.moment.delete({ where: { id: momentId } });
   // والصورُ بعد الأولى معها (القاعدة ٣٤٣).
-  await dropMedia([moment.mediaId, moment.videoId, ...moment.photos.map((photo) => photo.mediaId)].filter((id): id is string => Boolean(id)));
+  await dropMedia([moment.mediaId, moment.videoId, ...moment.photos.flatMap((photo) => [photo.mediaId, photo.videoId])].filter((id): id is string => Boolean(id)));
 
   return { ok: true };
 }

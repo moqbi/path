@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
 import { AudienceDock, AudienceFaces, audienceViewers } from "../components/audience-dock";
-import { CloseIcon, LockIcon, PinIcon, PlusIcon, WithIcon } from "../components/icons";
+import { CloseIcon, LockIcon, PinIcon, PlayIcon, PlusIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { quietFix } from "../lib/quiet-fix";
 import { uploadFile, uploadMomentVideo } from "../lib/upload";
@@ -36,6 +36,8 @@ type NearbyPlace = { id: string; name: string; kind: string | null; meters: numb
 type Kind = "PHOTO" | "THOUGHT" | "PLACE" | "MUSIC";
 
 type Picked = { uri: string; width: number; height: number; mime: string };
+/** صورةٌ أو مقطعٌ بين ما اختير (القاعدة ٥٤٢): المقطعُ معه مدّتُه ونافذتُه. */
+type Item = Picked & { video?: { seconds: number; start: number; length: number } };
 
 /** المسافةُ بين قراءتين بالأمتار — لتُترك القائمة ما لم يبتعد الموقع فعلاً. */
 function metersApart(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -87,36 +89,31 @@ export default function Compose() {
     الصورةُ تُقصّ مربّعاً للجميع، والفرقُ دقّتُها لا شكلُها.
   */
   const plus = useSession((state) => Boolean(state.me?.isPlus));
-  const canPoll = useSession((state) => Boolean(state.me?.canGroups)) && kind === "THOUGHT";
+  // والاستطلاعُ على اللحظة بلا صورٍ ولا مقاطع — نصٌّ وحده (القاعدة ٥٤٢).
+  const [items, setItems] = useState<Item[]>([]);
+  const canPoll = useSession((state) => Boolean(state.me?.canGroups)) && (kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0));
   const [poll, setPoll] = useState<string[] | null>(null);
   const [pollDays, setPollDays] = useState<number>(POLL_DAYS_DEFAULT);
   const pollReady = !poll || poll.filter((option) => option.trim()).length >= 2;
   const [musicUrl, setMusicUrl] = useState("");
-  const [picture, setPicture] = useState<Picked | null>(null);
-  // الصورُ بعد الأولى (القاعدة ٣٤٣) — في نسخة التطوير وحدها.
-  const [extras, setExtras] = useState<Picked[]>([]);
   /*
-    مقطعُ اللحظة (القاعدة ٤٣٤): بدل الصور لا معها، وما زاد على عشرين ثانيةً يُختار
-    منه بالمقبضين كمقطع القصّة ويقصّه الخادم.
+    صورٌ ومقاطع معاً حتى خمس بترتيبها (القاعدة ٥٤٢) — **بقرار المالك**: كانت صوراً أو مقطعاً
+    واحداً. المقطعُ يُختار منه عشرون ثانية بالمقبضين كمقطع القصّة، والخادمُ يقصّه.
   */
-  const [clip, setClip] = useState<(Picked & { seconds: number; start: number; length: number }) | null>(null);
-  const takeClip = (one: Picked & { seconds: number }) => {
-    setClip({ ...one, start: 0, length: Math.min(one.seconds, MOMENT_VIDEO_SECONDS) });
-    setPicture(null);
-    setExtras([]);
-    resetFraming();
-  };
-  const room = MOMENT_PHOTOS_MAX - (picture ? 1 : 0) - extras.length;
+  const asVideo = (one: Picked & { seconds: number }): Item => ({
+    ...one,
+    video: { seconds: one.seconds, start: 0, length: Math.min(one.seconds, MOMENT_VIDEO_SECONDS) },
+  });
+  const addItems = (more: Item[]) => setItems((now) => [...now, ...more].slice(0, MOMENT_PHOTOS_MAX));
+  const room = MOMENT_PHOTOS_MAX - items.length;
   /*
     موضعُ كلّ صورةٍ في إطار البطاقة — يبدأ من الوسط، ويُضبط لأيّها اختير من الصفّ لا
     للأولى وحدها (القاعدة ٣٤٨). بالمسار لا بالترتيب: حذفُ صورةٍ يُزيح ما بعدها.
   */
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [selected, setSelected] = useState(0);
-  const all = picture ? [picture, ...extras] : [];
-  const editing = all[Math.min(selected, Math.max(0, all.length - 1))] ?? null;
+  const editing = items[Math.min(selected, Math.max(0, items.length - 1))] ?? null;
   const posOf = (uri: string) => positions[uri] ?? { x: 50, y: 50 };
-  const photoPos = picture ? posOf(picture.uri) : { x: 50, y: 50 };
   const resetFraming = () => {
     setPositions({});
     setSelected(0);
@@ -308,23 +305,21 @@ export default function Compose() {
     // وما شُورك من تطبيقٍ آخر (القاعدة ٣٠٦) يُقرأ مرّةً كلقطة الكاميرا.
     const shared = takeShared();
     if (shared?.kind === "PHOTO") {
-      setPicture(shared.picture);
-      resetFraming();
+      addItems([shared.picture]);
       // أندرويد قد لا يقول الأبعاد، والإطارُ يُحسب منها.
       if (!shared.picture.width) {
         Image.getSize(shared.picture.uri, (width, height) =>
-          setPicture((now) => (now?.uri === shared.picture.uri ? { ...now, width, height } : now)),
+          setItems((now) => now.map((one) => (one.uri === shared.picture.uri ? { ...one, width, height } : one))),
         );
       }
     } else if (shared?.kind === "MUSIC") setMusicUrl(shared.url);
     else if (shared?.kind === "THOUGHT") setText(shared.text.slice(0, TEXT_MAX));
     const shot = takeShot();
-    if (shot?.video) {
-      takeClip({ uri: shot.uri, width: shot.width, height: shot.height, mime: shot.mime, seconds: Math.max(1, Math.round(shot.seconds)) });
-    } else if (shot) {
-      setPicture({ uri: shot.uri, width: shot.width, height: shot.height, mime: shot.mime });
-      setClip(null);
-      resetFraming();
+    // لقطةُ الكاميرا تُضاف إلى ما اختير لا تحلّ محلّه، وتصير هي المعروضة للضبط.
+    if (shot) {
+      const one: Picked = { uri: shot.uri, width: shot.width, height: shot.height, mime: shot.mime };
+      addItems([shot.video ? asVideo({ ...one, seconds: Math.max(1, Math.round(shot.seconds)) }) : one]);
+      setSelected(Math.min(items.length, MOMENT_PHOTOS_MAX - 1));
     }
   });
 
@@ -336,53 +331,49 @@ export default function Compose() {
       setError("لازم تسمح بالوصول لألبومك.");
       return;
     }
+    const left = more ? room : MOMENT_PHOTOS_MAX;
+    if (left <= 0) return;
     const result = await Picker.launchImageLibraryAsync({
-      // الإضافةُ إلى الصور صورٌ، والاختيارُ الأوّل صورٌ أو مقطعٌ واحد (القاعدة ٤٣٤).
-      mediaTypes: more ? ["images"] : ["images", "videos"],
+      // صورٌ ومقاطع معاً حتى خمس (القاعدة ٥٤٢).
+      mediaTypes: ["images", "videos"],
       videoExportPreset: Picker.VideoExportPreset.H264_1280x720,
       quality: 0.85,
       // يُصغَّر قبل الرفع: ميغاباياتٌ لا تُرسل ليُعاد تصغيرها على الخادم.
       allowsEditing: false,
-      // حتى خمسٍ في لحظةٍ واحدة تُقلَّب يميناً ويساراً (القاعدة ٣٤٣).
-      ...(DEV_FEATURES
-        ? { allowsMultipleSelection: true, selectionLimit: more ? Math.max(1, room) : MOMENT_PHOTOS_MAX, orderedSelection: true }
-        : {}),
+      allowsMultipleSelection: true,
+      selectionLimit: left,
+      orderedSelection: true,
     });
     if (result.canceled || !result.assets[0]) return;
-    const film = more ? undefined : result.assets.find((asset) => asset.type === "video");
-    if (film) {
-      const seconds = Math.round((film.duration ?? 0) / 1000);
-      if (seconds > STORY_VIDEO_SOURCE.seconds) {
-        setError(`المقطع طويل جداً — اختر مقطعاً أقصر من ${ar(STORY_VIDEO_SOURCE.seconds / 60)} دقائق`);
-        return;
-      }
-      takeClip({ uri: film.uri, width: film.width, height: film.height, mime: film.mimeType ?? "video/mp4", seconds: Math.max(1, seconds) });
+    const picked: Item[] = [];
+    for (const asset of result.assets.slice(0, left)) {
+      const one: Picked = {
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+        mime: asset.mimeType ?? (asset.type === "video" ? "video/mp4" : "image/jpeg"),
+      };
+      if (asset.type === "video") {
+        const seconds = Math.round((asset.duration ?? 0) / 1000);
+        if (seconds > STORY_VIDEO_SOURCE.seconds) {
+          setError(`مقطع طويل جداً — اختر مقطعاً أقصر من ${ar(STORY_VIDEO_SOURCE.seconds / 60)} دقائق`);
+          continue;
+        }
+        picked.push(asVideo({ ...one, seconds: Math.max(1, seconds) }));
+      } else picked.push(one);
+    }
+    if (!picked.length) return;
+    if (more) {
+      addItems(picked);
       return;
     }
-    const picked = result.assets.map((asset) => ({
-      uri: asset.uri,
-      width: asset.width,
-      height: asset.height,
-      mime: asset.mimeType ?? "image/jpeg",
-    }));
-    if (more && picture) {
-      setExtras((now) => [...now, ...picked].slice(0, MOMENT_PHOTOS_MAX - 1));
-      return;
-    }
-    setPicture(picked[0]);
-    setExtras(picked.slice(1, MOMENT_PHOTOS_MAX));
-    setClip(null);
+    setItems(picked.slice(0, MOMENT_PHOTOS_MAX));
     resetFraming();
   }
 
-  /** حذفُ صورةٍ من المختارة: الأولى تحلّ محلّها التاليةُ. */
+  /** حذفُ صورةٍ أو مقطعٍ من المختارة. */
   function dropPicture(index: number) {
-    if (index === 0) {
-      setPicture(extras[0] ?? null);
-      setExtras((now) => now.slice(1));
-    } else {
-      setExtras((now) => now.filter((_, at) => at !== index - 1));
-    }
+    setItems((now) => now.filter((_, at) => at !== index));
     // ما ضُبط من الباقيات يبقى بمسارها، والمحرّرُ يعود إلى الأولى.
     setSelected(0);
   }
@@ -394,7 +385,7 @@ export default function Compose() {
         ? text.trim().length > 0 && pollReady
         : kind === "PLACE"
           ? !!fix
-          : !!picture || !!clip || text.trim().length > 0) &&
+          : items.length > 0 || (text.trim().length > 0 && pollReady)) &&
     (audience !== "EXCEPT" || except !== null);
 
   async function publish() {
@@ -403,18 +394,19 @@ export default function Compose() {
     setError(null);
 
     try {
-      const videoId =
-        clip && kind === "PHOTO"
-          ? await uploadMomentVideo(clip.uri, clip.mime, clip.start, clip, clip.seconds > MOMENT_VIDEO_SECONDS ? clip.length : undefined)
-          : undefined;
-      const mediaId = picture && !videoId
-        ? await uploadFile(picture.uri, picture.mime, "MOMENT", picture, plus)
-        : undefined;
-      // واحدةً بعد أخرى لا معاً: خمسُ رفعاتٍ على شبكة جوّالٍ تتزاحم فتبطؤ كلُّها.
-      const photos: string[] = [];
-      if (mediaId && kind === "PHOTO") {
-        for (const one of extras) photos.push(await uploadFile(one.uri, one.mime, "MOMENT", one, plus));
+      // واحداً بعد آخر لا معاً: خمسُ رفعاتٍ على شبكة جوّالٍ تتزاحم فتبطؤ كلُّها.
+      const sent: { photo?: string; video?: string; x?: number; y?: number }[] = [];
+      if (kind === "PHOTO") {
+        for (const one of items) {
+          if (one.video) {
+            const long = one.video.seconds > MOMENT_VIDEO_SECONDS;
+            sent.push({ video: await uploadMomentVideo(one.uri, one.mime, one.video.start, one, long ? one.video.length : undefined) });
+          } else {
+            sent.push({ photo: await uploadFile(one.uri, one.mime, "MOMENT", one, plus), ...posOf(one.uri) });
+          }
+        }
       }
+      const anyPhoto = sent.some((one) => one.photo);
 
       // بابٌ واحد لكل الأنواع، والأغنية رابطٌ فيه لا مساراً على حدة.
       // لـ«خريطتي» وحدها (القاعدة ٣٨١): لحظةٌ بلا موقعٍ مختار تحمل موضعَ الجهاز لصاحبها.
@@ -424,16 +416,11 @@ export default function Compose() {
         body: JSON.stringify({
           kind,
           text: text.trim() || undefined,
-          mediaId,
-          videoId,
-          photoX: mediaId ? photoPos.x : undefined,
-          photoY: mediaId ? photoPos.y : undefined,
-          photos: photos.length ? photos : undefined,
-          photoPositions: photos.length ? extras.map((one) => posOf(one.uri)) : undefined,
+          items: sent.length ? sent : undefined,
           // مربّعٌ مقصوصٌ بموضعه في الملفّ (القاعدة ٣٦٤).
           // ولمشترك آثار+ لا قصّ: الخادمُ يتجاهله ويحفظها بنسبتها (القاعدة ٤٧٤).
-          square: mediaId && DEV_FEATURES ? true : undefined,
-          portrait: mediaId && DEV_FEATURES ? true : undefined,
+          square: anyPhoto ? true : undefined,
+          portrait: anyPhoto ? true : undefined,
           musicUrl: kind === "MUSIC" ? musicUrl.trim() : undefined,
           poll: poll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
           pollDays: poll ? pollDays : undefined,
@@ -475,7 +462,7 @@ export default function Compose() {
   /*
     الإغلاقُ يسأل إن كان فيها ما يضيع (القاعدة ٤٩٩): كلامٌ أو صورةٌ أو مقطعٌ أو رابطٌ أو استطلاع.
   */
-  const typed = !!(text.trim() || musicUrl.trim() || picture || extras.length || clip || poll);
+  const typed = !!(text.trim() || musicUrl.trim() || items.length || poll);
   function close() {
     if (busy) return;
     const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -561,97 +548,88 @@ export default function Compose() {
                 المحرّرُ بنسبة إطار البطاقة نفسها: ما يُضبط هنا هو ما يُرى في
                 الخطّ الزمنيّ — بقرار المالك.
               */}
-              {clip ? (
+              {editing?.video ? (
                 // المقطعُ بإطار البطاقة نفسه، يدور في النافذة المختارة (القاعدة ٤٣٤).
                 <View style={{ marginBottom: 10, gap: 10 }}>
                   <View style={{ width: screenWidth - 40, height: clipHeight, borderRadius: 16, overflow: "hidden", backgroundColor: "#0E1A24" }}>
                     <VideoWindowPreview
-                      key={clip.uri}
-                      uri={clip.uri}
-                      start={clip.start}
-                      length={clip.length}
+                      key={editing.uri}
+                      uri={editing.uri}
+                      start={editing.video.start}
+                      length={editing.video.length}
                       width={screenWidth - 40}
                       height={clipHeight}
                       cover
                     />
-                    <Pressable
-                      accessibilityLabel="احذف المقطع"
-                      onPress={() => setClip(null)}
-                      hitSlop={8}
-                      style={{ position: "absolute", top: 10, right: 10, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,26,36,.7)" }}
-                    >
-                      <CloseIcon size={13} color="#fff" />
-                    </Pressable>
                   </View>
-                  {clip.seconds > MOMENT_VIDEO_SECONDS ? (
+                  {editing.video.seconds > MOMENT_VIDEO_SECONDS ? (
                     <View style={{ borderRadius: 16, padding: 12, backgroundColor: "#0E1A24" }}>
                       <VideoWindowBar
-                        seconds={clip.seconds}
-                        start={clip.start}
-                        length={clip.length}
+                        seconds={editing.video.seconds}
+                        start={editing.video.start}
+                        length={editing.video.length}
                         max={MOMENT_VIDEO_SECONDS}
-                        onChange={(start, length) => setClip((now) => (now ? { ...now, start, length } : now))}
+                        onChange={(start, length) =>
+                          setItems((now) =>
+                            now.map((one) => (one.uri === editing.uri && one.video ? { ...one, video: { ...one.video, start, length } } : one)),
+                          )
+                        }
                       />
                     </View>
                   ) : (
                     <Text style={{ color: colors.groundInk, fontSize: 12 }}>
-                      مقطع {ar(clip.seconds)} ثانية — حتى {ar(MOMENT_VIDEO_SECONDS)} ثانية
+                      مقطع {ar(editing.video.seconds)} ثانية — حتى {ar(MOMENT_VIDEO_SECONDS)} ثانية
                     </Text>
                   )}
                 </View>
-              ) : picture ? (
+              ) : editing ? (
                 <View style={{ marginBottom: 10 }}>
                   <PhotoFrameEditor
-                    key={editing?.uri ?? picture.uri}
-                    uri={(editing ?? picture).uri}
-                    width={(editing ?? picture).width}
-                    height={(editing ?? picture).height}
-                    value={posOf((editing ?? picture).uri)}
-                    onChange={(value) => {
-                      const uri = (editing ?? picture).uri;
-                      setPositions((now) => ({ ...now, [uri]: value }));
-                    }}
+                    key={editing.uri}
+                    uri={editing.uri}
+                    width={editing.width}
+                    height={editing.height}
+                    value={posOf(editing.uri)}
+                    onChange={(value) => setPositions((now) => ({ ...now, [editing.uri]: value }))}
                     frameWidth={screenWidth - 40}
                     ratio={null}
                     onActive={setFraming}
                   />
                 </View>
-              ) : (
-                <View
-                  style={{
-                    height: 200,
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: colors.line,
-                    backgroundColor: colors.chip,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginBottom: 10,
-                  }}
-                >
-                  <Text style={{ color: colors.muted, fontSize: 12.5 }}>ما اخترت صورة أو مقطعاً بعد</Text>
-                </View>
-              )}
-              {DEV_FEATURES && picture ? (
-                // المختارةُ صفٌّ صغير: الضغطُ على أيّها يضعها فوق لتُضبط (القاعدة ٣٤٨)،
-                // والزائدُ يضيف حتى خمس (القاعدة ٣٤٣).
+              ) : null}
+              {items.length ? (
+                // المختارةُ صفٌّ صغير بترتيبها: الضغطُ على أيّها يضعها فوق لتُضبط (القاعدة ٣٤٨)،
+                // والزائدُ يضيف صوراً ومقاطع حتى خمس (القاعدة ٥٤٢).
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
-                  {[picture, ...extras].map((one, index) => (
+                  {items.map((one, index) => (
                     <View key={`${one.uri}-${index}`} style={{ width: 62, height: 62 }}>
-                      <Pressable accessibilityLabel={`اضبط الصورة ${ar(index + 1)}`} onPress={() => setSelected(index)}>
-                        <Image
-                          source={{ uri: one.uri }}
-                          style={{
-                            width: 62,
-                            height: 62,
-                            borderRadius: 12,
-                            borderWidth: one.uri === editing?.uri ? 2.5 : 0,
-                            borderColor: colors.clay,
-                          }}
-                        />
+                      <Pressable
+                        accessibilityLabel={one.video ? `اضبط المقطع ${ar(index + 1)}` : `اضبط الصورة ${ar(index + 1)}`}
+                        onPress={() => setSelected(index)}
+                        style={{
+                          width: 62,
+                          height: 62,
+                          borderRadius: 12,
+                          overflow: "hidden",
+                          borderWidth: one.uri === editing?.uri ? 2.5 : 0,
+                          borderColor: colors.clay,
+                          backgroundColor: "#0E1A24",
+                        }}
+                      >
+                        {one.video ? (
+                          // صورةُ المقطع لا تُرسم من ملفّه بلا فكّ، فيُقرأ بأيقونته ومدّته.
+                          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3 }}>
+                            <PlayIcon size={16} color="#fff" />
+                            <Text style={{ color: "#fff", fontSize: 10.5, fontWeight: "700" }}>
+                              {ar(Math.min(one.video.length, MOMENT_VIDEO_SECONDS))} ث
+                            </Text>
+                          </View>
+                        ) : (
+                          <Image source={{ uri: one.uri }} style={{ width: "100%", height: "100%" }} />
+                        )}
                       </Pressable>
                       <Pressable
-                        accessibilityLabel="احذف الصورة"
+                        accessibilityLabel={one.video ? "احذف المقطع" : "احذف الصورة"}
                         onPress={() => dropPicture(index)}
                         hitSlop={8}
                         style={{ position: "absolute", top: 4, right: 4, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,26,36,.7)" }}
@@ -662,8 +640,8 @@ export default function Compose() {
                   ))}
                   {room > 0 ? (
                     <Pressable
-                      accessibilityLabel="أضف صورة"
-                      onPress={() => void pickImage(true)}
+                      accessibilityLabel="أضف صورة أو مقطعاً"
+                      onPress={() => setAsking(true)}
                       style={{ width: 62, height: 62, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: colors.line, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper }}
                     >
                       <PlusIcon size={18} color={colors.ink2} />
@@ -671,21 +649,17 @@ export default function Compose() {
                     </Pressable>
                   ) : null}
                 </ScrollView>
-              ) : null}
-              <Pressable
-                onPress={() => setAsking(true)}
-                style={{ height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card }}
-              >
-                <Text style={{ color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>
-                  {clip
-                    ? "غيّر المقطع"
-                    : picture
-                      ? DEV_FEATURES
-                        ? "غيّر الصور"
-                        : "غيّر الصورة"
-                      : `صور حتى ${ar(MOMENT_PHOTOS_MAX)} أو مقطع ${ar(MOMENT_VIDEO_SECONDS)} ثانية`}
-                </Text>
-              </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => setAsking(true)}
+                  style={{ height: 46, borderRadius: 12, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card }}
+                >
+                  <PlusIcon size={16} color={colors.ink} />
+                  <Text style={{ color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>
+                    صور ومقاطع — حتى {ar(MOMENT_PHOTOS_MAX)} (اختياري)
+                  </Text>
+                </Pressable>
+              )}
             </View>
           ) : null}
 
@@ -721,7 +695,7 @@ export default function Compose() {
                 onLayout={(e) => {
                   fieldTop.current = e.nativeEvent.layout.y;
                 }}
-                placeholder={HINT[kind]}
+                placeholder={kind === "PHOTO" && !items.length ? HINT.THOUGHT : HINT[kind]}
                 placeholderTextColor={colors.faint}
                 multiline
                 numberOfLines={4}

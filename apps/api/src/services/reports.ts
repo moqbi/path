@@ -277,10 +277,10 @@ export async function decide(
       // وصورُها معها (القاعدتان ١٠٤ و٣٤٣) — كان الحذفُ هنا يترك بكسلاتها.
       const gone = await prisma.moment.findUnique({
         where: { id: report.targetId },
-        select: { mediaId: true, videoId: true, photos: { select: { mediaId: true } } },
+        select: { mediaId: true, videoId: true, photos: { select: { mediaId: true, videoId: true } } },
       });
       await prisma.moment.deleteMany({ where: { id: report.targetId } });
-      if (gone) await dropMedia([gone.mediaId, gone.videoId, ...gone.photos.map((photo) => photo.mediaId)].filter((id): id is string => Boolean(id)));
+      if (gone) await dropMedia([gone.mediaId, gone.videoId, ...gone.photos.flatMap((photo) => [photo.mediaId, photo.videoId])].filter((id): id is string => Boolean(id)));
     } else if (report.target === "STORY") {
       const gone = await prisma.story.findUnique({
         where: { id: report.targetId },
@@ -349,7 +349,7 @@ export async function dropWord(id: string) {
 export async function removeMoment(adminId: string, momentId: string) {
   const moment = await prisma.moment.findUnique({
     where: { id: momentId },
-    select: { id: true, authorId: true, text: true, mediaId: true, videoId: true, photos: { select: { mediaId: true } } },
+    select: { id: true, authorId: true, text: true, mediaId: true, videoId: true, photos: { select: { mediaId: true, videoId: true } } },
   });
   if (!moment) throw notFound("اللحظة غير موجودة");
 
@@ -364,7 +364,7 @@ export async function removeMoment(adminId: string, momentId: string) {
   });
 
   await prisma.moment.delete({ where: { id: moment.id } });
-  await dropMedia([moment.mediaId, moment.videoId, ...moment.photos.map((photo) => photo.mediaId)].filter((id): id is string => Boolean(id)));
+  await dropMedia([moment.mediaId, moment.videoId, ...moment.photos.flatMap((photo) => [photo.mediaId, photo.videoId])].filter((id): id is string => Boolean(id)));
 
   return { ok: "حُذفت اللحظة" };
 }

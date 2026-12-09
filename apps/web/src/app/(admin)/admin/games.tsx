@@ -1,0 +1,81 @@
+import { prisma } from "@/lib/db";
+import { saveGameSetting } from "@/app/actions";
+import { ar } from "@/lib/format";
+import { Saver } from "./saver";
+
+const FIELD =
+  "rounded-xl border border-line bg-card px-4 text-[13.5px] text-ink outline-none focus:border-clay";
+const SOLID = { background: "var(--color-clay)", color: "var(--color-on-brand)" } as const;
+
+const GAMES = [{ kind: "XO" as const, name: "اكس او", about: "لاعبان · بالدور — أوّل من ينضمّ من دائرة الناشر يلعب معه" }];
+
+const ACCESS = [
+  { value: "OFF", label: "مطفأة", hint: "لا أحد — ومن يضغط «ألعاب» يرى «راح تتاح قريباً»" },
+  { value: "STAFF", label: "المشرفون", hint: "المالك وممنوحو اللوحة كلّها" },
+  { value: "TESTERS", label: "المشرفون ومختبرون", hint: "ومعهم أرقام العضوية المكتوبة أدناه" },
+  { value: "ALL", label: "الجميع", hint: "كلّ مستخدم" },
+] as const;
+
+/**
+ * قسمُ الألعاب (القاعدة ٥٤١): لكلّ لعبةٍ من يلعبها — للاختبار قبل أن تُتاح للجميع.
+ * ومن لا تُتاح له يرى نافذة «قريباً»، والخادمُ يرفض إنشاءه وانضمامه.
+ */
+export async function GamesSection() {
+  const [rows, counts] = await Promise.all([
+    prisma.gameSetting.findMany(),
+    prisma.game.groupBy({ by: ["kind", "status"], _count: { _all: true } }),
+  ]);
+  return (
+    <>
+      <h2 className="mb-1 text-[15px] font-bold">الألعاب</h2>
+      <p className="mb-3 text-[11.5px] leading-relaxed text-muted">
+        تُنشر من «ألعاب» في قوس النشر لحظةً لدائرة صاحبها، وأوّلُ من ينضمّ يلعب معه بالدور. والتغييرُ يسري على
+        التطبيق خلال نصف دقيقة.
+      </p>
+      <div className="flex flex-col gap-3">
+        {GAMES.map((game) => {
+          const row = rows.find((one) => one.kind === game.kind);
+          const of = (status: string) =>
+            counts.find((one) => one.kind === game.kind && one.status === status)?._count._all ?? 0;
+          return (
+            <div key={game.kind} className="rounded-2xl border border-line bg-card p-4">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="text-[14.5px] font-bold">{game.name}</span>
+                <span className="text-[11.5px] text-muted">
+                  تنتظر {ar(of("WAITING"))} · تُلعب {ar(of("PLAYING"))} · انتهت {ar(of("DONE"))}
+                </span>
+              </div>
+              <p className="mb-3 text-[11.5px] text-muted">{game.about}</p>
+              <Saver action={saveGameSetting.bind(null, game.kind)} className="flex flex-col gap-2.5">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ACCESS.map((option) => (
+                    <label key={option.value} className="flex cursor-pointer items-start gap-2 rounded-xl border border-line p-3">
+                      <input type="radio" name="access" value={option.value} defaultChecked={(row?.access ?? "OFF") === option.value} className="mt-1" />
+                      <span>
+                        <span className="block text-[13px] font-bold">{option.label}</span>
+                        <span className="block text-[11.5px] text-muted">{option.hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <label className="text-[11.5px] text-muted">
+                  أرقام عضوية المختبرين — يفصلها فراغ أو فاصلة
+                  <input
+                    name="testers"
+                    defaultValue={(row?.testers ?? []).join(" ")}
+                    placeholder="12 40 77"
+                    className={`mt-1 block w-full ${FIELD}`}
+                    style={{ height: 42 }}
+                  />
+                </label>
+                <button type="submit" className="h-11 rounded-xl px-4 text-[13px] font-bold" style={SOLID}>
+                  احفظ
+                </button>
+              </Saver>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}

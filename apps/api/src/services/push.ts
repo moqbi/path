@@ -37,7 +37,9 @@ export type PushKind =
   /** ردُّ الدعم على تذكرة صاحبه (القاعدة ٤٨٠) — يخصّه وحده، فلا مفتاحَ يُطفئه. */
   | "SUPPORT"
   /** دخولٌ من جهازٍ جديد (القاعدة ٥٤٠) — بلا مفتاحٍ يُطفئه، والوضعُ الهادئ يسري عليه والبريدُ يصل. */
-  | "SECURITY";
+  | "SECURITY"
+  /** دورُك في لعبةٍ داخل لحظة، أو انضمّ خصمُك (القاعدة ٥٤١) — يخصّ لاعبَيها وحدهما. */
+  | "GAME";
 
 /**
  * صوتُ كلّ نوعٍ وقناتُه على أندرويد (القاعدة ٢٥٣): عامٌّ لما يفعله الأصدقاء،
@@ -64,6 +66,7 @@ const SOUND_OF: Record<PushKind, keyof typeof SOUNDS> = {
   NEWS: "athar",
   SUPPORT: "athar",
   SECURITY: "athar",
+  GAME: "general",
 };
 
 /** أيُّ حقلٍ في `User` يحرس هذا النوع. */
@@ -82,6 +85,7 @@ const GATE: Record<PushKind, string | null> = {
   NEWS: null,
   SUPPORT: null,
   SECURITY: null,
+  GAME: null,
 };
 
 /**

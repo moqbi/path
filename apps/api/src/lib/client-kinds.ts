@@ -15,6 +15,8 @@ const SINCE: Record<string, number> = {
   // المودُ والسؤال (القاعدة ٤٨٤).
   MOOD: 3,
   QUESTION: 3,
+  // اللعبةُ داخل اللحظة (القاعدة ٥٤١).
+  GAME: 4,
 };
 
 export function unknownKinds(c: Context) {
