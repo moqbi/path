@@ -665,7 +665,7 @@ export function MomentCard({
           <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-clay-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={asset("/composer/games.png")} alt="" className="h-[18px] w-[18px] object-contain" />
-            تحدّى دائرته في اكس او — العبها من التطبيق
+            {GAME_LINE[(moment as { game?: { kind: string } | null }).game?.kind ?? "XO"] ?? GAME_LINE.XO} — العبها من التطبيق
           </p>
         ) : null}
         {kind === "QUESTION" ? (
@@ -793,3 +793,10 @@ export function MomentCard({
   );
 }
 
+/** سطرُ اللعبة بنوعها (القاعدة ٥٤٣). */
+const GAME_LINE: Record<string, string> = {
+  XO: "تحدّى دائرته في اكس او",
+  CONNECT4: "تحدّى دائرته في كونكت فور",
+  DOTS: "يجمع دائرته في النقاط والمربعات",
+  LETTERS: "يجمع دائرته في إنسان حيوان جماد",
+};

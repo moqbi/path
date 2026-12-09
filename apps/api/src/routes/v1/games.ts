@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { cuid } from "@athar/shared";
 import { zValidator } from "../../lib/validate";
@@ -7,6 +7,12 @@ import { rateLimitUser } from "../../middleware/rate-limit";
 import * as games from "../../services/games";
 
 const byId = z.object({ id: cuid });
+const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS"] as const;
+
+function knownGames(c: Context): (typeof KINDS)[number][] {
+  const raw = (c.req.header("x-game-kinds") ?? "XO").split(",").map((one) => one.trim());
+  return KINDS.filter((kind) => raw.includes(kind));
+}
 
 /**
  * الألعابُ داخل اللحظة (القاعدة ٥٤١). `:id` معرّفُ اللحظة، والإتاحةُ ورؤيةُ اللحظة
@@ -15,9 +21,10 @@ const byId = z.object({ id: cuid });
 export const gameRoutes = new Hono()
   .use("*", requireAuth)
 
-  .get("/access", async (c) => c.json(await games.gameAccess(me(c))))
+  // `x-game-kinds`: ما يرسمه الجوّال من الألعاب — نسخةٌ قبله لا تعرف إلا اكس او (القاعدة ٥٤٣).
+  .get("/access", async (c) => c.json(await games.gameAccess(me(c), knownGames(c))))
 
-  .post("/", requireActive, rateLimitUser(30, 3600), zValidator("json", z.object({ kind: z.enum(["XO"]) })), async (c) =>
+  .post("/", requireActive, rateLimitUser(30, 3600), zValidator("json", z.object({ kind: z.enum(KINDS) })), async (c) =>
     c.json(await games.startGame(me(c), c.req.valid("json").kind), 201),
   )
 
@@ -32,8 +39,25 @@ export const gameRoutes = new Hono()
     requireActive,
     rateLimitUser(600, 3600),
     zValidator("param", byId),
-    zValidator("json", z.object({ cell: z.number().int().min(0).max(8) })),
+    zValidator("json", z.object({ cell: z.number().int().min(0).max(39) })),
     async (c) => c.json(await games.playMove(me(c), c.req.valid("param").id, c.req.valid("json").cell)),
+  )
+
+  .post("/:id/begin", requireActive, zValidator("param", byId), async (c) =>
+    c.json(await games.beginGame(me(c), c.req.valid("param").id)),
+  )
+
+  .post("/:id/reveal", requireActive, zValidator("param", byId), async (c) =>
+    c.json(await games.revealLetter(me(c), c.req.valid("param").id)),
+  )
+
+  .post(
+    "/:id/answers",
+    requireActive,
+    rateLimitUser(120, 3600),
+    zValidator("param", byId),
+    zValidator("json", z.object({ words: z.array(z.string().max(60)).max(5) })),
+    async (c) => c.json(await games.submitAnswers(me(c), c.req.valid("param").id, c.req.valid("json").words)),
   )
 
   .post("/:id/rematch", requireActive, zValidator("param", byId), async (c) =>

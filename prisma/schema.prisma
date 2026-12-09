@@ -112,15 +112,15 @@ enum Audience {
 // ───────────────────────────── المستخدم والدائرة ─────────────────────────────
 
 model User {
-  id           String  @id @default(cuid())
+  id           String    @id @default(cuid())
   /// رقم العضوية: تسلسل من ١ فصاعداً، لا يُعاد استعماله ولا يتغيّر.
   /// المتسلسلة في القاعدة لا في التطبيق، وإلا تصادم مسجّلان في اللحظة نفسها.
-  memberNo     Int     @unique @default(autoincrement())
+  memberNo     Int       @unique @default(autoincrement())
   /// البريدُ اسمُ الدخول وبابُ الاستعادة — **واختياريٌّ لمن دخل بسناب**:
   /// سناب لا تعطي بريداً إطلاقاً، ومن دخل بها يربط بريده من الإعدادات.
   /// وPostgres يقبل فراغاتٍ كثيرة تحت قيد الفرادة، فيبقى القيدُ حارساً
   /// لمن له بريد.
-  email        String? @unique
+  email        String?   @unique
   /// فارغةٌ لمن دخل بمزوّد (آبل أو قوقل أو سناب) ولم يضع كلمةً بعد.
   /// ومن أراد أن يدخل بالبريد أيضاً يضعها من الإعدادات.
   passwordHash String?
@@ -134,7 +134,7 @@ model User {
   panelUntil   DateTime?
   name         String
   /// معرّف قصير يظهر تحت الاسم: @mohammed.
-  handle       String? @unique
+  handle       String?   @unique
   city         String?
   /// آخرُ مدينةٍ قرأها الجهاز — منها تُقاس «وصل إلى…» لا من `city`:
   /// الأخيرة يكتبها صاحبها بيده أحياناً، فالمقارنةُ بها كانت تكتب لحظة
@@ -143,7 +143,7 @@ model User {
   /// رمزُ دولة آخر موضعٍ قرأه الجهاز (ISO بحرفين كبيرين) — مناسباتُ التقويم الوطنيّة منه (القاعدة ٢٩٢).
   lastCountry  String?
   /// كتب صاحبُ الحساب مدينته بيده — فلا يكتب فوقها التحديدُ التلقائيّ.
-  cityLocked   Boolean @default(false)
+  cityLocked   Boolean   @default(false)
   bio          String?
 
   /// اشتراك «آثار+». الصلاحية تُقرأ من plusUntil، وisPlus مشتقة منها عند الكتابة.
@@ -291,34 +291,34 @@ model User {
 
   /// «اكتشف العالم» والعمر (القاعدة ٥٠١): تاريخُ الميلاد يُكتب مرّةً ولا يظهر لأحد،
   /// والعمرُ يُحسب منه على الخادم بيوم الرياض. وتصحيحُه من اللوحة وحدها.
-  birthDate        DateTime? @db.Date
+  birthDate          DateTime?         @db.Date
   /// مصدرُ العمر: `SELF` (تصريحه في التسجيل) أو `APPLE` (Declared Age Range) أو `ADMIN`.
-  ageSource        String?
+  ageSource          String?
   /// نطاقُ آبل حين يُعرف — حدّاه لا تاريخ.
-  appleAgeLow      Int?
-  appleAgeHigh     Int?
-  ageCheckedAt     DateTime?
+  appleAgeLow        Int?
+  appleAgeHigh       Int?
+  ageCheckedAt       DateTime?
   /// مراجعةُ عمرٍ معلّقة: تُغلق الاكتشافَ كلَّه حتى يحسمها المشرف.
-  ageReview        Boolean   @default(false)
+  ageReview          Boolean           @default(false)
   /// الظهورُ في الاكتشاف بموافقةٍ مستقلّة، مطفأٌ افتراضاً.
-  discoverOn       Boolean   @default(false)
-  discoverAt       DateTime?
+  discoverOn         Boolean           @default(false)
+  discoverAt         DateTime?
   /// من اللوحة: يُخفى من النتائج (`discoverHidden`)، أو يُمنع من الميزة كلّها (`discoverBanned`).
-  discoverHidden   Boolean   @default(false)
-  discoverBanned   Boolean   @default(false)
+  discoverHidden     Boolean           @default(false)
+  discoverBanned     Boolean           @default(false)
   /// التثبيتُ من اللوحة (القاعدة ٥١٣): فوق الصفر أعلى النتائج للجميع، وعلى بطاقته «مثبّت».
-  discoverBoost    Int       @default(0)
+  discoverBoost      Int               @default(0)
   /// درجةُ الرفع من اللوحة ٠–٢٠ (القاعدتان ٥٠٦ و٥١٣): كلُّ ضغطةٍ درجة، وكلُّ درجةٍ نشاطُ يومٍ كامل في الترتيب.
-  discoverLift     Int       @default(0)
+  discoverLift       Int               @default(0)
   /// يومُ بلغ حدَّ طلبات «اكتشف العالم» (القاعدة ٥١٣): بعد منتصف ليل الرياض يُقرع له «تقدر ترسل طلبات من جديد» ويُمحى.
-  discoverCapAt    DateTime?
-  discoverConsents DiscoverConsent[]
-  discoverSaves    DiscoverSave[]   @relation("DiscoverSaver")
-  discoverSavedBy  DiscoverSave[]   @relation("DiscoverSaved")
-  ageCorrections   AgeCorrection[]  @relation("AgeCorrectionOf")
+  discoverCapAt      DateTime?
+  discoverConsents   DiscoverConsent[]
+  discoverSaves      DiscoverSave[]    @relation("DiscoverSaver")
+  discoverSavedBy    DiscoverSave[]    @relation("DiscoverSaved")
+  ageCorrections     AgeCorrection[]   @relation("AgeCorrectionOf")
   discoverDeclinedBy DiscoverDecline[] @relation("DiscoverDeclineFrom")
   discoverDeclines   DiscoverDecline[] @relation("DiscoverDeclineTo")
-  ageDecisions     AgeCorrection[]  @relation("AgeCorrectionBy")
+  ageDecisions       AgeCorrection[]   @relation("AgeCorrectionBy")
 
   /// تجهيزُ «كتاب سنتك» لكلّ سنة (القاعدة ٣٧٨).
   bookPrefs BookPrefs[]
@@ -406,10 +406,11 @@ model User {
   /// كم مكافأةَ دعوةٍ استحقّ ونالها — دفعةٌ لكل `InviteProgram.every` مدعوّاً.
   inviteRewards  Int             @default(0)
   statusComments StatusComment[]
+  gamesHosted    Game[]          @relation("GameHost")
+  gamesJoined    Game[]          @relation("GameGuest")
+  gameSeats      GamePlayer[]
 
   @@index([invitedById])
-  gamesHosted Game[] @relation("GameHost")
-  gamesJoined Game[] @relation("GameGuest")
 }
 
 /// قصة: صورة تُعرض لأصدقائك يوماً ثم تذهب.
@@ -744,9 +745,9 @@ model Moment {
 
   /// المودُ لـ`MOOD` (القاعدة ٤٨٤). يُخفى المودُ ولا يُحذف وعليه لحظات.
   moodId         String?
-  mood           Mood?   @relation(fields: [moodId], references: [id], onDelete: SetNull)
+  mood           Mood?    @relation(fields: [moodId], references: [id], onDelete: SetNull)
   /// «الإجاباتُ لي وحدي» في `QUESTION`: تعليقاتُها لصاحبها ولكاتب كلٍّ منها وحده.
-  answersPrivate Boolean @default(false)
+  answersPrivate Boolean  @default(false)
   /// أفضلُ إجابة يختارها صاحبُ السؤال (القاعدة ٥٣٧) — حذفُ التعليق يمحو الاختيار.
   bestAnswerId   String?  @unique
   bestAnswer     Comment? @relation("BestAnswer", fields: [bestAnswerId], references: [id], onDelete: SetNull)
@@ -850,24 +851,24 @@ model View {
 }
 
 model Comment {
-  id         String    @id @default(cuid())
+  id         String            @id @default(cuid())
   momentId   String
   userId     String
   body       String
   /// ملصقٌ بدل النصّ (القاعدة ٢٩١) — و`body` «ملصق» تقرؤه النسخُ القديمة.
   stickerId  String?
-  sticker    Sticker?  @relation(fields: [stickerId], references: [id], onDelete: SetNull)
-  createdAt  DateTime  @default(now())
+  sticker    Sticker?          @relation(fields: [stickerId], references: [id], onDelete: SetNull)
+  createdAt  DateTime          @default(now())
   /// تعديلُ كاتبه (القاعدة ٣١٩).
   editedAt   DateTime?
   /// من أُشير إليه بـ@ (القاعدة ٣٨٧): معلّقو اللحظة وصاحبُها وحدهم، ويُفحصون عند الكتابة.
-  mentionIds String[]  @default([])
+  mentionIds String[]          @default([])
   /// الردُّ يجلس تحت تعليق من أُشير إليه مقتبِساً منه (القاعدة ٥٢٤). حذفُ الأصل يُبقي الردَّ في مكانه.
   replyToId  String?
-  replyTo    Comment?  @relation("CommentReply", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies    Comment[] @relation("CommentReply")
+  replyTo    Comment?          @relation("CommentReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies    Comment[]         @relation("CommentReply")
   reactions  CommentReaction[]
-  bestOf     Moment?   @relation("BestAnswer")
+  bestOf     Moment?           @relation("BestAnswer")
 
   moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1437,32 +1438,32 @@ model Media {
 
   owner User @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
-  avatarOf       User?         @relation("UserAvatar")
-  coverOf        User?         @relation("UserCover")
-  storyOf        Story?        @relation("StoryMedia")
-  storyAudio     Story?        @relation("StoryAudio")
-  messageOf      Message?      @relation("MessageMedia")
-  groupMessageOf GroupMessage? @relation("GroupMessageMedia")
-  groupPhotoOf   ChatGroup?    @relation("GroupPhoto")
-  moment         Moment?       @relation("MomentMedia")
-  momentVideo    Moment?       @relation("MomentVideo")
-  momentPhoto    MomentPhoto?  @relation("MomentPhotoMedia")
+  avatarOf         User?         @relation("UserAvatar")
+  coverOf          User?         @relation("UserCover")
+  storyOf          Story?        @relation("StoryMedia")
+  storyAudio       Story?        @relation("StoryAudio")
+  messageOf        Message?      @relation("MessageMedia")
+  groupMessageOf   GroupMessage? @relation("GroupMessageMedia")
+  groupPhotoOf     ChatGroup?    @relation("GroupPhoto")
+  moment           Moment?       @relation("MomentMedia")
+  momentVideo      Moment?       @relation("MomentVideo")
+  momentPhoto      MomentPhoto?  @relation("MomentPhotoMedia")
   /// مقطعٌ بين صور اللحظة (القاعدة ٥٤٢) — و`mediaId` الصفّ غلافُه.
-  momentPhotoVideo MomentPhoto? @relation("MomentPhotoVideo")
-  storeItem      StoreItem?    @relation("StoreItemMedia")
-  storeCover     StoreItem?    @relation("StoreItemCover")
-  storePromo     StoreItem?    @relation("StoreItemPromo")
-  storeHallWall  StoreItem?    @relation("StoreItemHallWall")
-  storeHallFloor StoreItem?    @relation("StoreItemHallFloor")
-  storeHallFrame StoreItem?    @relation("StoreItemHallFrame")
-  storeBookPaper StoreItem?    @relation("StoreItemBookPaper")
-  storeBookEnd   StoreItem?    @relation("StoreItemBookEnd")
-  sticker        Sticker?      @relation("StickerMedia")
-  broadcast      Broadcast?    @relation("BroadcastMedia")
-  mood           Mood?         @relation("MoodMedia")
-  badge          Badge?        @relation("BadgeMedia")
-  blogCover      BlogPost?     @relation("BlogCover")
-  blogImage      BlogImage?    @relation("BlogImageMedia")
+  momentPhotoVideo MomentPhoto?  @relation("MomentPhotoVideo")
+  storeItem        StoreItem?    @relation("StoreItemMedia")
+  storeCover       StoreItem?    @relation("StoreItemCover")
+  storePromo       StoreItem?    @relation("StoreItemPromo")
+  storeHallWall    StoreItem?    @relation("StoreItemHallWall")
+  storeHallFloor   StoreItem?    @relation("StoreItemHallFloor")
+  storeHallFrame   StoreItem?    @relation("StoreItemHallFrame")
+  storeBookPaper   StoreItem?    @relation("StoreItemBookPaper")
+  storeBookEnd     StoreItem?    @relation("StoreItemBookEnd")
+  sticker          Sticker?      @relation("StickerMedia")
+  broadcast        Broadcast?    @relation("BroadcastMedia")
+  mood             Mood?         @relation("MoodMedia")
+  badge            Badge?        @relation("BadgeMedia")
+  blogCover        BlogPost?     @relation("BlogCover")
+  blogImage        BlogImage?    @relation("BlogImageMedia")
 
   /// صورةُ موقعٍ عامّة إن كانت — الرأس مثلاً.
   siteImage SiteImage? @relation("SiteImage")
@@ -1796,17 +1797,17 @@ enum EmailTokenKind {
 /// دقائق لا يُستثنى من قاعدةٍ تحمي ما يدوم.
 /// والرمزُ مجزَّأٌ كذلك (القاعدة ١١٩ب).
 model PendingSignup {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  tokenHash    String   @unique
+  tokenHash    String    @unique
   expiresAt    DateTime
   /// رقمُ عضويّةِ من دعاه (القاعدة ٢٤٣) — يُربط حين يُولَد الحساب.
   inviterNo    Int?
   /// تاريخُ الميلاد (القاعدة ٥٠١) — يُنقل إلى الحساب حين يُولَد.
   birthDate    DateTime? @db.Date
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   @@index([expiresAt])
 }
@@ -1956,13 +1957,13 @@ model PlusGift {
 
 /// صورةٌ ثانيةٌ فما بعدها في لحظة الصور (القاعدة ٣٤٣) — خمسٌ على الأكثر مع الأولى.
 model MomentPhoto {
-  id       String @id @default(cuid())
+  id       String  @id @default(cuid())
   momentId String
-  mediaId  String @unique
+  mediaId  String  @unique
   position Int
   /// موضعُها في إطار البطاقة بالمئة كالأولى (`Moment.photoX/Y`) — تُضبط كلٌّ منها قبل النشر (القاعدة ٣٤٨).
-  x        Int    @default(50)
-  y        Int    @default(50)
+  x        Int     @default(50)
+  y        Int     @default(50)
   /// مقطعٌ في هذا الموضع (القاعدة ٥٤٢): `mediaId` غلافُه فيقرؤه الجوّالُ القديم صورةً.
   videoId  String? @unique
 
@@ -2017,25 +2018,25 @@ model HuaweiSubscription {
  * تُرسم عناصرَ React، فلا يُحقن في صفحةٍ عامّة ما لم يُكتب بأيدينا.
  */
 model BlogPost {
-  id          String    @id @default(cuid())
+  id           String      @id @default(cuid())
   /// عنوانُ المقال في الرابط: من عنوانه، ويُعدَّل.
-  slug        String    @unique
-  title       String
+  slug         String      @unique
+  title        String
   /// سطرٌ يُقرأ في البطاقة وفي معاينة الروابط.
-  excerpt     String    @default("")
+  excerpt      String      @default("")
   /// التصنيف: يُجمع به «مقالات مشابهة».
-  category    String    @default("")
-  blocks      Json      @default("[]")
-  coverMediaId String?  @unique
-  cover       Media?    @relation("BlogCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  category     String      @default("")
+  blocks       Json        @default("[]")
+  coverMediaId String?     @unique
+  cover        Media?      @relation("BlogCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
   /// كاتبُه — يبقى المقال إن ذهب حسابُه.
-  authorId    String?
-  author      User?     @relation("BlogAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  published   Boolean   @default(false)
-  publishedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  images      BlogImage[]
+  authorId     String?
+  author       User?       @relation("BlogAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  published    Boolean     @default(false)
+  publishedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  images       BlogImage[]
 
   @@index([published, publishedAt])
 }
@@ -2053,20 +2054,20 @@ model BlogImage {
 /// سجلُّ موافقات «اكتشف العالم» (القاعدة ٥٠١): كلُّ منحٍ وسحبٍ صفٌّ بنصّ الموافقة ونسختِه
 /// ووقتِه وطريقِه — الموافقةُ تُثبَت لا تُفترض.
 model DiscoverConsent {
-  id        String   @id @default(cuid())
+  id         String    @id @default(cuid())
   /// يُفرَّغ بحذف الحساب ويبقى الصفُّ سنةً (القاعدة ٥٠٦) — المرجعُ إن ثار نزاعٌ بعد الحذف.
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// رقمُ العضويّة ساعةَ الكتابة (يكتبه مُشغّلٌ في القاعدة): بعد الحذف هو ما يقول لمن كان.
-  memberNo  Int?
+  memberNo   Int?
   /// متى حُذف صاحبُه (يكتبه مُشغّلٌ حين يُفرَّغ `userId`) — يُكنس بعده بسنة.
   orphanedAt DateTime?
   /// `GRANT` أو `WITHDRAW` أو `REVOKED` (من النظام حين تسقط الأهليّة).
-  action    String
-  version   String
-  text      String
-  via       String
-  createdAt DateTime @default(now())
+  action     String
+  version    String
+  text       String
+  via        String
+  createdAt  DateTime  @default(now())
 
   @@index([userId, createdAt])
   @@index([orphanedAt])
@@ -2191,6 +2192,12 @@ model UserBadge {
 /// الألعابُ داخل اللحظة (القاعدة ٥٤١).
 enum GameKind {
   XO
+  /// أربعة في صف (كونكت فور) — القاعدة ٥٤٣.
+  CONNECT4
+  /// النقاط والمربعات — من اثنين إلى أربعة.
+  DOTS
+  /// إنسان حيوان جماد — من اثنين إلى أربعة.
+  LETTERS
 }
 
 /// من يلعب: لا أحد، أو المشرفون (المالك وممنوحو اللوحة كلّها)، أو هم ومن يُسمَّون برقم عضويّتهم، أو الجميع.
@@ -2235,13 +2242,38 @@ model Game {
   hostWins  Int        @default(0)
   guestWins Int        @default(0)
   draws     Int        @default(0)
+  /// ما لا تحمله اللوحةُ نصّاً: مربّعاتُ «النقاط» وحرفُ «إنسان حيوان جماد» (القاعدة ٥٤٣).
+  state     Json?
+  /// نهايةُ جولة «إنسان حيوان جماد» — تُحسب النتيجةُ بعدها عند أوّل سؤال.
+  endsAt    DateTime?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
-  host   User   @relation("GameHost", fields: [hostId], references: [id], onDelete: Cascade)
-  guest  User?  @relation("GameGuest", fields: [guestId], references: [id], onDelete: SetNull)
+  players GamePlayer[]
+  moment  Moment       @relation(fields: [momentId], references: [id], onDelete: Cascade)
+  host    User         @relation("GameHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guest   User?        @relation("GameGuest", fields: [guestId], references: [id], onDelete: SetNull)
 
   @@index([hostId])
   @@index([guestId])
+}
+
+/// مقاعدُ الألعاب الجماعيّة (النقاط، إنسان حيوان جماد) — المضيفُ المقعد صفر.
+model GamePlayer {
+  id          String    @id @default(cuid())
+  gameId      String
+  userId      String
+  seat        Int
+  score       Int       @default(0)
+  /// إجاباتُ الجولة الجارية في «إنسان حيوان جماد»، ونقاطُ كلّ خانة بعد الحساب.
+  answers     Json?
+  submittedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, userId])
+  @@unique([gameId, seat])
+  @@index([userId])
 }
