@@ -20,7 +20,7 @@ const close = () => useSheet.setState({ open: false });
 
 const DICE = require("../assets/composer/games.png");
 
-type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS";
+type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
 type Access = { open: boolean; games: { kind: Kind; name: string; players: number; min?: number; max?: number }[] };
 
 /** سطرُ كلّ لعبةٍ في القائمة — كم لاعباً وكيف تُلعب. */
@@ -29,6 +29,7 @@ const ABOUT: Record<Kind, string> = {
   CONNECT4: "لاعبان · بالدور · أربعة في صف",
   DOTS: "٢–٤ لاعبين · بالدور · من يُغلق المربّع يأخذه",
   LETTERS: "٢–٤ لاعبين · حرفٌ ودقيقة لكلٍّ",
+  JACKAROO: "٢ أو ٤ لاعبين · فريقان · أوراقٌ وأحجار",
 };
 
 export function GamesSheet() {
@@ -136,6 +137,7 @@ function Glyph({ kind }: { kind: Kind }) {
   if (kind === "CONNECT4") return <C4Glyph />;
   if (kind === "DOTS") return <DotsGlyph />;
   if (kind === "LETTERS") return <LettersGlyph />;
+  if (kind === "JACKAROO") return <JackGlyph />;
   return <XoGlyph />;
 }
 
@@ -182,6 +184,34 @@ function DotsGlyph() {
 }
 
 /** حرفٌ كبير في بطاقة — رمزُ إنسان حيوان جماد. */
+/** أربعةُ أحجارٍ بألوان الفريقين حول ورقة — رمزُ جاكارو في القائمة. */
+function JackGlyph() {
+  const tints = ["#E9A21F", "#3DA5D9", "#6DBF73", "#FF7A5A"];
+  return (
+    <View style={{ ...TILE, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 18, height: 24, borderRadius: 4, backgroundColor: "#FFFDF6", alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: "#1B2733", fontSize: 10, lineHeight: 13, fontWeight: "800" }}>J</Text>
+      </View>
+      {tints.map((tint, i) => (
+        <View
+          key={tint}
+          style={{
+            position: "absolute",
+            width: 9,
+            height: 9,
+            borderRadius: 5,
+            backgroundColor: tint,
+            top: i < 2 ? 5 : undefined,
+            bottom: i >= 2 ? 5 : undefined,
+            left: i % 2 ? undefined : 5,
+            right: i % 2 ? 5 : undefined,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
 function LettersGlyph() {
   return (
     <View style={{ ...TILE, alignItems: "center", justifyContent: "center" }}>

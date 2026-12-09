@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
 import { Text } from "./type";
-import { EmptySeat, GameAction, GameError, Hint, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
+import { EmptySeat, GameAction, GameEnd, GameError, Hint, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -20,6 +20,24 @@ export function GameConnect4({ momentId, initial }: { momentId: string; initial:
   const { game, meId, seated, busy, error, act } = useGame(momentId, initial);
   const [width, setWidth] = useState(0);
   const myTurn = game.status === "PLAYING" && game.turnId === meId;
+  // القطعةُ تسقط قبل ردّ الخادم (القاعدة ٥٤٤)، والردُّ يكتب فوقها.
+  function drop(col: number) {
+    let at = -1;
+    for (let row = ROWS - 1; row >= 0; row--)
+      if (game.board[row * COLS + col] === ".") {
+        at = row * COLS + col;
+        break;
+      }
+    if (at < 0) return;
+    const mark = meId === game.host.id ? "X" : "O";
+    const other = meId === game.host.id ? (game.guest?.id ?? null) : game.host.id;
+    void act("move", { cell: col }, `col-${col}`, (was) => ({
+      ...was,
+      board: was.board.slice(0, at) + mark + was.board.slice(at + 1),
+      turnId: other,
+      winLine: [at],
+    }));
+  }
   const nameOf = (id: string | null) => (id === game.host.id ? game.host.name : (game.guest?.name ?? ""));
 
   const hint =
@@ -68,7 +86,7 @@ export function GameConnect4({ momentId, initial }: { momentId: string; initial:
                   key={col}
                   accessibilityLabel={`العمود ${ar(col + 1)}`}
                   disabled={!myTurn || busy !== null || full}
-                  onPress={() => void act("move", { cell: col }, `col-${col}`)}
+                  onPress={() => drop(col)}
                   style={({ pressed }) => ({ borderRadius: size / 2, backgroundColor: pressed && myTurn ? "rgba(255,255,255,.08)" : "transparent" })}
                 >
                   {Array.from({ length: ROWS }, (_, row) => {
@@ -103,7 +121,7 @@ export function GameConnect4({ momentId, initial }: { momentId: string; initial:
       {game.status === "WAITING" && game.host.id !== meId ? (
         <GameAction label="انضم والعب" busy={busy === "join"} onPress={() => void act("join")} />
       ) : null}
-      {game.status === "DONE" && seated ? <GameAction label="جولة ثانية" busy={busy === "rematch"} onPress={() => void act("rematch")} /> : null}
+      <GameEnd game={game} seated={seated} busy={busy} act={act} />
       <GameError text={error} />
     </View>
   );

@@ -40,9 +40,33 @@ export type Person = {
 /** لعبةٌ داخل اللحظة (القاعدة ٥٤١) — اكس او: «.» فارغة، «X» المضيف، «O» الخصم. */
 export type GamePerson = { id: string; name: string; avatarMediaId: string | null; frame: Person["frame"] };
 
+export type JackMarble = { at: "yard" | "track" | "lane"; t: number; k?: number };
+export type JackMove = {
+  s: number;
+  i: number;
+  to?: { at: "track" | "lane"; t: number; k?: number };
+  kill?: { s: number; i: number };
+  swap?: { s: number; i: number };
+  label: string;
+};
+export type JackView = {
+  v: string;
+  marbles: JackMarble[][];
+  turn: number;
+  over: number | null;
+  log: string;
+  last: { s: number; i: number } | null;
+  deck: number;
+  counts: number[];
+  owner: number;
+  hands: { color: number; cards: string[] }[];
+  moves: JackMove[][] | null;
+  burn: boolean;
+};
+
 export type GameState = {
   id: string;
-  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS";
+  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
   board: string;
   status: "WAITING" | "PLAYING" | "DONE";
   turnId: string | null;
@@ -63,8 +87,16 @@ export type GameState = {
     started: boolean;
     words?: string[];
     points?: number[];
+    /** ما ردّه حكَمُ «إنسان حيوان جماد» (القاعدة ٥٤٤) — `false` خطأ ولو بدأ بالحرف. */
+    valid?: boolean[] | null;
+    /** فريقُ جاكارو: المقعدُ الزوجيّ فريقٌ والفرديُّ فريق. */
+    team?: number;
     user: GamePerson;
   }[];
+  /** «إنهاء ونشر النتيجة» (القاعدة ٥٤٤): بعده لا جولة — اللعبُ من جديد لعبةٌ جديدة. */
+  closedAt?: string | null;
+  /** جاكارو (القاعدة ٥٤٤): الأحجارُ للجميع، والأوراقُ لصاحبها، والحركاتُ لمن عليه الدور. */
+  jack?: JackView | null;
   /** النقاط: مالكُ كلّ مربّع (رقمُ مقعده أو «.») وعددُ مربّعات كلّ مقعد. */
   boxes?: string;
   boxCounts?: number[];

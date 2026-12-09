@@ -3422,8 +3422,9 @@ export async function saveRateCard(formData: FormData): Promise<AdminResult> {
  */
 export async function saveGameSetting(kind: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
   await requireAdmin();
-  if (kind !== "XO" && kind !== "CONNECT4" && kind !== "DOTS" && kind !== "LETTERS") return { error: "لعبة غير معروفة" };
-  const game = kind as "XO" | "CONNECT4" | "DOTS" | "LETTERS";
+  if (kind !== "XO" && kind !== "CONNECT4" && kind !== "DOTS" && kind !== "LETTERS" && kind !== "JACKAROO")
+    return { error: "لعبة غير معروفة" };
+  const game = kind as "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
   const access = String(formData.get("access") ?? "");
   if (!["OFF", "STAFF", "TESTERS", "ALL"].includes(access)) return { error: "اختر من يلعب" };
   const raw = String(formData.get("testers") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));

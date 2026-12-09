@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "./type";
-import { GameAction, GameError, Hint, Lobby, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
+import { GameEnd, GameError, Hint, Lobby, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -16,6 +16,7 @@ const H = (N + 1) * N; // الأضلاعُ الأفقيّة
 
 export function GameDots({ momentId, initial }: { momentId: string; initial: GameState }) {
   const { game, meId, seated, busy, error, act } = useGame(momentId, initial);
+  const mySeat = game.players?.find((p) => p.user.id === meId)?.seat ?? 0;
   const [width, setWidth] = useState(0);
   const players = game.players ?? [];
   const counts = game.boxCounts ?? [];
@@ -102,7 +103,13 @@ export function GameDots({ momentId, initial }: { momentId: string; initial: Gam
                   key={`e${edge}`}
                   accessibilityLabel={`ضلع ${ar(edge + 1)}`}
                   disabled={!myTurn || drawn || busy !== null}
-                  onPress={() => void act("move", { cell: edge }, `e-${edge}`)}
+                  onPress={() =>
+                    // الضلعُ يُرسم قبل ردّ الخادم (القاعدة ٥٤٤)، والمربّعاتُ والدورُ من ردّه.
+                    void act("move", { cell: edge }, `e-${edge}`, (was) => ({
+                      ...was,
+                      board: was.board.slice(0, edge) + String(mySeat) + was.board.slice(edge + 1),
+                    }))
+                  }
                   style={{
                     position: "absolute",
                     left: horizontal ? x + dot / 2 : x - hit / 2,
@@ -169,7 +176,7 @@ export function GameDots({ momentId, initial }: { momentId: string; initial: Gam
           الجولة {ar(game.round)} · الجولات: {players.map((p) => `${p.user.name} ${ar(p.score)}`).join(" · ")}
         </Text>
       ) : null}
-      {game.status === "DONE" && seated ? <GameAction label="جولة ثانية" busy={busy === "rematch"} onPress={() => void act("rematch")} /> : null}
+      <GameEnd game={game} seated={seated} busy={busy} act={act} />
       <GameError text={error} />
     </View>
   );

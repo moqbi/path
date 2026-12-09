@@ -1,14 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
-import { Spinner } from "./spinner";
-import { openGamesSheet } from "./games-sheet";
-import { api } from "../lib/api";
+import { GameAction, GameEnd, GameError, useGame } from "./game-kit";
 import { ar } from "../lib/format";
-import { useSession } from "../lib/session";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
 
@@ -16,52 +12,25 @@ import { colors } from "../theme/tokens";
  * اكس او داخل اللحظة (القاعدة ٥٤١).
  *
  * المضيفُ «X» بالكهرمانيّ والخصمُ «O» بالمرجانيّ، وفوق اللوحة شريحتا اللاعبَين
- * بنتيجتهما، والدورُ نقطةٌ تومض بجانب صاحبه. بلا خادمٍ حيّ: الحالُ تُسأل كلَّ ثلاث
- * ثوانٍ ما دامت الجولةُ تُلعب أو تنتظر، وكلَّ ثمانٍ بعدها للاعبَيها (جولةٌ ثانية).
+ * بنتيجتهما، والدورُ نقطةٌ تومض بجانب صاحبه. بلا خادمٍ حيّ: الحالُ تُسأل (`useGame`)،
+ * وبعد الجولة «إنهاء ونشر النتيجة» (القاعدة ٥٤٤).
  */
 const X_COLOR = "#E9A21F";
 const O_COLOR = "#FF7A5A";
 
 export function GameXO({ momentId, initial }: { momentId: string; initial: GameState }) {
-  const meId = useSession((state) => state.me?.id);
-  const client = useQueryClient();
-  const query = useQuery({
-    queryKey: ["game", momentId],
-    queryFn: () => api<GameState>(`/v1/games/${momentId}`),
-    initialData: initial,
-    initialDataUpdatedAt: 0,
-    refetchInterval: (q) => {
-      const game = q.state.data;
-      if (!game) return false;
-      if (game.status !== "DONE") return 3000;
-      return game.host.id === meId || game.guest?.id === meId ? 8000 : false;
-    },
-  });
-  const game = query.data ?? initial;
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const player = game.host.id === meId || game.guest?.id === meId;
+  const { game, meId, seated: player, busy, error, act } = useGame(momentId, initial);
   const myTurn = game.status === "PLAYING" && game.turnId === meId;
 
-  async function act(path: string, body?: object, tag = path) {
-    setBusy(tag);
-    setError(null);
-    try {
-      const next = await api<GameState>(`/v1/games/${momentId}/${path}`, {
-        method: "POST",
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      client.setQueryData(["game", momentId], (was: GameState | undefined) => ({ ...next, canPlay: was?.canPlay }));
-    } catch (problem) {
-      const message = problem instanceof Error ? problem.message : "تعذّر";
-      // من لا تُتاح له الألعابُ يرى نافذةَ «قريباً» لا سطرَ خطأ.
-      if (message.includes("قريباً")) openGamesSheet();
-      else setError(message);
-      void query.refetch();
-    } finally {
-      setBusy(null);
-    }
+  // الحركةُ تُرسم قبل ردّ الخادم (القاعدة ٥٤٤): الإصبعُ لا ينتظر الشبكة.
+  function play(cell: number) {
+    const mark = meId === game.host.id ? "X" : "O";
+    const other = meId === game.host.id ? (game.guest?.id ?? null) : game.host.id;
+    void act("move", { cell }, `cell-${cell}`, (was) => ({
+      ...was,
+      board: was.board.slice(0, cell) + mark + was.board.slice(cell + 1),
+      turnId: other,
+    }));
   }
 
   const hint =
@@ -99,7 +68,7 @@ export function GameXO({ momentId, initial }: { momentId: string; initial: GameS
         board={game.board}
         winLine={game.winLine}
         enabled={myTurn && busy === null}
-        onPlay={(cell) => void act("move", { cell }, `cell-${cell}`)}
+        onPlay={play}
       />
 
       <Text style={{ color: myTurn ? colors.clayInk : colors.ink2, fontSize: 13, fontWeight: myTurn ? "700" : "500", textAlign: "center" }}>
@@ -113,12 +82,10 @@ export function GameXO({ momentId, initial }: { momentId: string; initial: GameS
       ) : null}
 
       {game.status === "WAITING" && game.host.id !== meId ? (
-        <Action label="انضم والعب" busy={busy === "join"} onPress={() => void act("join", undefined, "join")} />
+        <GameAction label="انضم والعب" busy={busy === "join"} onPress={() => void act("join")} />
       ) : null}
-      {game.status === "DONE" && player ? (
-        <Action label="جولة ثانية" busy={busy === "rematch"} onPress={() => void act("rematch", undefined, "rematch")} />
-      ) : null}
-      {error ? <Text style={{ color: colors.live, fontSize: 12, textAlign: "center" }}>{error}</Text> : null}
+      <GameEnd game={game} seated={player} busy={busy} act={act} />
+      <GameError text={error} />
     </View>
   );
 }
@@ -166,18 +133,28 @@ function Chip({ person, mark, score, on }: { person: NonNullable<GameState["gues
 }
 
 function Board({ board, winLine, enabled, onPlay }: { board: string; winLine: number[]; enabled: boolean; onPlay: (cell: number) => void }) {
+  const cells = board.split("");
   return (
-    // ثلاثةٌ في ثلاثة بترتيبٍ ثابت لا يقلبه اتجاهُ الجذر: الخانةُ صفر أعلى اليسار عند اللاعبَين معاً.
-    <View style={{ alignSelf: "center", width: 246, flexDirection: "row", flexWrap: "wrap", gap: 8, direction: "ltr" }}>
-      {board.split("").map((mark, cell) => (
-        <Cell
-          key={cell}
-          mark={mark}
-          win={winLine.includes(cell)}
-          disabled={!enabled || mark !== "."}
-          onPress={() => onPlay(cell)}
-          label={`خانة ${ar(cell + 1)}`}
-        />
+    // ثلاثةُ صفوفٍ صريحة لا التفافٌ (القاعدة ٥٤٤): `flexWrap` بعرضٍ مكتوب يُقرّب على هواوي
+    // فتنزل خانةٌ إلى صفٍّ آخر. وبترتيبٍ ثابت لا يقلبه اتجاهُ الجذر.
+    <View style={{ alignSelf: "center", gap: 8, direction: "ltr" }}>
+      {[0, 1, 2].map((row) => (
+        <View key={row} style={{ flexDirection: "row", gap: 8 }}>
+          {[0, 1, 2].map((col) => {
+            const cell = row * 3 + col;
+            const mark = cells[cell] ?? ".";
+            return (
+              <Cell
+                key={cell}
+                mark={mark}
+                win={winLine.includes(cell)}
+                disabled={!enabled || mark !== "."}
+                onPress={() => onPlay(cell)}
+                label={`خانة ${ar(cell + 1)}`}
+              />
+            );
+          })}
+        </View>
       ))}
     </View>
   );
@@ -220,18 +197,6 @@ function Cell({ mark, win, disabled, onPress, label }: { mark: string; win: bool
           </Svg>
         </Animated.View>
       ) : null}
-    </Pressable>
-  );
-}
-
-function Action({ label, busy, onPress }: { label: string; busy: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      disabled={busy}
-      onPress={onPress}
-      style={{ height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.night }}
-    >
-      {busy ? <Spinner color="#fff" /> : <Text style={{ color: colors.chromeInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>}
     </Pressable>
   );
 }
