@@ -127,7 +127,7 @@ export async function ratioCrop(input: Uint8Array, x: number, y: number, ratio: 
   const out = await image
     .extract({ left, top, width: cropW, height: cropH })
     .resize({ width: outW, height: Math.round(outW / ratio) })
-    .webp({ quality: plus ? 90 : 80, effort: 5 })
+    .webp({ quality: plus ? 90 : 75, effort: 5 })
     .toBuffer({ resolveWithObject: true });
   return { bytes: new Uint8Array(out.data), mime: "image/webp", width: out.info.width, height: out.info.height };
 }
