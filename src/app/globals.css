@@ -1514,3 +1514,9 @@ body:has(.login-page) {
   .head-acts > a[aria-label], .head-acts > button { width: 34px; height: 34px; }
   .head-acts > a:not([aria-label]) { padding-inline: 9px; }
 }
+
+/* إجاباتٌ مغطّاة بنقاطٍ تتلألأ (القاعدة ٥٣٩). */
+@keyframes spoiler-twinkle { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+.spoiler-a { animation: spoiler-twinkle 1.8s ease-in-out infinite; }
+.spoiler-b { animation: spoiler-twinkle 1.8s ease-in-out infinite reverse; opacity: .35; }
+@media (prefers-reduced-motion: reduce) { .spoiler-a, .spoiler-b { animation: none; } }

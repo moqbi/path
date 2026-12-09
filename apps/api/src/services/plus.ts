@@ -93,22 +93,22 @@ async function freeze(ownerId: string, mediaId: string): Promise<string | null> 
 
   const out = await sharp(Buffer.from(bytes))
     .flatten({ background: "#ffffff" })
-    .jpeg({ quality: 86 })
+    .webp({ quality: 86, effort: 5 })
     .toBuffer({ resolveWithObject: true });
   const data = new Uint8Array(out.data);
 
   if (cloudReady()) {
-    const key = `${ownerId}/${randomUUID()}.jpg`;
-    await putObject(key, data, "image/jpeg");
+    const key = `${ownerId}/${randomUUID()}.webp`;
+    await putObject(key, data, "image/webp");
     const row = await prisma.media.create({
-      data: { ownerId, mime: "image/jpeg", key, width: out.info.width, height: out.info.height, purpose: "AVATAR" },
+      data: { ownerId, mime: "image/webp", key, width: out.info.width, height: out.info.height, purpose: "AVATAR" },
       select: { id: true },
     });
     return row.id;
   }
 
   const row = await prisma.media.create({
-    data: { ownerId, mime: "image/jpeg", bytes: data, width: out.info.width, height: out.info.height, purpose: "AVATAR" },
+    data: { ownerId, mime: "image/webp", bytes: data, width: out.info.width, height: out.info.height, purpose: "AVATAR" },
     select: { id: true },
   });
   return row.id;

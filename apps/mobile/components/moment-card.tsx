@@ -19,6 +19,7 @@ import { MomentBar } from "./moment-bar";
 import { openReactSheet } from "./react-sheet";
 import { LinearGradient } from "expo-linear-gradient";
 import { Poll } from "./poll";
+import { SpoilerLine } from "./spoiler";
 import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
 import { PHOTO_RATIO } from "./photo-frame";
@@ -840,11 +841,16 @@ function QuestionAsk({ moment, viewerId, onAnswer }: { moment: Moment; viewerId:
       ) : null}
       {/* أجب لترى إجاباتهم (القاعدة ٥٣٧): العددُ ظاهر، والإجاباتُ بعد إجابتك. */}
       {moment.answerLocked && answers > 0 ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.goldSoft }}>
-          <PrivateIcon size={13} color={colors.goldInk} />
-          <Text style={{ flex: 1, color: colors.goldInk, fontSize: 12, fontWeight: "600" }}>
-            أجاب {ar(answers)} من دائرتك — أجب لترى إجاباتهم
-          </Text>
+        <View style={{ gap: 8, paddingHorizontal: 4, paddingVertical: 4 }}>
+          {Array.from({ length: Math.min(answers, 3) }, (_, i) => (
+            <SpoilerLine key={i} seed={moment.id.charCodeAt(i + 3) * 131 + i * 977} width={[230, 190, 150][i]!} />
+          ))}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
+            <PrivateIcon size={13} color={colors.goldInk} />
+            <Text style={{ flex: 1, color: colors.goldInk, fontSize: 12, fontWeight: "600" }}>
+              جاوب عشان تشوف باقي الإجابات ({ar(answers)})
+            </Text>
+          </View>
         </View>
       ) : null}
       {moment.answersPrivate ? (
