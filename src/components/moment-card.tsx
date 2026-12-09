@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SpoilerLine } from "./spoiler";
 import { mentionPeople } from "@/lib/mentions";
 import { LinkPreview } from "@/components/link-preview";
 import { WithNames } from "@/components/with-names";
@@ -555,9 +556,14 @@ export function QuestionExtras({ moment }: { moment: FeedMoment }) {
         </div>
       ) : null}
       {extra.answerLocked && (extra.answers ?? 0) > 0 ? (
-        <p className="flex w-full items-center gap-1.5 rounded-xl px-2.5 py-2 text-[12px] font-semibold text-gold-ink" style={{ background: "var(--color-gold-soft, #faedd6)" }}>
-          <PrivateIcon size={13} /> أجاب {ar(extra.answers ?? 0)} من دائرتك — أجب لترى إجاباتهم
-        </p>
+        <div className="flex w-full flex-col gap-2 px-1 py-1 text-ink">
+          {Array.from({ length: Math.min(extra.answers ?? 0, 3) }, (_, i) => (
+            <SpoilerLine key={i} seed={moment.id.charCodeAt(i + 3) * 131 + i * 977} width={[230, 190, 150][i]!} />
+          ))}
+          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold text-gold-ink">
+            <PrivateIcon size={13} /> جاوب عشان تشوف باقي الإجابات ({ar(extra.answers ?? 0)})
+          </p>
+        </div>
       ) : null}
     </>
   );

@@ -901,10 +901,9 @@ export default function Compose() {
                 setAudience(next.audience);
                 setExcept(next.except);
               }}
-              onPeople={() => {
-                setAudience("PICKED");
-                setSheet("viewers");
-              }}
+              friends={friends}
+              onPeople={() => setAudience("PICKED")}
+              onToggle={(id) => setViewers((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))}
             />
           </View>
 

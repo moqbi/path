@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { BlurView } from "expo-blur";
 import Svg, { Circle, Path } from "react-native-svg";
-import { Text } from "./type";
+import { Text, TextInput } from "./type";
+import { SearchIcon } from "./icons";
 import { Avatar } from "./avatar";
 import { GlassSheet, SheetScrollView } from "./glass-sheet";
 import { ar } from "../lib/format";
@@ -63,16 +64,21 @@ export function AudienceDock({
   groups,
   pick,
   viewers,
+  friends,
   onPick,
   onPeople,
+  onToggle,
 }: {
   groups: Group[];
   pick: Pick;
   viewers: string[];
+  friends: Member[];
   onPick: (pick: Pick) => void;
   onPeople: () => void;
+  onToggle: (id: string) => void;
 }) {
-  const [sheet, setSheet] = useState<"group" | "except" | null>(null);
+  const [sheet, setSheet] = useState<"group" | "except" | "people" | null>(null);
+  const [term, setTerm] = useState("");
   const { audience, except } = pick;
   const isGroup = audience !== "CIRCLE" && audience !== "EXCEPT" && audience !== "PICKED";
   const nameOf = (id: string | null) => groups.find((g) => g.id === id)?.name ?? "";
@@ -81,7 +87,11 @@ export function AudienceDock({
     { key: "all", label: "الكل", on: audience === "CIRCLE", sub: null as string | null, press: () => onPick({ audience: "CIRCLE", except: null }) },
     { key: "group", label: "تصنيف", on: isGroup, sub: isGroup ? nameOf(audience) : null, press: () => setSheet("group") },
     { key: "except", label: "الكل ما عدا", on: audience === "EXCEPT", sub: audience === "EXCEPT" && except ? nameOf(except) : null, press: () => setSheet("except") },
-    { key: "people", label: "أشخاص", on: audience === "PICKED", sub: audience === "PICKED" && viewers.length ? ar(viewers.length) : null, press: onPeople },
+    { key: "people", label: "أشخاص", on: audience === "PICKED", sub: audience === "PICKED" && viewers.length ? ar(viewers.length) : null, press: () => {
+      onPeople();
+      setTerm("");
+      setSheet("people");
+    } },
   ] as const;
 
   return (
@@ -127,7 +137,43 @@ export function AudienceDock({
         </View>
       </View>
 
-      {sheet ? (
+      {sheet === "people" ? (
+        <GlassSheet title="أشخاص بأعيانهم" subtitle={viewers.length ? `اخترت ${ar(viewers.length)} — يراها هؤلاء وحدهم` : "اختر من يراها"} onClose={() => setSheet(null)}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 12, height: 42, borderRadius: 14, backgroundColor: "rgba(255,255,255,.1)", borderWidth: 1, borderColor: "rgba(255,255,255,.14)" }}>
+            <SearchIcon size={15} color="rgba(255,255,255,.6)" />
+            <TextInput
+              value={term}
+              onChangeText={setTerm}
+              placeholder="ابحث في أصدقائك"
+              placeholderTextColor="rgba(255,255,255,.5)"
+              style={{ flex: 1, minWidth: 0, fontSize: 13.5, color: "#fff", textAlign: "right" }}
+            />
+          </View>
+          <SheetScrollView name="audience" keyboardShouldPersistTaps="handled" style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 2, paddingHorizontal: 12, paddingBottom: 12 }}>
+            {(term.trim() ? friends.filter((f) => f.name.includes(term.trim())) : friends).map((f) => {
+              const on = viewers.includes(f.id);
+              return (
+                <Pressable
+                  key={f.id}
+                  onPress={() => onToggle(f.id)}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, minHeight: 52, borderRadius: 14, backgroundColor: on ? "rgba(255,255,255,.14)" : "transparent" }}
+                >
+                  <Avatar name={f.name} size={34} mediaId={f.avatarMediaId ?? null} frame={f.frame ?? null} charm={f.charm ?? null} />
+                  <Text numberOfLines={1} style={{ flex: 1, color: "#fff", fontSize: 14.5, fontWeight: "600", writingDirection: "auto" }}>
+                    {f.name}
+                  </Text>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: on ? GOLD : "rgba(255,255,255,.4)", backgroundColor: on ? GOLD : "transparent" }}>
+                    {on ? <Text style={{ color: "#2a1600", fontSize: 12, fontWeight: "800" }}>✓</Text> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </SheetScrollView>
+          <Pressable onPress={() => setSheet(null)} style={{ marginHorizontal: 12, marginBottom: 14, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: GOLD }}>
+            <Text style={{ color: "#2a1600", fontSize: 14.5, fontWeight: "700" }}>تم</Text>
+          </Pressable>
+        </GlassSheet>
+      ) : sheet ? (
         <GlassSheet
           title={sheet === "group" ? "اختر تصنيفاً" : "الكل ما عدا…"}
           subtitle={sheet === "group" ? "يراها أعضاؤه وحدهم" : "اختر التصنيف الذي لا يراها"}
