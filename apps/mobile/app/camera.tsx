@@ -38,6 +38,8 @@ export default function Camera() {
     ما يُنشر، لا شاشةٌ كاملة تُقصّ بعد التصوير.
   */
   // والفيديو كذلك (القاعدة ٥٣٣): الخادمُ يقصّه مربّعاً من وسطه، فالكاميرا تُريه كما سيُنشر.
+  // و٣:٤ قائماً لا مربّعاً (القاعدة ٥٣٨) — **بقرار المالك**، كإطار كاميرا الجوّال نفسها.
+  // والمعلَمةُ باسمها القديم `square`: تعني «إطارَ اللحظة» لا شكلاً بعينه.
   const square = params.square === "1";
   const limit = Number(params.seconds) > 0 ? Number(params.seconds) : STORY_SECONDS;
 
@@ -57,6 +59,8 @@ export default function Camera() {
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const screen = useStage();
+  const frameW = screen.width;
+  const frameH = Math.round(screen.width * (4 / 3));
 
   // آيفون مُدار لا يتّسع للغالق والمعاينة (القاعدة ٤٦٨).
   if (screen.cramped) return <RotateHint onClose={() => router.back()} />;
@@ -90,7 +94,7 @@ export default function Camera() {
               source={shot.uri}
               local
               width={screen.width}
-              height={square ? screen.width : screen.height * 0.78}
+              height={square ? frameH : screen.height * 0.78}
               cover={square}
               loop
             />
@@ -102,7 +106,7 @@ export default function Camera() {
           <View style={{ flex: 1, justifyContent: "center" }}>
             <Image
               source={{ uri: shot.uri }}
-              style={square ? { width: screen.width, height: screen.width } : { flex: 1 }}
+              style={square ? { width: frameW, height: frameH } : { flex: 1 }}
               resizeMode={square ? "cover" : "contain"}
             />
           </View>
@@ -137,7 +141,7 @@ export default function Camera() {
     <View style={{ flex: 1, backgroundColor: "#000" }}>
       {square ? (
         <View style={{ flex: 1, justifyContent: "center" }}>
-          <View style={{ width: screen.width, height: screen.width, overflow: "hidden" }}>
+          <View style={{ width: frameW, height: frameH, overflow: "hidden" }}>
             <CameraStage rig={rig} />
           </View>
         </View>
@@ -248,9 +252,12 @@ async function settle<T extends { uri: string; mime: string; width: number; heig
     let w = shot.width;
     let h = shot.height;
     if (square && w > 0 && h > 0) {
-      const side = Math.min(w, h);
-      context.crop({ originX: Math.floor((w - side) / 2), originY: Math.floor((h - side) / 2), width: side, height: side });
-      w = h = side;
+      // ٣:٤ قائماً من وسطها (القاعدة ٥٣٨).
+      const cw = Math.min(w, Math.floor((h * 3) / 4));
+      const ch = Math.min(h, Math.floor((cw * 4) / 3));
+      context.crop({ originX: Math.floor((w - cw) / 2), originY: Math.floor((h - ch) / 2), width: cw, height: ch });
+      w = cw;
+      h = ch;
     }
     if (Math.max(w, h) > LIMIT) {
       if (h > w) context.resize({ height: LIMIT });

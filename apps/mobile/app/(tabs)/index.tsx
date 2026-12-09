@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useBarSpace } from "../../components/glass-bar";
 import { scrolled } from "../../lib/scrolled";
 import { markSeen } from "../../lib/seen";
-import { View, SectionList, Pressable, Animated, Easing, PanResponder } from "react-native";
+import { View, SectionList, Pressable, Animated, Easing, PanResponder, useWindowDimensions } from "react-native";
 import { Text } from "../../components/type";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -161,6 +161,20 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
     والمقاومة نصف المسافة: سحبٌ يتبع الإصبع بتمامه يُحسّ منفلتاً.
   */
   const pull = useRef(new Animated.Value(0)).current;
+  /*
+    الآيفون المُدار (القاعدة ٥٣٧): ارتفاعُه لا يتّسع لغلافٍ ثابت ولحظاتٍ تحته — فالتمريرُ إلى أسفل
+    يرفع الغلافَ حتى يبقى منه شريطٌ (`COLLAPSE`)، والقائمةُ تصعد معه. في الوضع الأفقيّ وحده.
+  */
+  const win = useWindowDimensions();
+  const squeezed = win.width > win.height && win.height < 600;
+  const COLLAPSE = Math.round(COVER * 0.62);
+  const lift = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!squeezed) lift.setValue(0);
+  }, [squeezed, lift]);
+  const liftUp = useRef(Animated.multiply(lift, -1)).current;
+  // عقدةٌ تُبنى مرّةً (القاعدة ٣٥٠): السحبُ يجري على الخيط الأصليّ.
+  const listShift = useRef(Animated.add(pull, liftUp)).current;
   const spin = useRef(new Animated.Value(0)).current;
   const atTop = useRef(true);
 
@@ -431,7 +445,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
         الغلافُ واللحظات في طبقةٍ واحدة تنزل بالسحب: هما ما يتحرّك،
         والرأس والشريط السفلي ثابتان.
       */}
-      <Animated.View style={{ flex: 1 }} {...grip.panHandlers}>
+      <Animated.View style={{ flex: 1, overflow: squeezed ? "hidden" : "visible" }} {...grip.panHandlers}>
 
         {/* الغلاف: صورتك على محور الخيط، والمدّة تحت الاسم، والتحديث مقابله. */}
         {/*
@@ -439,7 +453,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           (القاعدة ٣٤٢): كان الإطارُ يطول بـ`height` فيُعاد تخطيطُ القائمة كلِّها مع كلّ
           حركة إصبع على خيط جافاسكربت — فتقطّع السحبُ. والتحويلُ على الخيط الأصليّ.
         */}
-        <View style={{ height: COVER, zIndex: 2 }}>
+        <Animated.View style={{ height: COVER, zIndex: 2, transform: [{ translateY: liftUp }] }}>
           {/*
             السحبُ يمدّ الغلاف ولا يُنزله: كان الغلافُ واللحظات ينزلان معاً
             فيبقى فوقهما فراغٌ بلون الورق. الآن يطول الإطارُ بمقدار السحب
@@ -707,9 +721,9 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
 
           </Animated.View>
 
-        </View>
+        </Animated.View>
 
-        <Animated.View style={{ flex: 1, transform: [{ translateY: pull }] }}>
+        <Animated.View style={{ flex: 1, marginBottom: squeezed ? -COLLAPSE : 0, transform: [{ translateY: listShift }] }}>
         <SectionList
           ref={list}
           {...LIST_WINDOW}
@@ -738,6 +752,7 @@ export function Timeline({ lens }: { lens?: { with: string } } = {}) {
           onScroll={(event) => {
             const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
             atTop.current = contentOffset.y <= 1;
+            if (squeezed) lift.setValue(Math.max(0, Math.min(COLLAPSE, contentOffset.y)));
             if (searchShownRef.current && contentOffset.y > 24) showSearch(false);
             if (DEV_FEATURES) {
               const room = layoutMeasurement.height - SCROLL_CLOCK_H - 20 - barSpace;

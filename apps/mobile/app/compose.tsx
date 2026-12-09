@@ -12,6 +12,7 @@ import * as Location from "../lib/location";
 import { useQueryClient } from "@tanstack/react-query";
 import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
+import { AudienceDock, AudienceFaces, audienceViewers } from "../components/audience-dock";
 import { CloseIcon, LockIcon, PinIcon, PlusIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { quietFix } from "../lib/quiet-fix";
@@ -134,7 +135,8 @@ export default function Compose() {
   const screenWidth = Math.min(windowWidth, 600, Math.max(280, screenHeight - 100));
   // مقطعُ لحظة آثار+ بنسبته كما سيُرى (القاعدة ٤٧٤)، وغيرُه مربّع.
   // مربّعٌ للجميع (القاعدة ٥١٩): آثار+ جودةٌ أعلى في المربّع نفسه لا نسبةٌ أخرى.
-  const clipHeight = screenWidth - 40;
+  // ٣:٤ قائماً كما يُقصّ على الخادم (القاعدة ٥٣٨).
+  const clipHeight = Math.round(((screenWidth - 40) * 4) / 3);
   const [asking, setAsking] = useState(false);
   const [withIds, setWithIds] = useState<string[]>([]);
   const [audience, setAudience] = useState("CIRCLE");
@@ -431,6 +433,7 @@ export default function Compose() {
           // مربّعٌ مقصوصٌ بموضعه في الملفّ (القاعدة ٣٦٤).
           // ولمشترك آثار+ لا قصّ: الخادمُ يتجاهله ويحفظها بنسبتها (القاعدة ٤٧٤).
           square: mediaId && DEV_FEATURES ? true : undefined,
+          portrait: mediaId && DEV_FEATURES ? true : undefined,
           musicUrl: kind === "MUSIC" ? musicUrl.trim() : undefined,
           poll: poll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
           pollDays: poll ? pollDays : undefined,
@@ -890,58 +893,19 @@ export default function Compose() {
               <Text style={{ color: colors.groundInk, fontSize: 11.5, fontWeight: "600" }}>مين يشوفها؟</Text>
             </View>
 
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {[
-                { id: "CIRCLE", label: "كل أصدقائي" },
-                ...groups.map((g) => ({ id: g.id, label: g.name })),
-                ...(groups.length ? [{ id: "EXCEPT", label: "الكل ما عدا…" }] : []),
-                { id: "PICKED", label: "أشخاص أختارهم" },
-              ].map((option) => {
-                const on = audience === option.id;
-                return (
-                  <Pressable
-                    key={option.id}
-                    onPress={() => {
-                      setAudience(option.id);
-                      if (option.id === "PICKED") setSheet("viewers");
-                    }}
-                    style={chip(on)}
-                  >
-                    <Text style={{ fontSize: 13, color: on ? colors.clayInk : colors.ink }}>
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {audience === "EXCEPT" ? (
-              <View style={{ marginTop: 12 }}>
-                <Text style={{ color: colors.groundInk, fontSize: 11.5, marginBottom: 8, textAlign: "right" }}>
-                  يشوفها كل أصدقائك ما عدا تصنيف:
-                </Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                  {groups.map((g) => {
-                    const on = except === g.id;
-                    return (
-                      <Pressable key={g.id} onPress={() => setExcept(g.id)} style={chip(on)}>
-                        <Text style={{ fontSize: 13, color: on ? colors.clayInk : colors.ink }}>{g.name}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-
-            {audience === "PICKED" ? (
-              <View style={{ marginTop: 12 }}>
-                <PickerButton
-                  label={summary(viewers, "اختر من يراها")}
-                  count={viewers.length}
-                  onOpen={() => setSheet("viewers")}
-                />
-              </View>
-            ) : null}
+            <AudienceDock
+              groups={groups}
+              pick={{ audience, except }}
+              viewers={viewers}
+              onPick={(next) => {
+                setAudience(next.audience);
+                setExcept(next.except);
+              }}
+              onPeople={() => {
+                setAudience("PICKED");
+                setSheet("viewers");
+              }}
+            />
           </View>
 
           {error ? (
@@ -954,18 +918,10 @@ export default function Compose() {
         <View style={{ paddingHorizontal: 20, paddingBottom: keyboard ? 10 : 26, paddingTop: 6 }}>
           {/* والكيبورد ظاهرٌ يُطوى سطرُ الجمهور: المساحةُ للحقل. */}
           <View style={{ display: keyboard ? "none" : "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 12 }}>
-            <LockIcon size={14} color={colors.groundInk} />
-            <Text style={{ color: colors.groundInk, fontSize: 11.5 }}>
-              {audience === "CIRCLE"
-                ? "يشوفها أصدقاؤك فقط"
-                : audience === "PICKED"
-                  ? `يشوفها ${viewers.length ? `${ar(viewers.length)} اخترتهم` : "من تختارهم"}`
-                  : audience === "EXCEPT"
-                    ? except
-                      ? `يشوفها أصدقاؤك ما عدا ${groups.find((g) => g.id === except)?.name ?? ""}`
-                      : "اختر التصنيف الذي لا يراها"
-                    : `يشوفها تصنيف ${groups.find((g) => g.id === audience)?.name ?? ""}`}
-            </Text>
+            <AudienceFaces
+              people={audienceViewers(friends, { audience, except }, viewers)}
+              hint={audience === "EXCEPT" && !except ? "اختر التصنيف الذي لا يراها" : audience === "PICKED" && !viewers.length ? "اختر من يراها" : null}
+            />
           </View>
 
           <Pressable

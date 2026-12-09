@@ -269,7 +269,7 @@ export async function createMoment(userId: string, input: MomentInput) {
         return { id, x: pos?.x ?? 50, y: pos?.y ?? 50 };
       }),
     ];
-    const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y, plus)));
+    const done = await Promise.all(jobs.map((job) => squareMomentPhoto(job.id, job.x, job.y, plus, input.portrait === true)));
     jobs.forEach((job, index) => done[index] && squared.add(job.id));
   }
 
@@ -901,6 +901,39 @@ export async function lockComments(userId: string, momentId: string, locked: boo
   });
   if (done.count === 0) throw notFound("اللحظة غير موجودة");
   return { commentsLocked: locked };
+}
+
+/**
+ * أفضلُ إجابة (القاعدة ٥٣٧): صاحبُ السؤال يثبّت إجابةً فتظهر تحت السؤال في الخطّ، ويصل صاحبَها
+ * «اختار فلان إجابتك». إجابتُه هو لا تُختار، والإجابةُ من السؤال نفسه. و`null` يرفع الاختيار.
+ */
+export async function setBestAnswer(userId: string, momentId: string, commentId: string | null) {
+  const moment = await prisma.moment.findFirst({
+    where: { id: momentId, authorId: userId, kind: "QUESTION" },
+    select: { id: true, bestAnswerId: true, text: true, author: { select: { name: true } } },
+  });
+  if (!moment) throw notFound("السؤال غير موجود");
+  if (!commentId) {
+    await prisma.moment.update({ where: { id: momentId }, data: { bestAnswerId: null } });
+    return { bestAnswerId: null };
+  }
+  const comment = await prisma.comment.findFirst({
+    where: { id: commentId, momentId },
+    select: { id: true, userId: true },
+  });
+  if (!comment) throw notFound("الإجابة غير موجودة");
+  if (comment.userId === userId) throw badRequest("اختر إجابةً من غيرك");
+  await prisma.moment.update({ where: { id: momentId }, data: { bestAnswerId: comment.id } });
+  if (moment.bestAnswerId !== comment.id) {
+    void push({
+      userId: comment.userId,
+      kind: "COMMENT",
+      title: `${moment.author.name} اختار إجابتك أفضل إجابة`,
+      body: (moment.text ?? "").slice(0, 120),
+      path: `/m/${momentId}`,
+    });
+  }
+  return { bestAnswerId: comment.id };
 }
 
 /* ─────────────── تفاعلُ التعليق (القاعدة ٥٢٤) ─────────────── */

@@ -58,6 +58,15 @@ const shape = {
   // المودُ (القاعدة ٤٨٤) بإيموجيه واسمه ولونه وصورته، و«الإجاباتُ لي وحدي» للسؤال.
   mood: { select: { id: true, emoji: true, name: true, color: true, mediaId: true } },
   answersPrivate: true,
+  // أفضلُ إجابة (القاعدة ٥٣٧) — تُحجب في `withFaces` عمّن لا يقرأ الإجابات بعد.
+  bestAnswer: {
+    select: {
+      id: true,
+      body: true,
+      stickerId: true,
+      user: { select: { id: true, name: true, avatarMediaId: true, frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } } } },
+    },
+  },
   createdAt: true,
   author: {
     select: {
@@ -127,7 +136,9 @@ const shape = {
 export function answersFor(userId: string) {
   return {
     OR: [
-      { moment: { answersPrivate: false } },
+      // وإجاباتُ السؤال تُقرأ بعد أن تجيب (القاعدة ٥٣٧): لا يقلّد أحدٌ أحداً.
+      { moment: { answersPrivate: false, kind: { not: "QUESTION" as const } } },
+      { moment: { answersPrivate: false, comments: { some: { userId } } } },
       { moment: { authorId: userId } },
       { userId },
       { mentionIds: { has: userId } },
@@ -151,6 +162,12 @@ function shapeFor(userId: string) {
  * `tags` تأتي `{user:{…}}` و`reactions` تحمل `user` داخلها، والشاشة تقرأ
  * شخصاً لا غلافاً حوله. التسطيح هنا مرّةً أوفر من تكراره في كل شاشة.
  */
+/** نسبةُ إطار صورة اللحظة من ملفّها: بين ٣:٤ والمربّع، و`null` بلا أبعاد فيبقى إطارُ الجهاز. */
+function momentRatio(width: number | null | undefined, height: number | null | undefined): number | null {
+  if (!width || !height) return null;
+  return Math.min(1, Math.max(3 / 4, width / height));
+}
+
 function flatten<T extends Row>(row: T, viewerId: string) {
   const { tags, reactions, photos, fullFrame, media, ...rest } = row;
   return {
@@ -159,7 +176,8 @@ function flatten<T extends Row>(row: T, viewerId: string) {
       نسبةُ إطار الصورة والمقطع (القاعدة ٤٧٤): لحظةُ آثار+ بنسبة ملفّها، وغيرُها `null` فيبقى
       المربّع. وجوّالٌ قديمٌ لا يقرؤها يرسمها مربّعاً بموضعها — الوسط، فملفُّها لم يُقصّ.
     */
-    ratio: fullFrame ? fullRatio(media?.width, media?.height) : null,
+    // وصورُ اللحظة ومقطعُها بنسبة ملفّها بين ٣:٤ قائماً والمربّع (القاعدة ٥٣٨): الجديدُ قائم، والقديمُ مربّعٌ كما نُشر.
+    ratio: fullFrame ? fullRatio(media?.width, media?.height) : momentRatio(media?.width, media?.height),
     morePhotos: (photos ?? []).map((photo) => photo.mediaId),
     // موضعُ كلٍّ منها (القاعدة ٣٤٨) — حقلٌ موازٍ فلا يتغيّر شكلُ `morePhotos` على جوّالٍ قديم.
     morePhotoPos: (photos ?? []).map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 })),
@@ -267,10 +285,11 @@ function orderTouches(rows: Touch[], skip: Set<string>, hideAnswers: boolean) {
 }
 
 /** وجوهُ صفحةٍ من اللحظات بثلاثة استعلامات لا بثلاثةٍ لكلّ لحظة. */
+type Asked = { kind?: string; answersPrivate?: boolean; bestAnswer?: { user: { id: string } } | null };
 async function withFaces<T extends { id: string; author: { id: string }; answersPrivate?: boolean }>(
   moments: T[],
   viewerId: string,
-): Promise<(T & { faces: Face[]; people: number; saved: boolean })[]> {
+): Promise<(T & { faces: Face[]; people: number; saved: boolean; answers?: number; answerLocked?: boolean })[]> {
   if (!moments.length) return [];
   const [touches, blocked, saves] = await Promise.all([
     touchesOf(moments.map((m) => m.id)),
@@ -293,7 +312,21 @@ async function withFaces<T extends { id: string; author: { id: string }; answers
       const user = userById.get(one.userId);
       return user ? [{ ...user, reaction: one.reaction, commented: one.commented }] : [];
     });
-    return { ...moment, faces, people: list.length, saved: savedIds.has(moment.id) };
+    const out = { ...moment, faces, people: list.length, saved: savedIds.has(moment.id) };
+    const asked = moment as T & Asked;
+    if (asked.kind !== "QUESTION") return out;
+    /*
+      السؤال (القاعدة ٥٣٧): كم أجاب، وهل القارئُ لم يُجب بعد فالإجاباتُ مغطّاةٌ عنه.
+      وأفضلُ إجابة إجابةٌ كغيرها: لا تخرج لمن لا يقرأ الإجابات.
+    */
+    const rows = byMoment.get(moment.id) ?? [];
+    const answers = rows.filter((row) => row.src === 1 && row.userId !== moment.author.id).length;
+    const mine = moment.author.id === viewerId;
+    const answered = rows.some((row) => row.src === 1 && row.userId === viewerId);
+    const answerLocked = !mine && !asked.answersPrivate && !answered;
+    const best = asked.bestAnswer ?? null;
+    const showBest = best && (mine || (!asked.answersPrivate && answered) || best.user.id === viewerId);
+    return { ...out, answers, answerLocked, bestAnswer: showBest ? best : null };
   });
 }
 

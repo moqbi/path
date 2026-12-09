@@ -100,6 +100,17 @@ export const MOMENT_SQUARE = 1080;
 export const MOMENT_SQUARE_PLUS = 1600;
 
 export async function squareCrop(input: Uint8Array, x: number, y: number, plus = false): Promise<Processed> {
+  return ratioCrop(input, x, y, 1, plus);
+}
+
+/** صورةُ اللحظة ٣:٤ قائمةً كإطار كاميرا الجوّال (القاعدة ٥٣٨) — عرضُها ÷ ارتفاعها. */
+export const MOMENT_PORTRAIT = 3 / 4;
+/** عرضُ الصورة القائمة: ١٠٨٠×١٤٤٠، ولآثار+ ١٢٠٠×١٦٠٠ بجودةٍ أعلى. */
+export const MOMENT_PORTRAIT_W = 1080;
+export const MOMENT_PORTRAIT_W_PLUS = 1200;
+
+/** يقصّ الصورةَ بنسبةٍ (عرضٌ ÷ ارتفاع) بموضعها كـ`object-position` ثمّ يصغّرها. */
+export async function ratioCrop(input: Uint8Array, x: number, y: number, ratio: number, plus = false): Promise<Processed> {
   const image = sharp(Buffer.from(input), { failOn: "error" }).rotate();
   const meta = await image.metadata();
   if (!meta.width || !meta.height) throw new Error("تعذّرت قراءة الصورة");
@@ -107,12 +118,15 @@ export async function squareCrop(input: Uint8Array, x: number, y: number, plus =
   const turned = (meta.orientation ?? 1) >= 5;
   const width = turned ? meta.height : meta.width;
   const height = turned ? meta.width : meta.height;
-  const side = Math.min(width, height);
-  const left = Math.round(((width - side) * Math.min(100, Math.max(0, x))) / 100);
-  const top = Math.round(((height - side) * Math.min(100, Math.max(0, y))) / 100);
+  const cropW = Math.min(width, Math.round(height * ratio));
+  const cropH = Math.min(height, Math.round(cropW / ratio));
+  const left = Math.round(((width - cropW) * Math.min(100, Math.max(0, x))) / 100);
+  const top = Math.round(((height - cropH) * Math.min(100, Math.max(0, y))) / 100);
+  const capW = ratio >= 1 ? (plus ? MOMENT_SQUARE_PLUS : MOMENT_SQUARE) : plus ? MOMENT_PORTRAIT_W_PLUS : MOMENT_PORTRAIT_W;
+  const outW = Math.min(cropW, capW);
   const out = await image
-    .extract({ left, top, width: side, height: side })
-    .resize({ width: Math.min(side, plus ? MOMENT_SQUARE_PLUS : MOMENT_SQUARE), height: Math.min(side, plus ? MOMENT_SQUARE_PLUS : MOMENT_SQUARE) })
+    .extract({ left, top, width: cropW, height: cropH })
+    .resize({ width: outW, height: Math.round(outW / ratio) })
     .webp({ quality: plus ? 90 : 80, effort: 5 })
     .toBuffer({ resolveWithObject: true });
   return { bytes: new Uint8Array(out.data), mime: "image/webp", width: out.info.width, height: out.info.height };
@@ -363,8 +377,8 @@ export async function compressStoryVideo(
   look: VideoLook | null = null,
   /** مقطعُ لحظةٍ لمشترك آثار+ (القاعدة ٤٧٤): ضلعٌ قصيرٌ ١٠٨٠ بجودةٍ أعلى — عشرون ثانيةً منه دون ١٤ ميغا. */
   plus = false,
-  /** مقطعُ اللحظة مربّعٌ كصورتها (القاعدة ٥٣٣): يُقصّ من وسطه قبل التصغير. */
-  square = false,
+  /** مقطعُ اللحظة يُقصّ من وسطه قبل التصغير: مربّعاً (القاعدة ٥٣٣) أو ٣:٤ قائماً (القاعدة ٥٣٨). */
+  square: boolean | "portrait" = false,
 ): Promise<{ bytes: Uint8Array; seconds: number; width: number; height: number }> {
   const folder = await mkdtemp(join(tmpdir(), "athr-"));
   const source = join(folder, `in.${extension}`);
@@ -372,7 +386,9 @@ export async function compressStoryVideo(
   try {
     await writeFile(source, input);
     const short = plus ? 1080 : 720;
-    const scale = square
+    const scale = square === "portrait"
+      ? `crop='trunc(min(iw,ih*3/4)/2)*2':'trunc(min(iw,ih*3/4)*4/3/2)*2',scale='min(${short},iw)':-2,setsar=1,fps=30`
+      : square
       ? `crop='min(iw,ih)':'min(iw,ih)',scale='min(${short},iw)':'min(${short},ih)',setsar=1,fps=30`
       : `scale='if(gt(iw,ih),-2,min(${short},iw))':'if(gt(iw,ih),min(${short},ih),-2)',fps=30`;
     /*

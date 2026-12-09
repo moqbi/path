@@ -107,6 +107,15 @@ export const momentRoutes = new Hono()
       c.json(await moments.lockComments(me(c), c.req.valid("param").id, c.req.valid("json").locked)),
   )
 
+  // أفضلُ إجابة (القاعدة ٥٣٧): لصاحب السؤال وحده، و`null` يرفعها.
+  .post(
+    "/:id/best",
+    zValidator("param", byId),
+    zValidator("json", z.object({ commentId: z.string().min(1).max(40).nullable() })),
+    async (c) =>
+      c.json(await moments.setBestAnswer(me(c), c.req.valid("param").id, c.req.valid("json").commentId)),
+  )
+
   .get("/:id", zValidator("param", byId), async (c) =>
     c.json({ moment: await feed.momentById(me(c), c.req.valid("param").id) }),
   )

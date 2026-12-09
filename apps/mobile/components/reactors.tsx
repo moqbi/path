@@ -327,8 +327,11 @@ export function CommentList({
   people = [],
   momentId,
   replyHere = false,
+  best,
 }: {
   comments: Moment["comments"];
+  /** أفضلُ إجابة (القاعدة ٥٣٧): لصاحب السؤال نجمةٌ بجانب كلّ إجابةٍ من غيره، والمختارةُ ممتلئة. */
+  best?: { id: string | null; onPick: (commentId: string | null) => void };
   /** لحظةُ هذه التعليقات — بها يُفتح «رد» (القاعدة ٥٢٤). */
   momentId?: string;
   /** حقلُ التعليق في الشاشة نفسها (صفحةُ اللحظة): «رد» يكتب فيه ولا يفتح شيئاً. */
@@ -426,6 +429,17 @@ export function CommentList({
                 {relative(new Date(comment.createdAt))}
                 {comment.editedAt ? " · عُدّل" : ""}
               </Text>
+              {best && !mine ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={best.id === comment.id ? "ألغِ أفضل إجابة" : "اختر أفضل إجابة"}
+                  hitSlop={10}
+                  onPress={() => best.onPick(best.id === comment.id ? null : comment.id)}
+                  style={{ marginStart: "auto", paddingHorizontal: 2 }}
+                >
+                  <Text style={{ fontSize: 16, color: best.id === comment.id ? colors.gold : colors.faint }}>★</Text>
+                </Pressable>
+              ) : null}
             </View>
             {comment.sticker ? (
               // الملصقُ رسمُه وحده تحت الاسم (القاعدة ٢٩١).

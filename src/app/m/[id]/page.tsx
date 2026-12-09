@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { withFaces } from "@/lib/faces";
+import { QuestionExtras } from "@/components/moment-card";
 import { FaceRows } from "@/components/faces";
 import { mentionPeople } from "@/lib/mentions";
 import { WithNames } from "@/components/with-names";
@@ -168,10 +169,13 @@ export default async function MomentPage({
             <p className="mb-3 text-[12px] font-semibold text-muted">
               التعليقات {moment.comments.length > 0 ? ar(moment.comments.length) : ""}
             </p>
+            {moment.kind === "QUESTION" ? <div className="mb-3 flex flex-col gap-1.5"><QuestionExtras moment={faced as never} /></div> : null}
             {moment.comments.length === 0 ? (
+              (faced as { answerLocked?: boolean }).answerLocked ? null : (
               <p className="py-2 text-center text-[12.5px] text-muted">
-                ما علّق أحد بعد. اكتب أول سطر.
+                {moment.kind === "QUESTION" ? "ما أجاب أحد بعد. اكتب أوّل إجابة." : "ما علّق أحد بعد. اكتب أول سطر."}
               </p>
+              )
             ) : (
               <CommentList
                 comments={moment.comments}
@@ -183,6 +187,7 @@ export default async function MomentPage({
                 trial={canTryStickers(user)}
                 isPlus={user.isPlus}
                 momentId={moment.id}
+                best={moment.kind === "QUESTION" && moment.author.id === user.id ? { momentId: moment.id, id: moment.bestAnswer?.id ?? null } : undefined}
               />
             )}
           </section>

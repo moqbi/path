@@ -21,7 +21,6 @@ import { useHostHere } from "../lib/sheet-host";
 
 /** صفّان: سبعةٌ ثمّ ستّة ومعها «+N» (القاعدة ٥٢٦) — **برسم المالك**. */
 const FIRST_ROW = 7;
-const SHOWN = 13;
 
 /** شارةُ الوجه: تفاعلُه، أو فقاعةُ التعليق لمن علّق بلا تفاعل، أو لا شيء لمن شاهد. */
 function FaceBadge({ face, size }: { face: Pick<Face, "reaction" | "commented">; size: number }) {
@@ -56,20 +55,27 @@ function FaceBadge({ face, size }: { face: Pick<Face, "reaction" | "commented">;
  * يفتح النافذةَ بتبويباتها. والسبعةُ موزّعةٌ على العرض لا ملتصقة.
  */
 export function FaceRows({ momentId, faces, people, size = 32 }: { momentId: string; faces: Face[]; people: number; size?: number }) {
+  /*
+    الصفُّ بما يتّسع له عرضُه (القاعدة ٥٣٧): سبعةٌ على الآيفون، وعلى شاشةٍ أضيق — هواوي — كان
+    السابعُ يخرج عن حدّ البطاقة. فيُقاس العرضُ ويُحسب كم وجهاً يتّسع، سبعةٌ على الأكثر.
+  */
+  const [width, setWidth] = useState(0);
   if (faces.length === 0) return null;
-  const extra = Math.max(0, people - SHOWN);
-  // بلا «+N» يتّسع الصفُّ الثاني لسبعة.
-  const shown = faces.slice(0, extra ? SHOWN : FIRST_ROW * 2);
-  const rows = [shown.slice(0, FIRST_ROW), shown.slice(FIRST_ROW)];
+  const perRow = width ? Math.max(3, Math.min(FIRST_ROW, Math.floor((width + 10) / (size + 10)))) : FIRST_ROW;
+  const cap = perRow * 2 - 1;
+  const extra = Math.max(0, people - cap);
+  // بلا «+N» يتّسع الصفُّ الثاني لصفٍّ كامل.
+  const shown = faces.slice(0, extra ? cap : perRow * 2);
+  const rows = [shown.slice(0, perRow), shown.slice(perRow)];
   const open = () => openFaces({ kind: "moment", id: momentId });
 
   return (
-    <View style={{ gap: 12, paddingTop: 4 }}>
+    <View style={{ gap: 12, paddingTop: 4 }} onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}>
       {rows.map((row, index) =>
         row.length || (index === 1 && extra) ? (
           // مسافةٌ ثابتة لا `space-between`: الوجهُ بمقاسه الصغير من أوّل وجهٍ إلى آخر الصفّين — **بقرار المالك**.
           <View key={index} style={{ flexDirection: "row", gap: 10 }}>
-            {Array.from({ length: FIRST_ROW }, (_, slot) => {
+            {Array.from({ length: perRow }, (_, slot) => {
               const face = row[slot];
               if (face) {
                 return (

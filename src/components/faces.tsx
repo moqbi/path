@@ -408,9 +408,7 @@ function CommentReactSheet({
       </div>
       <div className="flex justify-center px-4 pb-6 pt-2">
         {isPlus ? (
-          <div className="rounded-2xl" style={{ background: "var(--color-card)" }}>
-            <EmojiBoard onPick={(emoji) => onPick("CUSTOM", emoji)} stop={(event) => event.stopPropagation()} />
-          </div>
+          <EmojiBoard glass onPick={(emoji) => onPick("CUSTOM", emoji)} stop={(event) => event.stopPropagation()} />
         ) : (
           <Link href="/subscribe" className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: "var(--color-gold-ink, #F6B93B)" }}>
             <LockIcon size={14} />

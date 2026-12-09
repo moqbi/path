@@ -68,7 +68,13 @@ export function StoryStrip({ rings, meId }: { rings: StoryRing[]; meId: string }
     });
   }
   // ما بقي من النوت أوّلاً: نوتٌ لم تُرَ تسبق ما رُئي في الجزء الذي بلا قصص.
-  const withStories = entries.filter((entry) => entry.ring);
+  // من شوهدت قصصُه كلُّها يذهب إلى آخر الشريط ويتقدّم من لم يُشاهَد (القاعدة ٥٣٧) — في الذاكرة
+  // ساعةَ تُغلق القصّة، لا بعد جلبٍ جديد. والترتيبُ ثابتٌ داخل كلّ فريق.
+  const withStories = entries
+    .filter((entry) => entry.ring)
+    .map((entry, at) => ({ entry, at }))
+    .sort((a, b) => Number(!a.entry.ring?.fresh) - Number(!b.entry.ring?.fresh) || a.at - b.at)
+    .map(({ entry }) => entry);
   const notesOnly = entries.filter((entry) => !entry.ring).sort((a, b) => Number(a.note?.seen) - Number(b.note?.seen));
 
   // ما فيه جديدٌ يُجلب سلفاً فتُفتح القصّةُ بلا شاشةٍ سوداء (`story-prefetch`).

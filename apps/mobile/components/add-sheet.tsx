@@ -522,7 +522,7 @@ function Near({ row }: { row: (p: FoundPerson, alias?: boolean) => React.ReactNo
           <Pressable
             onPress={() => {
               closeAddSheet();
-              setTimeout(() => routerRef.push("/settings" as never), 350);
+              setTimeout(() => routerRef.push("/settings?focus=city" as never), 350);
             }}
             style={{ ...glassRow, marginTop: 16, padding: 12, borderRadius: 14 }}
           >

@@ -94,6 +94,8 @@ export const momentShape = {
   // المود (القاعدة ٤٨٤): وجهُه واسمُه ولونُه وصورتُه.
   mood: { select: { id: true, emoji: true, name: true, color: true, mediaId: true } },
   answersPrivate: true,
+  // أفضلُ إجابة (القاعدة ٥٣٧) — تُحجب في `withFaces` عمّن لا يقرأ الإجابات بعد.
+  bestAnswer: { select: { id: true, body: true, stickerId: true, user: { select: { id: true, name: true, avatarMediaId: true } } } },
 } as const;
 
 /**
@@ -103,7 +105,9 @@ export const momentShape = {
 export function answersFor(userId: string) {
   return {
     OR: [
-      { moment: { answersPrivate: false } },
+      // وإجاباتُ السؤال تُقرأ بعد أن تجيب (القاعدة ٥٣٧) — كالخادم.
+      { moment: { answersPrivate: false, kind: { not: "QUESTION" as const } } },
+      { moment: { answersPrivate: false, comments: { some: { userId } } } },
       { moment: { authorId: userId } },
       { userId },
       { mentionIds: { has: userId } },

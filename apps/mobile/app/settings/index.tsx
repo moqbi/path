@@ -1,9 +1,9 @@
 import { Spinner } from "../../components/spinner";
-import { useState } from "react";
-import { View, Pressable, Switch, ScrollView } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { View, Pressable, Switch, ScrollView, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text, TextInput } from "../../components/type";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHeader } from "../../components/screen-header";
@@ -81,6 +81,25 @@ export default function Settings() {
   const [visible, setVisible] = useState(me?.showInVisitors !== false);
   // «يلقاني أهل مدينتي» (القاعدة ٥٣٣) — مطفأٌ افتراضاً.
   const [byCity, setByCity] = useState(me?.findByCity === true);
+  // «شوف من في مدينتك» (القاعدة ٥٣٧): يُفتح على الخيار نفسه — القسمُ مفتوحٌ والصفحةُ تنزل إليه ويومض.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const cityRef = useRef<ViewInstance>(null);
+  const [flash, setFlash] = useState(focus === "city");
+  useEffect(() => {
+    if (focus !== "city") return;
+    const t = setTimeout(() => {
+      cityRef.current?.measureInWindow((_x, y) => {
+        scrollRef.current?.scrollTo({ y: Math.max(0, scrollY.current + y - 180), animated: true });
+      });
+    }, 450);
+    const off = setTimeout(() => setFlash(false), 2400);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(off);
+    };
+  }, [focus]);
   // من يراسلني (القاعدة ٣٨٥): مطفأً لا أحد، ومفتوحاً الدائرةُ كلّها أو تصنيف.
   const [dmOpen, setDmOpen] = useState(me?.dmOpen !== false);
   const [dmGroup, setDmGroup] = useState<string | null>(me?.dmGroupId ?? null);
@@ -134,7 +153,7 @@ export default function Settings() {
     <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
       <ScreenHeader title="الإعدادات والخصوصية" back="/me" />
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40, direction: "rtl" }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentContainerStyle={{ padding: 20, paddingBottom: 40, direction: "rtl" }} keyboardShouldPersistTaps="handled">
         {/* ── الحساب ── */}
         <Section title="الحساب" note="بريدك وكلمتك، ومن منعتَه، وبابُ الخروج الأخير">
           <VerifyEmail verified={Boolean(me.emailVerifiedAt)} hasEmail={Boolean(me.email)} />
@@ -161,7 +180,7 @@ export default function Settings() {
         </Section>
 
         {/* ── الخصوصية ── */}
-        <Section title="الخصوصية" note="من يرى، ومن يتفاعل، وأين أنت">
+        <Section title="الخصوصية" note="من يرى، ومن يتفاعل، وأين أنت" startOpen={focus === "city"}>
           <Card
             title="من يمكنه رؤية لحظاتي؟"
             note="الافتراضي لكل لحظة جديدة. تقدر تغيّره لكل لحظة عند نشرها."
@@ -234,6 +253,7 @@ export default function Settings() {
               </>
             ) : null}
             <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />
+            <View ref={cityRef} style={focus === "city" ? { borderRadius: 12, borderWidth: 2, borderColor: flash ? colors.clay : "transparent" } : undefined}>
             <Toggle
               title="يلقاني أهل مدينتي"
               note={
@@ -244,6 +264,7 @@ export default function Settings() {
               value={byCity}
               onChange={setByCity}
             />
+            </View>
             {me.visitorsOpen ? (
               <>
                 <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />
@@ -823,12 +844,14 @@ function Section({
   title,
   note,
   children,
+  startOpen = false,
 }: {
   title: string;
   note: string;
   children: React.ReactNode;
+  startOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
 
   return (
     <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, marginBottom: 12, overflow: "hidden" }}>

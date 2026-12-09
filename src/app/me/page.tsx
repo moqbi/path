@@ -15,7 +15,7 @@ import { ProfileCover } from "./cover";
 import { ProfileShell } from "./shell";
 import { StatLine } from "./stat-line";
 import { MarqueeName } from "@/components/marquee-name";
-import { Accessories, type Owned } from "./accessories";
+import { Accessories } from "./accessories";
 import { coverStyle, NameTag } from "@/components/ui";
 import { AvatarMenu } from "@/components/avatar-menu";
 import { TabBar } from "@/components/tab-bar";
@@ -129,27 +129,7 @@ export default async function ProfilePage({
       disc={disc}
     />
   );
-  const accessories = (disc: boolean) => (
-    <Accessories
-      /* والحزمة لا تُلبَس: ما فيها من أصناف مُلّك وحده، فهو ما يُعرض. */
-      owned={purchases
-        .filter((row): row is typeof row & { item: { kind: Owned["kind"] } } => row.item.kind !== "BUNDLE")
-        .map((row) => ({
-          id: row.item.id,
-          name: row.item.name,
-          spec: row.item.spec,
-          kind: row.item.kind,
-          mediaId: row.item.mediaId,
-          promoMediaId: row.item.promoMediaId,
-          frameHole: row.item.frameHole,
-          giftedBy: row.giftedBy?.name ?? null,
-        }))}
-      equippedFrame={user.frameId}
-      equippedTheme={user.backgroundId}
-      equippedCharm={user.charmId}
-      disc={disc}
-    />
-  );
+  const accessories = (disc: boolean) => <Accessories disc={disc} />;
 
   return (
     <div className="screen">

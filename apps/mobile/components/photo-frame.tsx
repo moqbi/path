@@ -15,7 +15,8 @@ import { DEV_FEATURES } from "../lib/dev-features";
  * ومربّعٌ في نسخة التطوير (القاعدة ٣٦٤) — **بقرار المالك**: الصورةُ تُقصّ مربّعاً بموضعها
  * في الملفّ على الخادم، فالمحرّرُ والبطاقةُ بنسبتها. والإنتاجُ على ٥:٤ حتى يُبنى.
  */
-export const PHOTO_RATIO = DEV_FEATURES ? 1 : 5 / 4;
+// ٣:٤ قائماً (القاعدة ٥٣٨) — **بقرار المالك**، كإطار كاميرا الجوّال. عرضٌ ÷ ارتفاع.
+export const PHOTO_RATIO = DEV_FEATURES ? 3 / 4 : 5 / 4;
 
 type Pos = { x: number; y: number };
 

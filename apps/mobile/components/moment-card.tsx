@@ -4,6 +4,8 @@ import { View, Pressable, Image, type StyleProp, type ViewStyle } from "react-na
 import { Text } from "./type";
 import { useRouter } from "expo-router";
 import { Avatar, firstColor } from "./avatar";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { api } from "../lib/api";
 import { MediaImage } from "./media-image";
 import { viewPhoto } from "./photo-viewer";
 import { PhotoCarousel } from "./photo-carousel";
@@ -261,6 +263,7 @@ export function MomentCard({
       ))}
     </>
   );
+  const client = useQueryClient();
   const open = () => {
     if (!here) go(router, `/m/${moment.id}` as never);
   };
@@ -730,6 +733,11 @@ export function MomentCard({
                     people={mentionPeople(moment, null)}
                     momentId={moment.id}
                     replyHere={here}
+                    best={
+                      moment.kind === "QUESTION" && moment.author.id === viewerId
+                        ? { id: moment.bestAnswer?.id ?? null, onPick: (commentId) => void pickBest(client, moment.id, commentId) }
+                        : undefined
+                    }
                   />
                   {!here && moment._count.comments > FEED_COMMENTS ? (
                     <Pressable onPress={open} style={{ marginTop: 8 }}>
@@ -795,12 +803,50 @@ export function MoodArt({
   );
 }
 
+/** أفضلُ إجابة (القاعدة ٥٣٧): تُكتب ثمّ تُعاد قراءةُ الخطّ واللحظة. */
+async function pickBest(client: QueryClient, momentId: string, commentId: string | null) {
+  try {
+    await api(`/v1/moments/${momentId}/best`, { method: "POST", body: JSON.stringify({ commentId }) });
+  } catch {
+    return;
+  }
+  void client.invalidateQueries({ queryKey: ["feed"] });
+  void client.invalidateQueries({ queryKey: ["moment"] });
+  void client.invalidateQueries({ queryKey: ["me", "moments"] });
+}
+
 /** «أضف إجابتك»: الإجاباتُ تعليقاتُ اللحظة، والزرُّ يفتح حقلها (القاعدة ٤٨٤). */
 function QuestionAsk({ moment, viewerId, onAnswer }: { moment: Moment; viewerId: string; onAnswer: () => void }) {
   const mine = moment.author.id === viewerId;
   const count = moment._count.comments;
+  const best = moment.bestAnswer ?? null;
+  const answers = moment.answers ?? 0;
   return (
     <View style={{ gap: 6, marginBottom: 8 }}>
+      {/* أفضلُ إجابة تحت السؤال في الخطّ (القاعدة ٥٣٧). */}
+      {best ? (
+        <View style={{ borderRadius: 14, padding: 10, gap: 6, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine }}>
+          <Text style={{ color: colors.goldInk, fontSize: 11.5, fontWeight: "700" }}>
+            ★ أفضل إجابة{mine ? "" : ` اختارها ${moment.author.name}`}
+          </Text>
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+            <Avatar name={best.user.name} size={24} mediaId={best.user.avatarMediaId} frame={best.user.frame ?? null} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 12, fontWeight: "700", writingDirection: "auto" }}>{best.user.name}</Text>
+              <Text style={{ color: colors.ink2, fontSize: 12.5, lineHeight: 20 }}>{best.stickerId ? "ملصق" : best.body}</Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
+      {/* أجب لترى إجاباتهم (القاعدة ٥٣٧): العددُ ظاهر، والإجاباتُ بعد إجابتك. */}
+      {moment.answerLocked && answers > 0 ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.goldSoft }}>
+          <PrivateIcon size={13} color={colors.goldInk} />
+          <Text style={{ flex: 1, color: colors.goldInk, fontSize: 12, fontWeight: "600" }}>
+            أجاب {ar(answers)} من دائرتك — أجب لترى إجاباتهم
+          </Text>
+        </View>
+      ) : null}
       {moment.answersPrivate ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           <PrivateIcon size={12} color={colors.muted} />
