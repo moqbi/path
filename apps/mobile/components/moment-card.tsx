@@ -19,6 +19,7 @@ import { MomentBar } from "./moment-bar";
 import { openReactSheet } from "./react-sheet";
 import { LinearGradient } from "expo-linear-gradient";
 import { Poll } from "./poll";
+import { GameXO } from "./game-xo";
 import { SpoilerLine } from "./spoiler";
 import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
@@ -483,12 +484,13 @@ export function MomentCard({
             head={line}
             extra={
               <>
-                {moment.videoId ? (
+                {moment.videoId && !moment.morePhotos?.length ? (
                   <MomentVideo videoId={moment.videoId} posterId={moment.mediaId} ratio={moment.ratio} style={{ marginTop: 10 }} />
                 ) : moment.mediaId && moment.morePhotos?.length ? (
                   <PhotoCarousel
                     ratio={moment.ratio}
                     ids={[moment.mediaId, ...moment.morePhotos]}
+                    videos={[moment.videoId ?? null, ...(moment.moreVideos ?? [])]}
                     position={{ x: moment.photoX ?? 50, y: moment.photoY ?? 50 }}
                     positions={[{ x: moment.photoX ?? 50, y: moment.photoY ?? 50 }, ...(moment.morePhotoPos ?? [])]}
                     style={{ marginTop: 10 }}
@@ -519,14 +521,16 @@ export function MomentCard({
   */
   const media = moment.kind === "MOOD" && moment.mood ? (
     <MoodArt mood={moment.mood} text={moment.text} />
-  ) : moment.videoId ? (
+  ) : moment.videoId && !moment.morePhotos?.length ? (
     // مقطعُ اللحظة في إطار صورتها (القاعدة ٤٣٤).
     <MomentVideo videoId={moment.videoId} posterId={moment.mediaId} ratio={moment.ratio} style={{ marginTop: 12, marginHorizontal: 12, width: undefined, alignSelf: "stretch" }} />
   ) : moment.mediaId && moment.morePhotos?.length ? (
     // خمسُ صورٍ تُقلَّب يميناً ويساراً (القاعدة ٣٤٣).
+    // ومعها مقاطعُ في مواضعها (القاعدة ٥٤٢).
     <PhotoCarousel
       ratio={moment.ratio}
       ids={[moment.mediaId, ...moment.morePhotos]}
+      videos={[moment.videoId ?? null, ...(moment.moreVideos ?? [])]}
       position={{ x: moment.photoX ?? 50, y: moment.photoY ?? 50 }}
       positions={[{ x: moment.photoX ?? 50, y: moment.photoY ?? 50 }, ...(moment.morePhotoPos ?? [])]}
       style={{ marginTop: 12, marginHorizontal: 12, width: undefined, alignSelf: "stretch" }}
@@ -598,6 +602,14 @@ export function MomentCard({
             <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "700" }}>سؤال لدائرته</Text>
           </View>
         ) : null}
+        {moment.kind === "GAME" ? (
+          // لعبةٌ داخل اللحظة (القاعدة ٥٤١): رأسٌ يقول ما هي، واللوحةُ تحته.
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <Image source={GAME_ART} style={{ width: 18, height: 18 }} resizeMode="contain" />
+            <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "700" }}>تحدّى دائرته في اكس او</Text>
+          </View>
+        ) : null}
+        {moment.kind === "GAME" && moment.game ? <GameXO momentId={moment.id} initial={moment.game} /> : null}
         {memoryEvent || moment.kind === "MOOD" ? null : moment.recapYear && moment.text ? (
           <RecapBlock text={moment.text} />
         ) : moment.text ? (
@@ -760,6 +772,7 @@ export function MomentCard({
   );
 }
 
+const GAME_ART = require("../assets/composer/games.png");
 const QUESTION_ART = require("../assets/composer/question.png");
 
 /**

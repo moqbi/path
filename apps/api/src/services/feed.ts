@@ -1,4 +1,5 @@
 import { Prisma, prisma, type MomentKind } from "@athar/db";
+import { GAME_SELECT } from "./games";
 import { fullRatio } from "@athar/shared";
 import { forbidden, notFound } from "../lib/errors";
 import { blockedWith, canReachMoment, moderatorReach, visibleWhere } from "./visibility";
@@ -43,7 +44,7 @@ const shape = {
   fullFrame: true,
   media: { select: { width: true, height: true } },
   // الصورُ بعد الأولى (القاعدة ٣٤٣) — تُسطَّح `morePhotos`.
-  photos: { select: { mediaId: true, x: true, y: true }, orderBy: { position: "asc" } },
+  photos: { select: { mediaId: true, videoId: true, x: true, y: true }, orderBy: { position: "asc" } },
   commentsLocked: true,
   // ذكرى شاركها صاحبُها، وملخّصُ سنة (القاعدة ٢٣٥).
   memoryOf: true,
@@ -58,6 +59,8 @@ const shape = {
   // المودُ (القاعدة ٤٨٤) بإيموجيه واسمه ولونه وصورته، و«الإجاباتُ لي وحدي» للسؤال.
   mood: { select: { id: true, emoji: true, name: true, color: true, mediaId: true } },
   answersPrivate: true,
+  // اللعبةُ بحالها (القاعدة ٥٤١) — البطاقةُ ترسمها ثمّ تسأل `/v1/games/:id` ما دامت تُلعب.
+  game: { select: GAME_SELECT },
   // أفضلُ إجابة (القاعدة ٥٣٧) — تُحجب في `withFaces` عمّن لا يقرأ الإجابات بعد.
   bestAnswer: {
     select: {
@@ -181,6 +184,8 @@ function flatten<T extends Row>(row: T, viewerId: string) {
     morePhotos: (photos ?? []).map((photo) => photo.mediaId),
     // موضعُ كلٍّ منها (القاعدة ٣٤٨) — حقلٌ موازٍ فلا يتغيّر شكلُ `morePhotos` على جوّالٍ قديم.
     morePhotoPos: (photos ?? []).map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 })),
+    // مقطعٌ في موضعه بين الصور (القاعدة ٥٤٢) — `morePhotos` غلافُه، فيراه الجوّالُ القديم صورة.
+    moreVideos: (photos ?? []).map((photo) => photo.videoId ?? null),
     tags: tags.map((t) => t.user),
     // `mine` تُحسب هنا: الشاشة لا تعرف من القارئ إلا بسؤالٍ آخر، وزرُّ
     // التفاعل يحتاجها في كل لحظةٍ يرسمها.
@@ -195,7 +200,7 @@ function flatten<T extends Row>(row: T, viewerId: string) {
 type Row = {
   fullFrame?: boolean;
   media?: { width: number | null; height: number | null } | null;
-  photos?: { mediaId: string; x?: number; y?: number }[];
+  photos?: { mediaId: string; videoId?: string | null; x?: number; y?: number }[];
   tags: { user: { id: string; name: string } }[];
   reactions: { userId: string; kind: string; emoji: string | null; user: { name: string; avatarMediaId: string | null } }[];
 };

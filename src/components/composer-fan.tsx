@@ -83,17 +83,18 @@ export function ComposerFan({ mode = "bar" }: { mode?: "bar" | "rail" }) {
   }, [open]);
 
   const items: Item[] = [
+    // لحظةٌ واحدة لنصٍّ وصور (القاعدة ٥٤٢)، والألعابُ بعدها (القاعدة ٥٤١).
     {
-      key: "write",
-      label: "اكتب",
-      src: asset("/composer/write.png"),
-      run: () => router.push("/compose?kind=THOUGHT"),
+      key: "post",
+      label: "لحظة",
+      src: asset("/composer/post.png"),
+      run: () => router.push("/compose?kind=PHOTO"),
     },
     {
-      key: "photo",
-      label: "صورة",
-      src: asset("/composer/photo.png"),
-      run: () => router.push("/compose?kind=PHOTO"),
+      key: "games",
+      label: "ألعاب",
+      src: asset("/composer/games.png"),
+      run: () => openQuick("GAMES"),
     },
     {
       key: "place",

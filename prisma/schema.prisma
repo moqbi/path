@@ -38,6 +38,8 @@ enum MomentKind {
   MOOD
   /// «يسأل دائرته» — السؤالُ في `text`، والإجاباتُ تعليقاتُه (القاعدة ٤٨٤).
   QUESTION
+  /// لعبةٌ يلعبها الأصدقاء داخل اللحظة (القاعدة ٥٤١) — حالُها في `Game`.
+  GAME
 }
 
 enum UserRole {
@@ -406,6 +408,8 @@ model User {
   statusComments StatusComment[]
 
   @@index([invitedById])
+  gamesHosted Game[] @relation("GameHost")
+  gamesJoined Game[] @relation("GameGuest")
 }
 
 /// قصة: صورة تُعرض لأصدقائك يوماً ثم تذهب.
@@ -707,6 +711,8 @@ model Moment {
   media     Media?        @relation("MomentMedia", fields: [mediaId], references: [id], onDelete: SetNull)
   /// الصورُ بعد الأولى (القاعدة ٣٤٣): الأولى `mediaId` فيقرؤها الجوّالُ القديم.
   photos    MomentPhoto[]
+  /// اللعبةُ في هذه اللحظة (القاعدة ٥٤١).
+  game      Game?
   /// مقطعُ اللحظة (القاعدة ٤٣٤) — و`mediaId` صورةُ غلافه، فيقرؤها الجوّالُ القديم
   /// والكتابُ والمعرضُ والخريطةُ صورةً كما هي.
   videoId   String?       @unique
@@ -1441,6 +1447,8 @@ model Media {
   moment         Moment?       @relation("MomentMedia")
   momentVideo    Moment?       @relation("MomentVideo")
   momentPhoto    MomentPhoto?  @relation("MomentPhotoMedia")
+  /// مقطعٌ بين صور اللحظة (القاعدة ٥٤٢) — و`mediaId` الصفّ غلافُه.
+  momentPhotoVideo MomentPhoto? @relation("MomentPhotoVideo")
   storeItem      StoreItem?    @relation("StoreItemMedia")
   storeCover     StoreItem?    @relation("StoreItemCover")
   storePromo     StoreItem?    @relation("StoreItemPromo")
@@ -1955,9 +1963,12 @@ model MomentPhoto {
   /// موضعُها في إطار البطاقة بالمئة كالأولى (`Moment.photoX/Y`) — تُضبط كلٌّ منها قبل النشر (القاعدة ٣٤٨).
   x        Int    @default(50)
   y        Int    @default(50)
+  /// مقطعٌ في هذا الموضع (القاعدة ٥٤٢): `mediaId` غلافُه فيقرؤه الجوّالُ القديم صورةً.
+  videoId  String? @unique
 
   moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
   media  Media  @relation("MomentPhotoMedia", fields: [mediaId], references: [id], onDelete: Cascade)
+  video  Media? @relation("MomentPhotoVideo", fields: [videoId], references: [id], onDelete: SetNull)
 
   @@index([momentId, position])
 }
@@ -2175,4 +2186,62 @@ model UserBadge {
   badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
 
   @@unique([userId, badgeId])
+}
+
+/// الألعابُ داخل اللحظة (القاعدة ٥٤١).
+enum GameKind {
+  XO
+}
+
+/// من يلعب: لا أحد، أو المشرفون (المالك وممنوحو اللوحة كلّها)، أو هم ومن يُسمَّون برقم عضويّتهم، أو الجميع.
+enum GameAccess {
+  OFF
+  STAFF
+  TESTERS
+  ALL
+}
+
+enum GameStatus {
+  WAITING
+  PLAYING
+  DONE
+}
+
+/// إتاحةُ كلّ لعبة — تُضبط من اللوحة («الألعاب»).
+model GameSetting {
+  kind      GameKind   @id
+  access    GameAccess @default(OFF)
+  /// أرقامُ عضويّة المختبرين حين `TESTERS`.
+  testers   Int[]      @default([])
+  updatedAt DateTime   @updatedAt
+}
+
+/// لعبةٌ في لحظة: صاحبُها المضيف، وأوّلُ من ينضمّ خصمُه.
+model Game {
+  id        String     @id @default(cuid())
+  momentId  String     @unique
+  kind      GameKind
+  hostId    String
+  guestId   String?
+  /// تسعُ خانات: «.» فارغة، و«X» المضيف، و«O» الخصم.
+  board     String     @default(".........")
+  turnId    String?
+  status    GameStatus @default(WAITING)
+  winnerId  String?
+  winLine   Int[]      @default([])
+  /// من بدأ الجولة الجارية — الجولةُ التالية يبدؤها الآخر.
+  starterId String?
+  round     Int        @default(1)
+  hostWins  Int        @default(0)
+  guestWins Int        @default(0)
+  draws     Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  moment Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
+  host   User   @relation("GameHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guest  User?  @relation("GameGuest", fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([hostId])
+  @@index([guestId])
 }

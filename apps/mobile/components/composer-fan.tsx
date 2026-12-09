@@ -4,6 +4,7 @@ import { Text } from "./type";
 import { useRouter } from "expo-router";
 import { create } from "zustand";
 import { openMoodSheet, openQuestionSheet } from "./mood-sheet";
+import { openGamesSheet } from "./games-sheet";
 import { playClose, playOpen } from "../lib/sound";
 import { Spot } from "./spot";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -69,8 +70,9 @@ function radiusFor(width: number): number {
 }
 
 const ART = {
-  write: require("../assets/composer/write.png"),
-  photo: require("../assets/composer/photo.png"),
+  // لحظةٌ واحدة لنصٍّ وصورٍ ومقاطع معاً (القاعدة ٥٤٢)، والألعابُ بعدها (القاعدة ٥٤١).
+  post: require("../assets/composer/post.png"),
+  games: require("../assets/composer/games.png"),
   place: require("../assets/composer/place.png"),
   music: require("../assets/composer/music.png"),
   mood: require("../assets/composer/mood.png"),
@@ -107,8 +109,9 @@ export function ComposerFan() {
   }, [open, progress]);
 
   const items = [
-    { key: "write", label: "اكتب", run: () => router.push("/compose?kind=THOUGHT" as never) },
-    { key: "photo", label: "صورة · فيديو", run: () => router.push("/compose?kind=PHOTO" as never) },
+    // اكتب أو صوّر أو اختر: نصٌّ وحده، أو معه صورٌ ومقاطع حتى خمس (القاعدة ٥٤٢).
+    { key: "post", label: "لحظة", run: () => router.push("/compose?kind=PHOTO" as never) },
+    { key: "games", label: "ألعاب", run: openGamesSheet },
     { key: "place", label: "مكان", run: () => router.push("/compose?kind=PLACE" as never) },
     { key: "music", label: "أغنية", run: () => router.push("/compose?kind=MUSIC" as never) },
     // «مود» و«سؤال» مكانَ النوم والصحو (القاعدة ٤٨٤): نافذتان في الجذر لا شاشتان.

@@ -9,7 +9,7 @@ import { asset } from "@/lib/base";
 import { ar } from "@/lib/format";
 
 type Mood = { id: string; emoji: string; name: string; color: string; mediaId: string | null };
-type Kind = "MOOD" | "QUESTION";
+type Kind = "MOOD" | "QUESTION" | "GAMES";
 
 const MOOD_MAX = 60;
 const QUESTION_MAX = 250;
@@ -29,7 +29,32 @@ export function MoodSheet() {
     return () => window.removeEventListener("athr:quick", onOpen);
   }, []);
   if (!open) return null;
+  if (open === "GAMES") return <GamesSoon close={() => setOpen(null)} />;
   return open === "MOOD" ? <MoodBody close={() => setOpen(null)} /> : <QuestionBody close={() => setOpen(null)} />;
+}
+
+/** زرُّ الألعاب في قوس النشر (القاعدة ٥٤١): تُلعب من التطبيق، والويبُ يقولها. */
+function GamesSoon({ close }: { close: () => void }) {
+  return (
+    <GlassSheet title="الألعاب" onClose={close} centered width={400}>
+      <div className="flex flex-col items-center gap-2.5 p-5 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={asset("/composer/games.png")} alt="" className="h-[72px] w-[72px] object-contain" />
+        <p className="font-display text-[19px] font-extrabold text-white">الألعاب راح تتاح قريباً</p>
+        <p className="text-[13.5px] leading-relaxed text-white/70">
+          ألعابٌ تنشرها كلحظة ويلعبها معك أصدقاؤك داخل الخطّ الزمني — وتُلعب من التطبيق.
+        </p>
+        <button
+          type="button"
+          onClick={close}
+          className="mt-1.5 h-11 w-full rounded-2xl text-[14.5px] font-bold"
+          style={{ background: "var(--color-clay)", color: "var(--color-on-brand)" }}
+        >
+          تمام
+        </button>
+      </div>
+    </GlassSheet>
+  );
 }
 
 function useWide() {

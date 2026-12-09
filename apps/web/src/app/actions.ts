@@ -1387,10 +1387,10 @@ export async function decideReport(
       // وصورُها معها (القاعدتان ١٠٤ و٣٤٣) — كان الحذفُ هنا يترك بكسلاتها.
       const gone = await prisma.moment.findUnique({
         where: { id: report.targetId },
-        select: { mediaId: true, videoId: true, photos: { select: { mediaId: true } } },
+        select: { mediaId: true, videoId: true, photos: { select: { mediaId: true, videoId: true } } },
       });
       await prisma.moment.deleteMany({ where: { id: report.targetId } });
-      if (gone) await dropMedia([gone.mediaId, gone.videoId, ...gone.photos.map((photo) => photo.mediaId)].filter((id): id is string => Boolean(id)));
+      if (gone) await dropMedia([gone.mediaId, gone.videoId, ...gone.photos.flatMap((photo) => [photo.mediaId, photo.videoId])].filter((id): id is string => Boolean(id)));
     } else if (report.target === "STORY") {
       const gone = await prisma.story.findUnique({
         where: { id: report.targetId },
@@ -3414,4 +3414,31 @@ export async function saveRateCard(formData: FormData): Promise<AdminResult> {
   else if (formData.get("clearImage") === "1") await clearSiteImage("rate");
   revalidatePath("/admin", "layout");
   return { ok: on ? "البطاقة مفعّلة" : "البطاقة مطفأة — نافذة النظام وحدها" };
+}
+
+/**
+ * إتاحةُ لعبةٍ من اللوحة (القاعدة ٥٤١): مطفأة، أو للمشرفين، أو لهم ولمختبرين بأرقام
+ * عضويّتهم، أو للجميع. والخادمُ يقرؤها نصف دقيقةٍ في الذاكرة، فيسري التغييرُ بعدها.
+ */
+export async function saveGameSetting(kind: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  if (kind !== "XO") return { error: "لعبة غير معروفة" };
+  const access = String(formData.get("access") ?? "");
+  if (!["OFF", "STAFF", "TESTERS", "ALL"].includes(access)) return { error: "اختر من يلعب" };
+  const raw = String(formData.get("testers") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  const numbers = [...new Set(raw.split(/[\s,،]+/).filter(Boolean).map(Number))];
+  if (numbers.some((n) => !Number.isInteger(n) || n < 1)) return { error: "أرقام العضوية أعداد صحيحة" };
+  if (numbers.length > 200) return { error: "٢٠٠ مختبر على الأكثر" };
+  const found = numbers.length
+    ? await prisma.user.findMany({ where: { memberNo: { in: numbers } }, select: { memberNo: true } })
+    : [];
+  const missing = numbers.filter((n) => !found.some((row) => row.memberNo === n));
+  if (missing.length) return { error: `لا حساب برقم ${missing.join("، ")}` };
+  await prisma.gameSetting.upsert({
+    where: { kind: "XO" },
+    create: { kind: "XO", access: access as "OFF", testers: numbers },
+    update: { access: access as "OFF", testers: numbers },
+  });
+  revalidatePath("/admin", "layout");
+  return { ok: "تمّ الحفظ — يسري خلال نصف دقيقة" };
 }

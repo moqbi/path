@@ -619,13 +619,13 @@ export function MomentCard({
           head={line}
           extra={
             <>
-              {moment.videoId ? (
+              {moment.videoId && !moment.photos?.length ? (
                 <div className="mt-2.5">
                   <MomentVideo videoId={moment.videoId} posterId={moment.mediaId} ratio={momentRatio(moment)} />
                 </div>
               ) : moment.mediaId ? (
                 <div className="mt-2.5">
-                  <Photo mediaId={moment.mediaId} ratio={momentRatio(moment)} rounded x={moment.photoX ?? 50} y={moment.photoY ?? 50} more={moment.photos?.map((photo) => photo.mediaId)} morePos={moment.photos?.map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 }))} />
+                  <Photo mediaId={moment.mediaId} ratio={momentRatio(moment)} rounded x={moment.photoX ?? 50} y={moment.photoY ?? 50} more={moment.photos?.map((photo) => photo.mediaId)} morePos={moment.photos?.map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 }))} videos={[moment.videoId ?? null, ...(moment.photos?.map((photo) => photo.videoId ?? null) ?? [])]} />
                 </div>
               ) : null}
               <Bubble moment={moment} viewerId={viewerId} moderate={moderate} trial={trial} isPlus={isPlus} />
@@ -640,14 +640,14 @@ export function MomentCard({
   // الصورةُ في أعلى البطاقة وزرُّ التفاعل في ركنها فوقها، بإطار المحرّر وموضعه.
   const media = kind === "MOOD" && moment.mood ? (
     <MoodArt mood={moment.mood} text={moment.text} />
-  ) : moment.videoId ? (
+  ) : moment.videoId && !moment.photos?.length ? (
     <div className="px-3 pt-3">
       <MomentVideo videoId={moment.videoId} posterId={moment.mediaId} ratio={momentRatio(moment)} />
     </div>
   ) : moment.mediaId ? (
     // حشوةٌ لا هامش: هامشُ أوّل ابنٍ ينهار عبر أبيه فيُزيح البطاقة كلّها.
     <div className="px-3 pt-3">
-      <Photo mediaId={moment.mediaId} ratio={momentRatio(moment)} rounded x={moment.photoX ?? 50} y={moment.photoY ?? 50} more={moment.photos?.map((photo) => photo.mediaId)} morePos={moment.photos?.map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 }))} />
+      <Photo mediaId={moment.mediaId} ratio={momentRatio(moment)} rounded x={moment.photoX ?? 50} y={moment.photoY ?? 50} more={moment.photos?.map((photo) => photo.mediaId)} morePos={moment.photos?.map((photo) => ({ x: photo.x ?? 50, y: photo.y ?? 50 }))} videos={[moment.videoId ?? null, ...(moment.photos?.map((photo) => photo.videoId ?? null) ?? [])]} />
     </div>
   ) : moment.imageSpec ? (
     <div className="px-3 pt-3">
@@ -660,6 +660,14 @@ export function MomentCard({
       {/* بلا صورةٍ يبدأ النصّ من أعلى البطاقة بجانب الزرّ، ومعها يأتي تحتها. */}
       <div className={kind === "MOOD" && media ? "px-4 empty:hidden [&:not(:empty)]:pt-3" : media ? "px-4 pt-3" : "min-h-[50px] pl-[52px] pr-4 pt-3.5"}>
         {moment.memoryOf ? <MemoryTag at={moment.memoryOf} /> : null}
+        {kind === "GAME" ? (
+          // لعبةٌ داخل اللحظة (القاعدة ٥٤١): تُلعب من التطبيق — الويبُ يقول ما هي ولا يرسم لوحتها.
+          <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-clay-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset("/composer/games.png")} alt="" className="h-[18px] w-[18px] object-contain" />
+            تحدّى دائرته في اكس او — العبها من التطبيق
+          </p>
+        ) : null}
         {kind === "QUESTION" ? (
           <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-bold text-clay-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}

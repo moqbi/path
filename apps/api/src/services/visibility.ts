@@ -195,6 +195,8 @@ export async function canSeeMedia(userId: string, mediaId: string): Promise<bool
       momentPhoto: { select: { momentId: true } },
       // مقطعُ اللحظة بقواعد لحظته (القاعدة ٤٣٤).
       momentVideo: { select: { id: true } },
+      // مقطعٌ بين صور اللحظة (القاعدة ٥٤٢) بقواعد لحظته.
+      momentPhotoVideo: { select: { momentId: true } },
       storyOf: {
         select: {
           authorId: true,
@@ -239,7 +241,7 @@ export async function canSeeMedia(userId: string, mediaId: string): Promise<bool
     return !media.groupMessageOf || media.groupMessageOf.createdAt >= seat.joinedAt;
   }
 
-  const momentId = media.moment?.id ?? media.momentPhoto?.momentId ?? media.momentVideo?.id;
+  const momentId = media.moment?.id ?? media.momentPhoto?.momentId ?? media.momentVideo?.id ?? media.momentPhotoVideo?.momentId;
   if (momentId) return (await canSeeMoment(userId, momentId)) || (await profileDoor(userId, momentId));
 
   const story = media.storyOf ?? media.storyAudio;

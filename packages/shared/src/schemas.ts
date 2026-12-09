@@ -64,6 +64,24 @@ export const momentInput = z.object({
   photos: z.array(cuid).max(MOMENT_PHOTOS_MAX - 1).optional(),
   /** مقطعُ اللحظة (القاعدة ٤٣٤) بدل الصور — والخادمُ يصنع غلافَه ويكتبه `mediaId`. */
   videoId: cuid.optional(),
+  /**
+   * صورٌ ومقاطع معاً بترتيبها (القاعدة ٥٤٢) — خمسٌ على الأكثر، كلٌّ صورةٌ أو مقطع، ومعها
+   * موضعُ الصورة. يحلّ محلّ `mediaId` و`photos` و`videoId` حين يُرسل؛ ونسخةٌ قبله ترسلها.
+   */
+  items: z
+    .array(
+      z
+        .object({
+          photo: cuid.optional(),
+          video: cuid.optional(),
+          x: z.number().int().min(0).max(100).optional(),
+          y: z.number().int().min(0).max(100).optional(),
+        })
+        .refine((item) => Boolean(item.photo) !== Boolean(item.video), "صورة أو مقطع"),
+    )
+    .min(1)
+    .max(MOMENT_PHOTOS_MAX)
+    .optional(),
   /** موضعُ كلّ صورةٍ بعد الأولى بترتيبها (القاعدة ٣٤٨) — ونسخةٌ لا ترسله تأخذ الوسط. */
   photoPositions: z
     .array(z.object({ x: z.number().int().min(0).max(100), y: z.number().int().min(0).max(100) }))
