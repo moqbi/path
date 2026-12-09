@@ -176,6 +176,8 @@ model User {
   plusEndedAt         DateTime?
   /// «احذف الكل» في الإشعارات: ما قبل هذا الوقت لا يُعرض بعده في أيّ مكان.
   notesClearedAt      DateTime?
+  /// «أمّن حسابي» (القاعدة ٥٤٠): كلُّ جلسة ويبٍ صدرت قبله تُرفض.
+  sessionsResetAt     DateTime?
   /// آخرُ فتحٍ لتبويب الإشعارات: ما قبله «قُرئ» فلا نقطةَ له على الأيقونة (القاعدة ٢٣١).
   notesSeenAt         DateTime?
   /// آخرُ بطاقة إعلانٍ رآها (القاعدة ٢٦٧): ما فُعِّل بعده يُعرض مرّةً.
@@ -388,6 +390,7 @@ model User {
   storyAlertsBy    StoryAlert[]      @relation("AlertFriend")
   blocksGot        Block[]           @relation("Blocked")
   accessEvents     AccessEvent[]
+  loginEvents      LoginEvent[]
   activeDays       DailyActive[]
   coinGrants       CoinGrant[]       @relation("CoinGrantTo")
   stickerPurchases StickerPurchase[] @relation("StickerOwner")
@@ -597,6 +600,37 @@ model DailyActive {
 
   @@id([day, userId])
   @@index([day])
+}
+
+/// ما يُرى في «الأجهزة وسجلّ الدخول» (القاعدة ٥٤٠): دخولٌ وخروجٌ وإخراجُ جهاز.
+enum LoginKind {
+  LOGIN
+  LOGOUT
+  REVOKED
+  SECURED
+}
+
+model LoginEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      LoginKind @default(LOGIN)
+  /// PASSWORD أو GOOGLE أو APPLE أو SNAP أو TIKTOK أو SIGNUP أو LINK.
+  method    String    @default("")
+  /// ios أو android أو web.
+  platform  String    @default("")
+  /// «iPhone 15 Pro · iOS 26.1» أو «Safari على Mac» — ما يقرؤه صاحبُه.
+  label     String    @default("")
+  /// بصمةُ الجهاز (`x-device-id` مجزَّأً) — لمعرفة الجديد.
+  device    String    @default("")
+  /// عائلةُ توكن التجديد — يُخرج الجهازَ بها.
+  family    String?
+  newDevice Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, device])
+  @@index([family])
 }
 
 model AccessEvent {
@@ -1524,6 +1558,9 @@ model RefreshToken {
   family    String
   /// الجهاز كما وصفه العميل — ليعرف صاحبه أين جلساته.
   device    String?
+  /// بصمةُ الجهاز واسمُه المقروء (القاعدة ٥٤٠) — يُنسخان مع كلّ تدوير.
+  deviceKey String?
+  label     String?
   expiresAt DateTime
   revokedAt DateTime?
   createdAt DateTime  @default(now())
@@ -1729,6 +1766,8 @@ enum EmailTokenKind {
   WEB
   /// بابُ الجوّال إلى اللوحة (القاعدة ٤٩٣): دقيقتان ومرّةً واحدة، ثمّ التحقّقُ الثنائيّ.
   ADMIN
+  /// «ما كنت أنا؟ أمّن حسابي» في بريد الدخول الجديد (القاعدة ٥٤٠): يوم، ومرّةً واحدة.
+  SECURE
 }
 
 /**

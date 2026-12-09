@@ -35,7 +35,9 @@ export type PushKind =
   /** تنبيهُ المشرف لكلّ مستخدم (القاعدة ٣٦٣) — خبرٌ من التطبيق نفسه، والوضعُ الهادئ يسري عليه. */
   | "NEWS"
   /** ردُّ الدعم على تذكرة صاحبه (القاعدة ٤٨٠) — يخصّه وحده، فلا مفتاحَ يُطفئه. */
-  | "SUPPORT";
+  | "SUPPORT"
+  /** دخولٌ من جهازٍ جديد (القاعدة ٥٤٠) — بلا مفتاحٍ يُطفئه، والوضعُ الهادئ يسري عليه والبريدُ يصل. */
+  | "SECURITY";
 
 /**
  * صوتُ كلّ نوعٍ وقناتُه على أندرويد (القاعدة ٢٥٣): عامٌّ لما يفعله الأصدقاء،
@@ -61,6 +63,7 @@ const SOUND_OF: Record<PushKind, keyof typeof SOUNDS> = {
   STORY: "general",
   NEWS: "athar",
   SUPPORT: "athar",
+  SECURITY: "athar",
 };
 
 /** أيُّ حقلٍ في `User` يحرس هذا النوع. */
@@ -78,6 +81,7 @@ const GATE: Record<PushKind, string | null> = {
   STORY: null,
   NEWS: null,
   SUPPORT: null,
+  SECURITY: null,
 };
 
 /**

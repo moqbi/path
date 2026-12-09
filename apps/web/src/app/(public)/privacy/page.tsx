@@ -47,7 +47,11 @@ export default function PrivacyPage() {
               kept for your private "My Map" and never shown to anyone else (to show a city or landmark photo
               on that map, our server — not your device — asks Wikipedia/Wikidata using only the city or
               country name, with nothing that identifies you); your friends list; last-seen time; and your
-              IP address and a random app-generated device ID used only to fight fake accounts. Who
+              IP address and a random app-generated device ID used only to fight fake accounts; and a
+              90-day sign-in history (time, sign-in method, and your device model and system, e.g.
+              "iPhone 15 Pro - iOS 26.1") shown only to you under "Devices and sign-in history", so you can
+              see who signed in and sign a device out — a sign-in from a new device sends you an alert and
+              an email. Who
               viewed a moment is shown under it to everyone who can see that moment; the moments you save
               to Favorites and the moments you mute are visible to you alone.
             </li>
@@ -198,6 +202,12 @@ export default function PrivacyPage() {
               ومعرّفٌ عشوائيّ يولّده التطبيق لجهازك (لا رقمَ جهازك ولا معرّفه
               الإعلانيّ) — لحماية الدائرة من الحسابات الوهمية ومن يعود بحسابٍ
               جديد بعد إيقافه. لا يراه إلا المشرفون، ولا يُستعمل لغير ذلك.
+            </li>
+            <li>
+              <strong>سجلّ الدخول والخروج</strong>: وقتُ كلّ دخولٍ وخروج، وطريقُه (البريد أو
+              قوقل أو آبل…)، وطرازُ جهازك ونظامُه («iPhone 15 Pro - iOS 26.1») — تسعين يوماً ثمّ
+              يُمحى. يراه صاحبُ الحساب وحده في «الأجهزة وسجل الدخول» ليعرف من دخل حسابه ويُخرج
+              جهازاً لا يعرفه، والدخولُ من جهازٍ جديد يصله عنه تنبيهٌ وبريد.
             </li>
           </ul>
           <p>

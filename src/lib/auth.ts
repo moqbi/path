@@ -2,12 +2,13 @@ import "server-only";
 import { cache } from "react";
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "@/lib/db";
 import { deliverTo } from "@/lib/dm";
 import { clientIp } from "@/lib/rate-limit";
 import { riyadhDay } from "@/lib/riyadh-day";
+import { apiAs } from "@/lib/api-bridge";
 
 const scrypt = promisify(scryptCallback) as (
   password: string,
@@ -59,9 +60,59 @@ export function passwordMark(hash: string | null): string {
   return createHash("sha256").update(hash ?? "none").digest("base64url").slice(0, 16);
 }
 
-export async function createSession(userId: string): Promise<void> {
+const DEVICE_COOKIE = "athar_dev";
+
+/**
+ * بصمةُ هذا المتصفّح (القاعدة ٥٤٠): عشوائيّةٌ تُولد مرّةً في كوكي httpOnly، فيُعرف
+ * دخولُه الثاني أنّه هو لا «جهازٌ جديد». لا تخرج إلى طرفٍ ثالث ولا يقرؤها سكربت.
+ */
+async function deviceCookie(): Promise<string> {
+  const store = await cookies();
+  const have = store.get(DEVICE_COOKIE)?.value;
+  if (have && /^[A-Za-z0-9_-]{16,64}$/.test(have)) return have;
+  const fresh = randomBytes(24).toString("base64url");
+  store.set(DEVICE_COOKIE, fresh, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 2 * 365 * 24 * 60 * 60,
+  });
+  return fresh;
+}
+
+export type LoginMethod = "PASSWORD" | "GOOGLE" | "APPLE" | "SNAP" | "TIKTOK" | "LINK";
+
+/**
+ * الجلسة. وبـ`method` هي دخول: يُكتب لها صفٌّ في الخادم بعائلةٍ (`fam`) تحملها
+ * الكوكي — بها تُرى في «الأجهزة» وتُخرَج — ويُقرع جرسُ الجهاز الجديد (القاعدة ٥٤٠).
+ * وبلاه (تغييرُ الكلمة) تُعاد الجلسةُ بعائلتها نفسها.
+ */
+export async function createSession(userId: string, method: LoginMethod | null = "PASSWORD"): Promise<void> {
   const row = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
-  const token = await new SignJWT({ sub: userId, pv: passwordMark(row?.passwordHash ?? null) })
+
+  let fam: string | null = null;
+  if (method) {
+    try {
+      const head = await headers();
+      const got = await apiAs<{ family: string }>(userId, "/v1/security/web-login", {
+        method: "POST",
+        body: { method },
+        headers: {
+          "user-agent": (head.get("user-agent") ?? "").slice(0, 300),
+          "x-device-id": await deviceCookie(),
+          "x-platform": "web",
+        },
+      });
+      fam = got.family;
+    } catch {
+      // الخادمُ لا يردّ: جلسةٌ بلا عائلة تعمل، ولا يُمنع أحدٌ من الدخول لأنّ سطراً لم يُكتب.
+    }
+  } else {
+    fam = await sessionFamily();
+  }
+
+  const token = await new SignJWT({ sub: userId, pv: passwordMark(row?.passwordHash ?? null), ...(fam ? { fam } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DAYS}d`)
@@ -77,7 +128,24 @@ export async function createSession(userId: string): Promise<void> {
   });
 }
 
+/** عائلةُ جلسة هذا المتصفّح — لـ«هذا الجهاز» في القائمة ولإخراجه بالخروج. */
+export async function sessionFamily(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    return typeof payload.fam === "string" ? payload.fam : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function destroySession(): Promise<void> {
+  const id = await currentUserId();
+  const fam = await sessionFamily();
+  if (id && fam) {
+    await apiAs(id, "/v1/security/web-logout", { method: "POST", headers: { "x-session-family": fam } }).catch(() => undefined);
+  }
   const store = await cookies();
   store.delete(SESSION_COOKIE);
 }
@@ -95,19 +163,36 @@ export const currentUserId = cache(async function currentUserId(): Promise<strin
 
   let id: string;
   let pv: string | null;
+  let fam: string | null;
+  let iat: number;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string") return null;
     id = payload.sub;
     pv = typeof payload.pv === "string" ? payload.pv : null;
+    fam = typeof payload.fam === "string" ? payload.fam : null;
+    iat = typeof payload.iat === "number" ? payload.iat * 1000 : 0;
   } catch {
     // توقيع فاسد أو جلسة منتهية — يُعامَل كعدم تسجيل دخول.
     return null;
   }
 
-  const row = await prisma.user.findUnique({ where: { id }, select: { passwordHash: true } });
+  const row = await prisma.user.findUnique({ where: { id }, select: { passwordHash: true, sessionsResetAt: true } });
   // كوكي بلا بصمةٍ أو ببصمةٍ قديمة صدر قبل تغيير الكلمة، فلا يُقبل.
   if (!row || pv !== passwordMark(row.passwordHash)) return null;
+  /*
+    وجلسةٌ أُخرجت (القاعدة ٥٤٠): بعائلتها إن حملتها — صفُّها في الخادم أُبطل من
+    «الأجهزة» — وإلّا بختم «أخرج الكل» و«أمّن حسابي» لما صدر قبله.
+  */
+  if (fam) {
+    const live = await prisma.refreshToken.findFirst({
+      where: { userId: id, family: fam, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true },
+    });
+    if (!live) return null;
+  } else if (row.sessionsResetAt && iat < row.sessionsResetAt.getTime()) {
+    return null;
+  }
   return id;
 });
 
