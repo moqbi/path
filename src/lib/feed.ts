@@ -29,6 +29,8 @@ export const momentShape = {
   recapYear: true,
   // خياراتُ استطلاع المشرف — والأعدادُ من `pollState` (القاعدة ٢٨٩).
   pollOptions: true,
+  // نوعُ اللعبة وحده (القاعدة ٥٤٣): الويبُ يقول ما هي ولا يرسم لوحتها.
+  game: { select: { kind: true } },
   pollEndsAt: true,
   // «عُدّلت» (القاعدة ٣١٩).
   editedAt: true,

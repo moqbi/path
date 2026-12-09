@@ -1,5 +1,6 @@
 import { Prisma, prisma, type MomentKind } from "@athar/db";
-import { GAME_SELECT } from "./games";
+import { GAME_SELECT, viewGame } from "./games";
+import { knownWhere } from "../lib/client-kinds";
 import { fullRatio } from "@athar/shared";
 import { forbidden, notFound } from "../lib/errors";
 import { blockedWith, canReachMoment, moderatorReach, visibleWhere } from "./visibility";
@@ -172,9 +173,11 @@ function momentRatio(width: number | null | undefined, height: number | null | u
 }
 
 function flatten<T extends Row>(row: T, viewerId: string) {
-  const { tags, reactions, photos, fullFrame, media, ...rest } = row;
+  const { tags, reactions, photos, fullFrame, media, game, ...rest } = row as T & { game?: Parameters<typeof viewGame>[0] | null };
   return {
     ...rest,
+    // اللعبةُ كما يراها القارئ (القاعدة ٥٤٣): حرفُ «إنسان حيوان جماد» وإجاباتُ غيره لا تخرج قبل وقتها.
+    ...(game !== undefined ? { game: game ? viewGame(game, viewerId) : null } : {}),
     /*
       نسبةُ إطار الصورة والمقطع (القاعدة ٤٧٤): لحظةُ آثار+ بنسبة ملفّها، وغيرُها `null` فيبقى
       المربّع. وجوّالٌ قديمٌ لا يقرؤها يرسمها مربّعاً بموضعها — الوسط، فملفُّها لم يُقصّ.
@@ -376,7 +379,7 @@ const cursorOf = (cursor?: string) => ({
  * ما لا يرسمه جوّالٌ قديم يُحجب عنه (`unknownKinds` — القاعدة ٢٢٦). شرطٌ
  * يُضاف بـ`AND` لا يُدمج في شرط الرؤية فيكتب فوق حقلٍ فيه.
  */
-const known = (hide: string[]) => (hide.length ? { kind: { notIn: hide as MomentKind[] } } : {});
+const known = (hide: string[]) => knownWhere(hide) as Prisma.MomentWhereInput;
 
 export type FeedMoment = Awaited<ReturnType<typeof timeline>>["moments"][number];
 

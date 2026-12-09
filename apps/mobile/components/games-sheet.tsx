@@ -20,7 +20,16 @@ const close = () => useSheet.setState({ open: false });
 
 const DICE = require("../assets/composer/games.png");
 
-type Access = { open: boolean; games: { kind: "XO"; name: string; players: number }[] };
+type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS";
+type Access = { open: boolean; games: { kind: Kind; name: string; players: number; min?: number; max?: number }[] };
+
+/** سطرُ كلّ لعبةٍ في القائمة — كم لاعباً وكيف تُلعب. */
+const ABOUT: Record<Kind, string> = {
+  XO: "لاعبان · بالدور · ثلاثة في صف",
+  CONNECT4: "لاعبان · بالدور · أربعة في صف",
+  DOTS: "٢–٤ لاعبين · بالدور · من يُغلق المربّع يأخذه",
+  LETTERS: "٢–٤ لاعبين · حرفٌ ودقيقة لكلٍّ",
+};
 
 export function GamesSheet() {
   const open = useSheet((s) => s.open);
@@ -58,7 +67,7 @@ function Body() {
     <GlassSheet
       icon={<Image source={DICE} style={{ width: 26, height: 26 }} resizeMode="contain" />}
       title="الألعاب"
-      subtitle={soon ? undefined : "انشر لعبة، وأوّل من ينضمّ من دائرتك يلعب معك"}
+      subtitle={soon ? undefined : "انشر لعبة، ومن ينضمّ من دائرتك يلعب معك"}
       onClose={close}
       centered
       width={400}
@@ -101,10 +110,10 @@ function Body() {
                   borderColor: "rgba(255,255,255,.12)",
                 }}
               >
-                <XoGlyph />
+                <Glyph kind={game.kind} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ color: "#fff", fontSize: 16, fontWeight: "800" }}>{game.name}</Text>
-                  <Text style={{ color: "rgba(255,255,255,.68)", fontSize: 12.5 }}>لاعبان · بالدور · بلا حدّ للوقت</Text>
+                  <Text style={{ color: "rgba(255,255,255,.68)", fontSize: 12.5 }}>{ABOUT[game.kind] ?? ""}</Text>
                 </View>
                 {busy === game.kind ? (
                   <Spinner color="#fff" />
@@ -120,6 +129,65 @@ function Body() {
         )}
       </View>
     </GlassSheet>
+  );
+}
+
+function Glyph({ kind }: { kind: Kind }) {
+  if (kind === "CONNECT4") return <C4Glyph />;
+  if (kind === "DOTS") return <DotsGlyph />;
+  if (kind === "LETTERS") return <LettersGlyph />;
+  return <XoGlyph />;
+}
+
+const TILE = { width: 46, height: 46, borderRadius: 12, backgroundColor: "#0b1620", direction: "ltr" as const };
+
+/** لوحةٌ زرقاء بأقراصٍ ملوّنة — رمزُ كونكت فور. */
+function C4Glyph() {
+  const rows = ["....", "..O.", ".XO.", "XOXX"];
+  return (
+    <View style={{ ...TILE, padding: 5, backgroundColor: "#1B3A66", gap: 2 }}>
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: "row", gap: 2, flex: 1 }}>
+          {row.split("").map((mark, c) => (
+            <View key={c} style={{ flex: 1, borderRadius: 10, backgroundColor: mark === "X" ? colors.clay : mark === "O" ? "#FF7A5A" : "#0E2240" }} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** نقاطٌ بأضلاعٍ ملوّنة ومربّعٌ مأخوذ — رمزُ النقاط والمربعات. */
+function DotsGlyph() {
+  return (
+    <View style={TILE}>
+      <View style={{ position: "absolute", left: 9, top: 9, width: 14, height: 14, backgroundColor: "rgba(246,185,59,.35)" }} />
+      {[
+        [8, 8, 16, 3, colors.clay],
+        [8, 8, 3, 16, colors.clay],
+        [22, 8, 3, 16, colors.clay],
+        [8, 22, 16, 3, colors.clay],
+        [22, 22, 16, 3, "#FF7A5A"],
+        [36, 8, 3, 16, "#3DA5D9"],
+      ].map(([l, t, w, h, c], i) => (
+        <View key={i} style={{ position: "absolute", left: l as number, top: t as number, width: w as number, height: h as number, borderRadius: 2, backgroundColor: c as string }} />
+      ))}
+      {[0, 1, 2].flatMap((r) =>
+        [0, 1, 2].map((c) => (
+          <View key={`${r}${c}`} style={{ position: "absolute", left: 7 + c * 14, top: 7 + r * 14, width: 5, height: 5, borderRadius: 3, backgroundColor: "#fff" }} />
+        )),
+      )}
+    </View>
+  );
+}
+
+/** حرفٌ كبير في بطاقة — رمزُ إنسان حيوان جماد. */
+function LettersGlyph() {
+  return (
+    <View style={{ ...TILE, alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ color: colors.clay, fontSize: 24, lineHeight: 32, fontWeight: "800" }}>ح</Text>
+      <View style={{ position: "absolute", right: 4, top: 4, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: "#FF7A5A" }} />
+    </View>
   );
 }
 

@@ -17,7 +17,21 @@ const SINCE: Record<string, number> = {
   QUESTION: 3,
   // اللعبةُ داخل اللحظة (القاعدة ٥٤١).
   GAME: 4,
+  // كونكت فور والنقاط وإنسان حيوان جماد (القاعدة ٥٤٣): نسخةُ الدرجة ٤ ترسم كلَّ لعبةٍ لوحةَ اكس او.
+  GAME_MORE: 5,
 };
+
+/**
+ * شرطُ ما يُعرض — الأنواعُ المحجوبة، و`GAME_MORE` ليس نوعاً بل ألعابٌ غيرُ اكس او
+ * تُحجب عمّن يعرف اللعبةَ ولا يعرفها.
+ */
+export function knownWhere(hide: string[]) {
+  const kinds = hide.filter((kind) => kind !== "GAME_MORE");
+  const parts: object[] = [];
+  if (kinds.length) parts.push({ kind: { notIn: kinds } });
+  if (hide.includes("GAME_MORE")) parts.push({ NOT: { game: { is: { kind: { not: "XO" } } } } });
+  return parts.length ? { AND: parts } : {};
+}
 
 export function unknownKinds(c: Context) {
   const level = Number(c.req.header("x-moment-kinds") ?? 1) || 1;

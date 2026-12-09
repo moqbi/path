@@ -20,6 +20,9 @@ import { openReactSheet } from "./react-sheet";
 import { LinearGradient } from "expo-linear-gradient";
 import { Poll } from "./poll";
 import { GameXO } from "./game-xo";
+import { GameConnect4 } from "./game-connect4";
+import { GameDots } from "./game-dots";
+import { GameLetters } from "./game-letters";
 import { SpoilerLine } from "./spoiler";
 import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
@@ -606,10 +609,22 @@ export function MomentCard({
           // لعبةٌ داخل اللحظة (القاعدة ٥٤١): رأسٌ يقول ما هي، واللوحةُ تحته.
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
             <Image source={GAME_ART} style={{ width: 18, height: 18 }} resizeMode="contain" />
-            <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "700" }}>تحدّى دائرته في اكس او</Text>
+            <Text style={{ color: colors.clayInk, fontSize: 12, fontWeight: "700" }}>
+              {GAME_LINE[moment.game?.kind ?? "XO"] ?? GAME_LINE.XO}
+            </Text>
           </View>
         ) : null}
-        {moment.kind === "GAME" && moment.game ? <GameXO momentId={moment.id} initial={moment.game} /> : null}
+        {moment.kind === "GAME" && moment.game ? (
+          moment.game.kind === "CONNECT4" ? (
+            <GameConnect4 momentId={moment.id} initial={moment.game} />
+          ) : moment.game.kind === "DOTS" ? (
+            <GameDots momentId={moment.id} initial={moment.game} />
+          ) : moment.game.kind === "LETTERS" ? (
+            <GameLetters momentId={moment.id} initial={moment.game} />
+          ) : (
+            <GameXO momentId={moment.id} initial={moment.game} />
+          )
+        ) : null}
         {memoryEvent || moment.kind === "MOOD" ? null : moment.recapYear && moment.text ? (
           <RecapBlock text={moment.text} />
         ) : moment.text ? (
@@ -773,6 +788,12 @@ export function MomentCard({
 }
 
 const GAME_ART = require("../assets/composer/games.png");
+const GAME_LINE: Record<string, string> = {
+  XO: "تحدّى دائرته في اكس او",
+  CONNECT4: "تحدّى دائرته في كونكت فور",
+  DOTS: "يجمع دائرته في النقاط والمربعات",
+  LETTERS: "يجمع دائرته في إنسان حيوان جماد",
+};
 const QUESTION_ART = require("../assets/composer/question.png");
 
 /**

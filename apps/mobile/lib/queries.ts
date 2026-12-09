@@ -38,9 +38,11 @@ export type Person = {
 };
 
 /** لعبةٌ داخل اللحظة (القاعدة ٥٤١) — اكس او: «.» فارغة، «X» المضيف، «O» الخصم. */
+export type GamePerson = { id: string; name: string; avatarMediaId: string | null; frame: Person["frame"] };
+
 export type GameState = {
   id: string;
-  kind: "XO";
+  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS";
   board: string;
   status: "WAITING" | "PLAYING" | "DONE";
   turnId: string | null;
@@ -51,8 +53,26 @@ export type GameState = {
   guestWins: number;
   draws: number;
   updatedAt: string;
-  host: { id: string; name: string; avatarMediaId: string | null; frame: Person["frame"] };
-  guest: { id: string; name: string; avatarMediaId: string | null; frame: Person["frame"] } | null;
+  host: GamePerson;
+  guest: GamePerson | null;
+  /** مقاعدُ الألعاب الجماعيّة (القاعدة ٥٤٣) — فارغةٌ في لعبتي الاثنين. */
+  players?: {
+    seat: number;
+    score: number;
+    submitted: boolean;
+    started: boolean;
+    words?: string[];
+    points?: number[];
+    user: GamePerson;
+  }[];
+  /** النقاط: مالكُ كلّ مربّع (رقمُ مقعده أو «.») وعددُ مربّعات كلّ مقعد. */
+  boxes?: string;
+  boxCounts?: number[];
+  /** إنسان حيوان جماد: الحرفُ لمن كشفه، والخانات، ووقتُ كلّ لاعب، وما بقي لك. */
+  letter?: string | null;
+  categories?: string[];
+  seconds?: number;
+  myLeft?: number | null;
   /** يُتاح لك أن تنضمّ وتلعب — من `/v1/games/:id` وحده. */
   canPlay?: boolean;
 };

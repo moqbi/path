@@ -7,7 +7,12 @@ const FIELD =
   "rounded-xl border border-line bg-card px-4 text-[13.5px] text-ink outline-none focus:border-clay";
 const SOLID = { background: "var(--color-clay)", color: "var(--color-on-brand)" } as const;
 
-const GAMES = [{ kind: "XO" as const, name: "اكس او", about: "لاعبان · بالدور — أوّل من ينضمّ من دائرة الناشر يلعب معه" }];
+const GAMES = [
+  { kind: "XO" as const, name: "اكس او", about: "لاعبان · بالدور — أوّل من ينضمّ من دائرة الناشر يلعب معه" },
+  { kind: "CONNECT4" as const, name: "كونكت فور", about: "لاعبان · بالدور — القطعةُ تسقط في العمود، وأربعةٌ في صفٍّ تفوز" },
+  { kind: "DOTS" as const, name: "النقاط والمربعات", about: "٢–٤ لاعبين · بالدور — من يُغلق مربّعاً يأخذه ويلعب ثانية، وأيُّ جالسٍ يبدأ" },
+  { kind: "LETTERS" as const, name: "إنسان حيوان جماد", about: "٢–٤ لاعبين · حرفٌ للجولة ودقيقةٌ لكلّ لاعبٍ من ساعة يكشفه — عشر للفريدة وخمس للمكرّرة" },
+];
 
 const ACCESS = [
   { value: "OFF", label: "مطفأة", hint: "لا أحد — ومن يضغط «ألعاب» يرى «راح تتاح قريباً»" },
@@ -17,7 +22,7 @@ const ACCESS = [
 ] as const;
 
 /**
- * قسمُ الألعاب (القاعدة ٥٤١): لكلّ لعبةٍ من يلعبها — للاختبار قبل أن تُتاح للجميع.
+ * قسمُ الألعاب (القاعدتان ٥٤١ و٥٤٣): لكلّ لعبةٍ من يلعبها — للاختبار قبل أن تُتاح للجميع.
  * ومن لا تُتاح له يرى نافذة «قريباً»، والخادمُ يرفض إنشاءه وانضمامه.
  */
 export async function GamesSection() {

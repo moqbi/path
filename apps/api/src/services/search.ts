@@ -1,4 +1,5 @@
 import { prisma, Prisma, type MomentKind } from "@athar/db";
+import { knownWhere } from "../lib/client-kinds";
 import { momentsByIds, TOGETHER_KINDS } from "./feed";
 import { circleIds, visibleAuthors, visibleWhere } from "./visibility";
 
@@ -95,7 +96,7 @@ export async function search(userId: string, raw: string, hide: MomentKind[] = [
   const rows = candidates.length
     ? await prisma.moment.findMany({
         where: {
-          AND: [visible, { id: { in: candidates.map((row) => row.id) } }, hide.length ? { kind: { notIn: hide } } : {}],
+          AND: [visible, { id: { in: candidates.map((row) => row.id) } }, knownWhere(hide) as Prisma.MomentWhereInput],
         },
         select: { id: true, placeName: true, placeCity: true },
         orderBy: { createdAt: "desc" },

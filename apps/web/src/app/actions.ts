@@ -3422,7 +3422,8 @@ export async function saveRateCard(formData: FormData): Promise<AdminResult> {
  */
 export async function saveGameSetting(kind: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
   await requireAdmin();
-  if (kind !== "XO") return { error: "لعبة غير معروفة" };
+  if (kind !== "XO" && kind !== "CONNECT4" && kind !== "DOTS" && kind !== "LETTERS") return { error: "لعبة غير معروفة" };
+  const game = kind as "XO" | "CONNECT4" | "DOTS" | "LETTERS";
   const access = String(formData.get("access") ?? "");
   if (!["OFF", "STAFF", "TESTERS", "ALL"].includes(access)) return { error: "اختر من يلعب" };
   const raw = String(formData.get("testers") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
@@ -3435,8 +3436,8 @@ export async function saveGameSetting(kind: string, _prev: AdminResult, formData
   const missing = numbers.filter((n) => !found.some((row) => row.memberNo === n));
   if (missing.length) return { error: `لا حساب برقم ${missing.join("، ")}` };
   await prisma.gameSetting.upsert({
-    where: { kind: "XO" },
-    create: { kind: "XO", access: access as "OFF", testers: numbers },
+    where: { kind: game },
+    create: { kind: game, access: access as "OFF", testers: numbers },
     update: { access: access as "OFF", testers: numbers },
   });
   revalidatePath("/admin", "layout");
