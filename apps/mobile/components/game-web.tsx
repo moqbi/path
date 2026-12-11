@@ -12,7 +12,7 @@ import { GAMES_HTML } from "../lib/games-html";
 import type { GameState } from "../lib/queries";
 
 /**
- * الطاولةُ في WebView (القاعدة ٥٥٤): صفحةُ `apps/games-ui` مدموجةٌ في التطبيق نصّاً، فتصل بتحديث
+ * الطاولةُ في WebView (القاعدة ٥٥٤): صفحةُ اللعبة نفسها من `apps/games-ui` — لكلّ لعبةٍ صفحتُها — مدموجةٌ في التطبيق نصّاً، فتصل بتحديث
  * OTA ولا تطلب شيئاً من الشبكة. **الصفحةُ لا تحمل توكناً ولا تكلّم الخادم**: الحالُ تصل من هنا
  * كما ردّها الخادم — بالخطّ الحيّ (`useGame` ← `lib/live`) وسؤالِه الاحتياطيّ — والصفحةُ ترسل
  * «افعل» فينادي التطبيقُ الخادمَ بجلسته ثمّ يرسل الحالَ الجديدة. والصورُ تُجلب هنا بالتوكن
@@ -166,7 +166,7 @@ export function GameWeb({
     <View style={{ flex: 1, backgroundColor: "#0B1620" }}>
       <WebView
         ref={web}
-        source={{ html: GAMES_HTML }}
+        source={{ html: GAMES_HTML[game.kind] ?? GAMES_HTML.XO }}
         originWhitelist={["about:blank"]}
         onMessage={(e) => void onMessage(e)}
         // الصفحةُ لا تفتح شيئاً خارجها: كلُّ تنقّلٍ غيرُ الصفحة نفسها يُردّ.

@@ -113,7 +113,7 @@ function Results({ game, cats }: { game: Game; cats: string[] }) {
     <div className="results">
       {game.letter ? <div className="letter-card small"><span>{game.letter}</span></div> : null}
       {players.map((p) => (
-        <div key={`r${p.seat}`} className="result">
+        <div key={`r${p.seat}`} className="result-row">
           <div className="result-head">
             <Chip person={p.user} tint={SEAT_COLORS[p.seat]} score={p.score} />
           </div>

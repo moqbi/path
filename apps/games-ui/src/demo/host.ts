@@ -287,7 +287,7 @@ export function host(msg: ToHost) {
       ok();
     }, 160);
   } else if (msg.type === "new") start(msg.kind as Kind);
-  else if (msg.type === "ready") deliver({ type: "init", me: "me", top: 0, bottom: 64 });
+  else if (msg.type === "ready") deliver({ type: "init", me: "me", top: 0, bottom: 0 });
 }
 
 /** للعرض وحده: ينهي الجولة بفوزك فيُرى مشهدُ الفوز في أيّ لعبة. */

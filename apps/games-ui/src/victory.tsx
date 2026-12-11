@@ -82,7 +82,49 @@ function confetti(canvas: HTMLCanvasElement | null, key: string) {
   requestAnimationFrame(step);
 }
 
-export function Victory({ game }: { game: Game }) {
+/** إكليلُ غارٍ ذهبيّ حول صورة الفائز. */
+function Laurel({ size }: { size: number }) {
+  const leaves = (side: 1 | -1) =>
+    Array.from({ length: 7 }, (_, n) => {
+      const a = (Math.PI * (0.62 + n * 0.115)) * side;
+      const x = 50 + Math.sin(a) * 42;
+      const y = 52 - Math.cos(a) * 42;
+      const rot = (a * 180) / Math.PI + (side === 1 ? 35 : -35);
+      return <ellipse key={`${side}${n}`} cx={x} cy={y} rx="5.5" ry="11" transform={`rotate(${rot} ${x} ${y})`} fill="url(#leaf)" stroke="#7a5310" stroke-width="1.1" />;
+    });
+  return (
+    <svg className="laurel" viewBox="0 0 100 100" style={{ width: `${size}px`, height: `${size}px` }}>
+      <defs>
+        <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8" /><stop offset=".5" stop-color="#f6c94a" /><stop offset="1" stop-color="#c48b16" /></linearGradient>
+      </defs>
+      {leaves(1)}
+      {leaves(-1)}
+      <path d="M44 93 Q50 88 56 93" stroke="#c48b16" stroke-width="3" fill="none" stroke-linecap="round" />
+    </svg>
+  );
+}
+
+/** رقمُ كلّ لاعبٍ في هذه اللعبة — يُكتب على صورته حيث له معنى. */
+function badgeOf(game: Game, p: Person): number | null {
+  if (game.kind === "XO" || game.kind === "CONNECT4") return p.id === game.host.id ? game.hostWins : game.guestWins;
+  const seat = game.players?.find((x) => x.user.id === p.id);
+  if (!seat) return null;
+  if (game.kind === "DOTS") return game.boxCounts?.[seat.seat] ?? 0;
+  if (game.kind === "LETTERS") return seat.score;
+  if (game.kind === "LUDO" && game.ludo) {
+    const sorted = [...(game.players ?? [])].sort((a, b) => a.seat - b.seat);
+    const c = game.ludo.colors[sorted.findIndex((x) => x.user.id === p.id)];
+    return c === undefined ? null : game.ludo.pos[c].filter((x) => x >= 56).length;
+  }
+  return null;
+}
+
+/**
+ * شاشةُ النتيجة (القاعدة ٥٥٦) في كلّ لعبة: شريطٌ في رأسها — فوز أو هزيمة أو تعادل — ثمّ اللاعبون
+ * بصورهم ورقمِ كلٍّ في اللعبة، والفائزُ بإكليل غار، ثمّ النتيجة، ثمّ «إعادة المباراة» و«مشاركة النتيجة»
+ * و«رجوع». والقصاصاتُ تتساقط مرّةً للفائز. **ولا مستويات ولا نقاط خبرة**: مؤجَّلةٌ بقرار المالك.
+ */
+export function Result({ game }: { game: Game }) {
   const winners = winnersOf(game);
   const mine = winners.some((p) => p.id === store.me);
   const seated = seatedIn(game);
@@ -93,46 +135,47 @@ export function Victory({ game }: { game: Game }) {
     send({ type: "party-off" });
     rerender();
   };
-  const title = !winners.length ? "تعادل" : mine ? (winners.length > 1 ? "فزتم!" : "فزت!") : winners.length > 1 ? `فاز ${winners.map((p) => p.name).join(" و")}` : `فاز ${winners[0].name}`;
+  const tone = !winners.length ? "draw" : !seated ? "done" : mine ? "win" : "loss";
+  const label = { draw: "تعادل", done: "انتهت", win: "فوز", loss: "هزيمة" }[tone];
+  const everyone = seats(game);
+  const big = everyone.length > 2 ? 62 : 92;
+  const line =
+    tone === "win" ? (winners.length > 1 ? "فزتم! مبروك" : "فزت! مبروك")
+      : tone === "loss" ? `فاز ${winners.map((p) => p.name).join(" و")} — المرّة الجاية لك`
+        : tone === "draw" ? "ما فاز أحد هالمرّة" : `فاز ${winners.map((p) => p.name).join(" و")}`;
   return (
-    <div className="victory">
-      <canvas className="confetti" ref={(el: HTMLCanvasElement) => setTimeout(() => confetti(el, key), 30)} />
-      <div className="v-card">
-        {winners.length ? (
-          <div className="v-stage">
-            <svg className={`rays${store.reduce ? "" : " spin6"}`} viewBox="-50 -50 100 100">
-              {Array.from({ length: 12 }, (_, i) => {
-                const a = (i / 12) * Math.PI * 2;
-                const b = a + Math.PI / 12 / 1.4;
-                return <path key={`r${i}`} d={`M0 0L${50 * Math.cos(a)} ${50 * Math.sin(a)}L${50 * Math.cos(b)} ${50 * Math.sin(b)}z`} />;
-              })}
-            </svg>
-            <svg className="trophy rise" viewBox="0 0 96 96">
-              <defs>
-                <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A" /><stop offset=".5" stop-color="#F6B93B" /><stop offset="1" stop-color="#C9861A" /></linearGradient>
-              </defs>
-              <path d="M22 18h52v10c0 17-11 30-26 32C33 58 22 45 22 28z" fill="url(#cup)" />
-              <path d="M22 22H12c0 13 7 21 16 22M74 22h10c0 13-7 21-16 22" fill="none" stroke="url(#cup)" stroke-width="5" stroke-linecap="round" />
-              <rect x="43" y="58" width="10" height="12" fill="#D99A23" />
-              <path d="M32 70h32l4 10H28z" fill="url(#cup)" />
-              <rect x="26" y="80" width="44" height="6" rx="3" fill="#B57716" />
-              <path d="M34 24c0 10 4 18 10 22" fill="none" stroke="#FFF3C8" stroke-width="3" stroke-linecap="round" opacity=".7" />
-            </svg>
+    <div className="result-wrap">
+      {mine ? <canvas className="confetti" ref={(el: HTMLCanvasElement) => setTimeout(() => confetti(el, key), 30)} /> : null}
+      <div className={`result tone-${tone}`}>
+        <div className="result-pill">{label}</div>
+        <div className={`result-people n${Math.min(everyone.length, 4)}`}>
+          {everyone.map((p) => {
+            const won = winners.some((w) => w.id === p.id);
+            const badge = badgeOf(game, p);
+            return (
+              <div key={`r${p.id}`} className={`result-person${won ? " won" : ""}`}>
+                <div className="result-face" style={{ width: `${big + 28}px`, height: `${big + 28}px` }}>
+                  {won ? <Laurel size={big + 30} /> : null}
+                  <Face person={p} size={big} ring={won ? "#E9B44C" : "#5d6f78"} />
+                  {badge !== null ? <span className="result-badge">{ar(badge)}</span> : null}
+                </div>
+                <b>{p.id === store.me ? "أنت" : p.name}</b>
+              </div>
+            );
+          })}
+        </div>
+        <div className="result-panel">
+          <p className="result-line">{line}</p>
+          <p className="result-kind">{NAMES[game.kind]}</p>
+          <p className="result-score">{scoreLine(game)}</p>
+          <div className="result-actions">
+            {seated || game.canPlay ? <button className="btn btn-gold" onClick={() => send({ type: "new", kind: game.kind })}>إعادة المباراة</button> : null}
+            {seated && !game.closedAt ? (
+              <button className="btn btn-gold" disabled={store.busy !== null} onClick={() => void act("finish")}>{store.busy === "finish" ? <span className="spin" /> : "مشاركة النتيجة"}</button>
+            ) : game.closedAt ? <span className="result-done">✓ نُشرت في اللحظات</span> : null}
           </div>
-        ) : (
-          <div className="v-draw">🤝</div>
-        )}
-        <div className="v-faces">
-          {(winners.length ? winners : seats(game)).map((p) => <Face key={`w${p.id}`} person={p} size={winners.length > 1 ? 58 : 76} ring="#F6B93B" />)}
         </div>
-        <h2>{title}</h2>
-        <p className="v-sub">{NAMES[game.kind]} · {scoreLine(game)}</p>
-        <div className="v-actions">
-          {seated && !game.closedAt ? <button className="btn btn-gold" disabled={store.busy !== null} onClick={() => void act("finish")}>{store.busy === "finish" ? <span className="spin" /> : "شارك النتيجة في اللحظات"}</button> : null}
-          {game.closedAt ? <p className="v-done">✓ نُشرت النتيجة في اللحظات</p> : null}
-          {seated || game.canPlay ? <button className="btn btn-dark" onClick={() => send({ type: "new", kind: game.kind })}>لعبة جديدة</button> : null}
-          <button className="btn btn-ghost" onClick={close}>شوف اللوحة</button>
-        </div>
+        <button className="btn btn-silver" onClick={close}>رجوع</button>
       </div>
     </div>
   );

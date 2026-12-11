@@ -14,7 +14,7 @@ export type ToHost =
   | { type: "party-off" };
 
 export type FromHost =
-  | { type: "init"; me: string; top?: number; bottom?: number; reduce?: boolean }
+  | { type: "init"; me: string; top?: number; bottom?: number; reduce?: boolean; pieces?: Record<string, string> }
   | { type: "state"; game: Game; live?: boolean; avatars?: Record<string, string> }
   | { type: "celebrate" }
   | { type: "result"; id: number; ok: boolean; error?: string };
@@ -30,6 +30,8 @@ export const store = {
   busy: null as string | null,
   error: null as string | null,
   party: false,
+  /** صورُ الأحجار لكلّ لون (`data:` أو رابطٌ من الصفحة نفسها) — تُبدَّل بلا لمس الطاولة. فارغةً تُرسم الأحجارُ المرسومة. */
+  pieces: {} as Record<string, string>,
   /** حالُ الواجهة لكلّ لعبة (الورقةُ المختارة…) — تُمسح مع كلّ نسخةٍ جديدةٍ من اللوحة. */
   ui: {} as Record<string, any>,
   uiKey: "",
@@ -88,6 +90,7 @@ export function receive(msg: FromHost) {
     store.top = msg.top ?? store.top;
     store.bottom = msg.bottom ?? store.bottom;
     if (msg.reduce !== undefined) store.reduce = msg.reduce;
+    if (msg.pieces) store.pieces = msg.pieces;
   } else if (msg.type === "state") {
     store.game = msg.game;
     store.live = Boolean(msg.live);

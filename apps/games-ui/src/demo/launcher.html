@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ألعاب آثار — مشاهدة حية</title>
+<meta name="claude:search" content="مشاهدة حية لألعاب آثار: نافذة ألعاب زجاجية تفتح كل لعبة في صفحتها — لودو وبلوت وجاكارو واكس او وكونكت فور والنقاط وإنسان حيوان جماد — على طاولات رملية بسجاد وطين، ضد لاعبين آليين، مع شاشة النتيجة. Live demo of a Ludo board, card games and a results screen.">
+<style>
+/* VOICE: لعبة عائليّة دافئة. IDEA: نافذة الألعاب الزجاجيّة نفسها في التطبيق. PICTURE: النافذة فوق خطٍّ زمنيٍّ مغبَّش.
+   COLOUR: زجاجٌ داكن وذهبُ الأزرار. TYPE: خطُّ النظام العربيّ. LAYOUT: نافذةٌ في الوسط، واللعبةُ بملء الشاشة. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;color:#fff;overflow:hidden;
+  background:radial-gradient(70% 50% at 30% 20%,#c7a77c,transparent),radial-gradient(60% 60% at 80% 80%,#6d8aa3,transparent),#2c2f35}
+.bg{position:fixed;inset:0;filter:blur(14px);opacity:.75;pointer-events:none}
+.bg div{position:absolute;border-radius:24px;background:#f5f1ea}
+.sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,520px);max-height:94vh;overflow:auto;padding:12px 18px 18px;border-radius:34px;
+  background:linear-gradient(160deg,rgba(70,72,80,.78),rgba(40,42,48,.82));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.grab{width:46px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 12px}
+.top{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.dice{width:54px;height:54px;border-radius:27px;background:rgba(255,255,255,.1);display:grid;place-items:center;flex:none}
+.top h1{margin:0;font-size:24px}.top p{margin:3px 0 0;color:rgba(255,255,255,.7);font-size:14px}
+.note{margin:12px 2px 4px;font-size:12.5px;color:#f6d27a;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px;border-radius:24px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);cursor:pointer;width:100%;color:inherit;font:inherit;text-align:start}
+.row:hover{background:rgba(255,255,255,.11)}.row:focus-visible{outline:3px solid #f6d27a}
+.ico{width:58px;height:58px;border-radius:15px;flex:none;display:grid;place-items:center;overflow:hidden}
+.txt{flex:1}.txt b{display:block;font-size:19px}.txt span{font-size:13px;color:rgba(255,255,255,.68)}
+.go{flex:none;height:44px;padding:0 20px;border-radius:22px;background:#e9b44c;color:#2c2416;font-weight:900;display:grid;place-items:center}
+.new{font-size:10.5px;font-weight:900;background:#ff7a5a;color:#fff;border-radius:8px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
+#stage{position:fixed;inset:0;display:none;background:#e7c48c}
+#stage.on{display:block}
+#stage iframe{width:100%;height:100%;border:0;display:block}
+#win{position:fixed;top:14px;left:14px;z-index:5;height:40px;padding:0 14px;border-radius:20px;border:2px solid #1f140c;background:#fff3d6;color:#3b2412;font:inherit;font-weight:900;font-size:13px;cursor:pointer;display:none}
+#stage.on~#win{display:block}
+</style></head><body>
+<div class="bg"><div style="left:6%;top:8%;width:60%;height:120px"></div><div style="left:30%;top:32%;width:62%;height:180px"></div><div style="left:8%;top:62%;width:70%;height:160px"></div></div>
+<div class="sheet" role="dialog" aria-label="الألعاب">
+  <div class="grab"></div>
+  <div class="top">
+    <div class="dice"><svg width="32" height="32" viewBox="0 0 32 32"><rect x="3" y="9" width="15" height="15" rx="3" fill="#cfd6e6" transform="rotate(-12 10 16)"/><rect x="13" y="5" width="15" height="15" rx="3" fill="#f07ea8" transform="rotate(14 20 12)"/><circle cx="20" cy="12" r="1.6" fill="#2c2416"/><circle cx="16" cy="9" r="1.4" fill="#2c2416"/><circle cx="24" cy="15" r="1.4" fill="#2c2416"/><circle cx="8" cy="18" r="1.4" fill="#2c2416"/><circle cx="12" cy="14" r="1.4" fill="#2c2416"/></svg></div>
+    <div><h1>الألعاب</h1><p>انشر لعبة، ومن ينضمّ من دائرتك يلعب معك</p></div>
+  </div>
+  <p class="note">مشاهدة حية: كل لعبة تفتح صفحتها، وتلعب فيها ضد لاعبين آليين بنفس قوانين الخادم.</p>
+  <div id="list"></div>
+</div>
+<div id="stage"><iframe id="frame" title="اللعبة"></iframe></div>
+<button id="win" type="button">🏆 جرّب شاشة الفوز</button>
+<script>
+{
+const G=[
+ ["ludo","لودو","٢–٤ لاعبين · نردٌ يتدحرج وأربعةُ أحجار",true,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#c88b58"/><rect x="3" y="3" width="22" height="22" rx="3" fill="#E9A21F"/><rect x="33" y="3" width="22" height="22" rx="3" fill="#FF7A5A"/><rect x="33" y="33" width="22" height="22" rx="3" fill="#3DA5D9"/><rect x="3" y="33" width="22" height="22" rx="3" fill="#6DBF73"/><path d="M29 22L36 29L29 36L22 29Z" fill="#f6d27a" stroke="#6b3f1d"/><circle cx="14" cy="14" r="5" fill="#e6b585"/><circle cx="44" cy="44" r="5" fill="#e6b585"/></svg>'],
+ ["baloot","بلوت","٤ لاعبين · صن وحكم والمشاريع",true,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#1A5A43"/><g transform="rotate(-14 22 30)"><rect x="12" y="14" width="22" height="31" rx="4" fill="#fffdf6"/><text x="23" y="35" font-size="13" font-weight="900" text-anchor="middle" fill="#c8322a">A♥</text></g><g transform="rotate(12 36 30)"><rect x="26" y="13" width="22" height="31" rx="4" fill="#fffdf6"/><text x="37" y="34" font-size="13" font-weight="900" text-anchor="middle" fill="#1b2733">J♠</text></g></svg>'],
+ ["jackaroo","جاكارو","٢ أو ٤ لاعبين · فريقان · أوراقٌ وأحجار",false,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#6b3f1d"/><rect x="4" y="4" width="50" height="50" rx="10" fill="#1E5A45"/><circle cx="14" cy="14" r="5" fill="#E9A21F"/><circle cx="44" cy="14" r="5" fill="#3DA5D9"/><circle cx="14" cy="44" r="5" fill="#6DBF73"/><circle cx="44" cy="44" r="5" fill="#FF7A5A"/><rect x="21" y="18" width="16" height="22" rx="3" fill="#fffdf6"/><text x="29" y="34" font-size="12" font-weight="900" text-anchor="middle" fill="#1b2733">J</text></svg>'],
+ ["xo","اكس او","لاعبان · بالدور · ثلاثة في صف",false,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#1c3f66"/><path d="M21 10v38M37 10v38M10 21h38M10 37h38" stroke="#f6d27a" stroke-width="3" opacity=".7"/><path d="M11 11l7 7M18 11l-7 7" stroke="#F6B93B" stroke-width="3.5" stroke-linecap="round"/><circle cx="29" cy="29" r="4.5" fill="none" stroke="#FF7A5A" stroke-width="3.5"/><path d="M40 40l7 7M47 40l-7 7" stroke="#F6B93B" stroke-width="3.5" stroke-linecap="round"/></svg>'],
+ ["connect4","كونكت فور","لاعبان · بالدور · أربعة في صف",false,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#2D5FA8"/><g fill="#173A73"><circle cx="12" cy="12" r="5"/><circle cx="24" cy="12" r="5"/><circle cx="36" cy="12" r="5"/><circle cx="48" cy="12" r="5"/><circle cx="12" cy="24" r="5"/><circle cx="24" cy="24" r="5"/><circle cx="48" cy="24" r="5"/><circle cx="12" cy="36" r="5"/><circle cx="48" cy="36" r="5"/></g><circle cx="36" cy="24" r="5" fill="#FF7A5A"/><circle cx="24" cy="36" r="5" fill="#F6B93B"/><circle cx="36" cy="36" r="5" fill="#FF7A5A"/><circle cx="12" cy="48" r="5" fill="#F6B93B"/><circle cx="24" cy="48" r="5" fill="#FF7A5A"/><circle cx="36" cy="48" r="5" fill="#F6B93B"/><circle cx="48" cy="48" r="5" fill="#F6B93B"/></svg>'],
+ ["dots","النقاط والمربعات","٢–٤ لاعبين · من يُغلق المربّع يأخذه",false,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#fffaf0"/><rect x="12" y="12" width="17" height="17" fill="#E9A21F" opacity=".35"/><path d="M12 12h17v17H12z" fill="none" stroke="#E9A21F" stroke-width="3"/><path d="M29 12h17" stroke="#FF7A5A" stroke-width="3"/><path d="M46 12v17" stroke="#3DA5D9" stroke-width="3"/><g fill="#1b2733"><circle cx="12" cy="12" r="3"/><circle cx="29" cy="12" r="3"/><circle cx="46" cy="12" r="3"/><circle cx="12" cy="29" r="3"/><circle cx="29" cy="29" r="3"/><circle cx="46" cy="29" r="3"/><circle cx="12" cy="46" r="3"/><circle cx="29" cy="46" r="3"/><circle cx="46" cy="46" r="3"/></g></svg>'],
+ ["letters","إنسان حيوان جماد","٢–٤ لاعبين · حرفٌ ودقيقةٌ لكلٍّ",false,'<svg viewBox="0 0 58 58" width="58" height="58"><rect width="58" height="58" fill="#22394d"/><rect x="11" y="9" width="36" height="40" rx="7" fill="#0f1f2d" stroke="#f6b93b" stroke-width="2"/><text x="29" y="40" font-size="26" font-weight="900" text-anchor="middle" fill="#F6B93B">ح</text></svg>'],
+];
+const list=document.getElementById("list"),stage=document.getElementById("stage"),frame=document.getElementById("frame");
+list.innerHTML=G.map(([f,n,d,isNew,ico])=>`<button class="row" type="button" data-f="${f}"><span class="ico">${ico}</span><span class="txt"><b>${n}${isNew?'<span class="new">جديد</span>':''}</b><span>${d}</span></span><span class="go">العب</span></button>`).join("");
+list.addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;frame.src=b.dataset.f+".html";stage.classList.add("on")});
+addEventListener("message",e=>{if(e.data&&e.data.demo==="close"){stage.classList.remove("on");frame.src="about:blank"}});
+document.getElementById("win").addEventListener("click",()=>frame.contentWindow&&frame.contentWindow.postMessage({demo:"win"},"*"));
+}
+</script></body></html>
