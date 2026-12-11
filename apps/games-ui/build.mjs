@@ -39,4 +39,6 @@ for (const [kind, file] of Object.entries(GAMES))
   await writeFile(resolve(here, `dist/${file}.html`), page(await bundle(`src/demo/${file}.ts`, { __KIND__: JSON.stringify(kind) }), `${NAMES[kind]} — مشاهدة حية`, false));
 const launcher = (await readFile(resolve(here, "src/demo/launcher.html"), "utf8"));
 await writeFile(resolve(here, "dist/index.html"), launcher);
+// أشكالُ الطاولات المقترحة (القاعدة ٥٥٨) — صفحةُ مقارنةٍ لا تدخل التطبيق.
+await writeFile(resolve(here, "dist/styles.html"), await readFile(resolve(here, "src/demo/styles.html"), "utf8"));
 console.log(Object.entries(pages).map(([k, v]) => `${k} ${(v.length / 1024).toFixed(0)}KB`).join(" · "));

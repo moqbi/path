@@ -152,56 +152,67 @@ const PIPS: Record<number, number[][]> = {
 };
 /** دورانُ المكعّب الذي يُري كلَّ وجهٍ أمامه. */
 const FACE: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
-const die = { el: null as HTMLElement | null, rx: 180, ry: 0, spin: 0, raf: 0, since: 0, settleAt: 0, face: 6 };
+/** لكلّ لونٍ نردُه في ركنه — لا مكعّبٌ واحدٌ ينتقل بين الأركان. */
+type DieState = { el: HTMLElement | null; rx: number; ry: number; raf: number; since: number; face: number };
+const dice: Record<number, DieState> = {};
+function dieOf(c: number): DieState {
+  return (dice[c] ??= { el: null, rx: 0, ry: 180, raf: 0, since: 0, face: 6 });
+}
 
-function paintDie(transition: string) {
-  if (!die.el) return;
-  die.el.style.transition = transition;
-  die.el.style.transform = `rotateX(${die.rx}deg) rotateY(${die.ry}deg)`;
+function paintDie(d: DieState, transition: string) {
+  if (!d.el) return;
+  d.el.style.transition = transition;
+  d.el.style.transform = `rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
 }
-function spinDie() {
-  if (die.raf || store.reduce) return;
-  die.since = performance.now();
+function spinDie(c: number) {
+  const d = dieOf(c);
+  if (d.raf || store.reduce) return;
+  d.since = performance.now();
   const tick = () => {
-    die.rx += 13;
-    die.ry += 17;
-    paintDie("none");
-    die.raf = requestAnimationFrame(tick);
+    d.rx += 13;
+    d.ry += 17;
+    paintDie(d, "none");
+    d.raf = requestAnimationFrame(tick);
   };
-  die.raf = requestAnimationFrame(tick);
+  d.raf = requestAnimationFrame(tick);
+  rerender();
 }
-/** يقف المكعّبُ على الوجه بعد دورةٍ أو دورتين — والدورانُ يبقى ثلثي ثانيةٍ على الأقلّ. */
-function landDie(value: number) {
+/** يقف المكعّبُ مستوياً على وجهه بعد دورةٍ أو دورتين — والدورانُ ثلثا ثانيةٍ على الأقلّ — ثمّ يسكن تماماً. */
+function landDie(c: number, value: number) {
+  const d = dieOf(c);
   const go = () => {
-    cancelAnimationFrame(die.raf);
-    die.raf = 0;
-    die.face = value;
+    cancelAnimationFrame(d.raf);
+    d.raf = 0;
+    d.face = value;
     const [fx, fy] = FACE[value] ?? FACE[6];
     const up = (now: number, f: number) => Math.ceil((now + 540) / 360) * 360 + f;
-    // يقف مستوياً على وجهه — لا بزاوية.
-    die.rx = up(die.rx, fx);
-    die.ry = up(die.ry, fy);
-    paintDie(store.reduce ? "none" : "transform .95s cubic-bezier(.15,.85,.25,1.08)");
+    d.rx = up(d.rx, fx);
+    d.ry = up(d.ry, fy);
+    paintDie(d, store.reduce ? "none" : "transform .95s cubic-bezier(.15,.85,.25,1.08)");
+    // يُعاد الرسم ليسقط صنفُ «يتدحرج» — كان يبقى فيبقى المكعّبُ يقفز بلا نهاية.
+    rerender();
   };
-  const wait = Math.max(0, die.since + 650 - performance.now());
-  if (die.raf && wait) setTimeout(go, wait);
+  const wait = Math.max(0, d.since + 650 - performance.now());
+  if (d.raf && wait) setTimeout(go, wait);
   else go();
 }
 
-function Cube({ value, ready, onRoll }: { value: number; ready: boolean; onRoll: () => void }) {
+function Cube({ c, ready, onRoll }: { c: number; ready: boolean; onRoll: () => void }) {
+  const d = dieOf(c);
   return (
-    <button className={`cube-btn${ready ? " ready" : ""}`} disabled={!ready} aria-label={ready ? "ارمِ النرد" : `النرد ${value}`} onClick={onRoll}>
+    <button className={`cube-btn${ready ? " ready" : ""}`} disabled={!ready} aria-label={ready ? "ارمِ النرد" : `النرد ${d.face}`} onClick={onRoll}>
       <div className="cube-shadow" />
       <div
         className="cube"
         ref={(el: HTMLElement) => {
-          die.el = el;
-          if (!die.raf) {
-            const [fx, fy] = FACE[die.face] ?? FACE[6];
-            die.rx = fx;
-            die.ry = fy;
+          if (!el || d.el === el) return;
+          d.el = el;
+          if (!d.raf) {
+            const [fx, fy] = FACE[d.face] ?? FACE[6];
+            d.rx = fx;
+            d.ry = fy;
           }
-          paintDie("none");
+          paintDie(d, "none");
         }}
       >
         {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -239,6 +250,7 @@ let hopTimer = 0;
 let seenLast = "";
 let seenV = "";
 let wasMine = false;
+let seenTurnColor = -1;
 
 function track(ludo: LudoView) {
   const lastKey = ludo.last ? `${ludo.last.c}-${ludo.last.i}-${ludo.last.from}-${ludo.last.to}` : "";
@@ -262,13 +274,20 @@ function track(ludo: LudoView) {
           rerender();
         }, 150);
       }
-    } else if (lastKey === seenLast && ludo.die) {
-      // نسخةٌ جديدة بلا حجرٍ تحرّك: أحدٌ رمى — المكعّبُ يقف على رميته.
-      if (!die.raf) spinDie();
-      landDie(ludo.die);
+    } else if ((!lastKey || lastKey === seenLast) && ludo.die) {
+      // نسخةٌ جديدة بلا حجرٍ تحرّك — والرميةُ تمسح «آخر حركة» — فصاحبُ الدور السابق رمى: نردُه يقف على رميته.
+      const c = seenTurnColor >= 0 ? seenTurnColor : ludo.colors[ludo.turn];
+      if (!dieOf(c).raf) spinDie(c);
+      landDie(c, ludo.die);
     }
-  } else if (!seenV && ludo.die) die.face = ludo.die;
+  } else if (!seenV && ludo.die) dieOf(ludo.colors[ludo.turn]).face = ludo.die;
   seenV = ludo.v;
+  seenTurnColor = ludo.colors[ludo.turn];
+  // حارس: نردٌ يدور ولا طلبَ في الطريق يقف على آخر رقم — لا يدور بلا نهاية.
+  if (!store.busy) for (const c of ludo.colors) {
+    const d = dieOf(c);
+    if (d.raf && performance.now() - d.since > 2500) landDie(c, ludo.die || d.face);
+  }
   seenLast = lastKey;
 }
 
@@ -293,9 +312,9 @@ export function Ludo({ game }: { game: Game }) {
   wasMine = ludo.canRoll;
   const roll = () => {
     haptic("medium");
-    spinDie();
+    spinDie(turnColor);
     void act("ludo", { action: "roll", v: ludo.v }, "roll").then((ok) => {
-      if (!ok) landDie(die.face);
+      if (!ok) landDie(turnColor, dieOf(turnColor).face);
     });
   };
 
@@ -320,18 +339,18 @@ export function Ludo({ game }: { game: Game }) {
       <Card game={game} p={byColor(c)} c={c} ludo={ludo} on={!over && turnColor === c} />
     </div>
   );
-  // مكعّبٌ واحدٌ ينزلق إلى ركن صاحب الدور — العنصرُ نفسُه فلا تنقطع دحرجتُه حين ينتقل الدور.
-  const cube = (
-    <div key={`cube${over ? "x" : turnColor}`} className={`cube-float at-${over ? "x" : turnColor}${die.raf ? " rolling" : ""}`}>
-      <Cube value={ludo.die || 6} ready={ludo.canRoll && !store.busy} onRoll={roll} />
-    </div>
-  );
+  // نردٌ لكلّ لاعبٍ بجانب بطاقته: نردُ صاحب الدور يضيء، والبقيّةُ تُري آخرَ رميةٍ لهم.
+  const cube = (c: number) =>
+    over || !ludo.colors.includes(c) ? <div key={`cube${c}`} className="cube-float none" /> : (
+      <div key={`cube${c}`} className={`cube-float${dieOf(c).raf ? " rolling" : ""}${c === turnColor ? " on" : " idle"}`}>
+        <Cube c={c} ready={c === turnColor && ludo.canRoll && !store.busy} onRoll={roll} />
+      </div>
+    );
 
   return (
     <div className="game ludo-game">
       <div className="ludo-stage">
-        {cube}
-        <div className="prow">{slot(0)}{slot(1)}</div>
+        <div className="prow">{slot(0)}{cube(0)}{cube(1)}{slot(1)}</div>
         <div className="board-wrap ludo-wrap">
           <svg viewBox={`-6 -6 ${side + 12} ${side + 12}`} className="board ludo">
             <defs>
@@ -387,7 +406,7 @@ export function Ludo({ game }: { game: Game }) {
             )}
           </svg>
         </div>
-        <div className="prow">{slot(3)}{slot(2)}</div>
+        <div className="prow">{slot(3)}{cube(3)}{cube(2)}{slot(2)}</div>
       </div>
       <Hint text={hint} strong={myTurn} />
       {ludo.log ? <p className="sub">{ludo.log}</p> : null}

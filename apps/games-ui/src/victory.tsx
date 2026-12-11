@@ -82,24 +82,21 @@ function confetti(canvas: HTMLCanvasElement | null, key: string) {
   requestAnimationFrame(step);
 }
 
-/** إكليلُ غارٍ ذهبيّ حول صورة الفائز. */
-function Laurel({ size }: { size: number }) {
-  const leaves = (side: 1 | -1) =>
-    Array.from({ length: 7 }, (_, n) => {
-      const a = (Math.PI * (0.62 + n * 0.115)) * side;
-      const x = 50 + Math.sin(a) * 44;
-      const y = 51 - Math.cos(a) * 44;
-      const rot = (a * 180) / Math.PI + (side === 1 ? 35 : -35);
-      return <ellipse key={`${side}${n}`} cx={x} cy={y} rx="5" ry="9" transform={`rotate(${rot} ${x} ${y})`} fill="url(#leaf)" stroke="#7a5310" stroke-width="1.1" />;
-    });
+/** تاجٌ ذهبيّ فوق صورة الفائز (القاعدة ٥٥٨) — لا شيءَ حول الصورة يقصّها. */
+function Crown({ size }: { size: number }) {
   return (
-    <svg className="laurel" viewBox="0 0 100 100" style={{ width: `${size}px`, height: `${size}px` }}>
+    <svg className="crown" viewBox="0 0 100 70" style={{ width: `${size}px`, height: `${Math.round(size * 0.7)}px` }}>
       <defs>
-        <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8" /><stop offset=".5" stop-color="#f6c94a" /><stop offset="1" stop-color="#c48b16" /></linearGradient>
+        <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8" /><stop offset=".45" stop-color="#f6c94a" /><stop offset="1" stop-color="#c48b16" /></linearGradient>
       </defs>
-      {leaves(1)}
-      {leaves(-1)}
-      <path d="M44 93 Q50 88 56 93" stroke="#c48b16" stroke-width="3" fill="none" stroke-linecap="round" />
+      <path d="M8 58 L4 18 L28 38 L50 6 L72 38 L96 18 L92 58 Z" fill="url(#crownGold)" stroke="#7a5310" stroke-width="3" stroke-linejoin="round" />
+      <rect x="8" y="56" width="84" height="11" rx="4" fill="url(#crownGold)" stroke="#7a5310" stroke-width="3" />
+      <circle cx="4" cy="16" r="5" fill="#fff2a8" stroke="#7a5310" stroke-width="2.5" />
+      <circle cx="50" cy="5" r="5" fill="#fff2a8" stroke="#7a5310" stroke-width="2.5" />
+      <circle cx="96" cy="16" r="5" fill="#fff2a8" stroke="#7a5310" stroke-width="2.5" />
+      <circle cx="50" cy="42" r="6" fill="#e0453a" stroke="#7a5310" stroke-width="2" />
+      <circle cx="27" cy="48" r="4" fill="#3b8fd9" stroke="#7a5310" stroke-width="2" />
+      <circle cx="73" cy="48" r="4" fill="#3b8fd9" stroke="#7a5310" stroke-width="2" />
     </svg>
   );
 }
@@ -156,9 +153,9 @@ export function Result({ game }: { game: Game }) {
             const badge = badgeOf(game, p);
             return (
               <div key={`r${p.id}`} className={`result-person${won ? " won" : ""}`}>
-                {/* الإكليلُ حولَ الصورة لا فوقها: أوراقُه خارج حدّها، والصورةُ لا تُمسّ */}
-                <div className="result-face" style={{ width: `${Math.round(big * 1.62)}px`, height: `${Math.round(big * 1.62)}px` }}>
-                  {won ? <Laurel size={Math.round(big * 1.62)} /> : null}
+                {/* التاجُ فوق الصورة لا حولها: الصورةُ لا يقصّها شيء */}
+                <div className="result-face" style={{ width: `${big}px`, height: `${big}px`, marginTop: `${Math.round(big * 0.42)}px` }}>
+                  {won ? <Crown size={Math.round(big * 0.66)} /> : null}
                   <span className="result-photo" style={{ width: `${big}px`, height: `${big}px` }}>
                     <Face person={p} size={big - 8} />
                   </span>

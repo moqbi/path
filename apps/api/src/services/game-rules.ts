@@ -439,8 +439,9 @@ export function ludoMoves(state: LudoState, roll: number): { i: number; to: numb
   const color = state.colors[state.turn];
   const out: { i: number; to: number }[] = [];
   state.pos[color].forEach((p, i) => {
+    // الإخراجُ بأيّ رقم (بقرار المالك): الحجرُ يخرج إلى خانة بدايته.
     if (p === -1) {
-      if (roll === 6) out.push({ i, to: 0 });
+      out.push({ i, to: 0 });
       return;
     }
     if (p >= LUDO_HOME) return;

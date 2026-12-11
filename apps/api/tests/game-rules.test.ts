@@ -142,17 +142,18 @@ describe("جاكارو", () => {
 
 describe("لودو", () => {
   const names = ["أ", "ب", "ج", "د"];
-  it("باثنين لونان متقابلان، والستّةُ تُخرج", () => {
+  it("باثنين لونان متقابلان، والإخراجُ بأيّ رقم", () => {
     const s = ludoNew(2);
     expect(s.colors).toEqual([0, 2]);
-    expect(ludoMoves(s, 5)).toEqual([]);
+    expect(ludoMoves(s, 5)).toEqual([0, 1, 2, 3].map((i) => ({ i, to: 0 })));
     expect(ludoMoves(s, 6).length).toBe(4);
   });
   it("بلا حركة يمضي الدور، والستّةُ تعطي رميةً أخرى", () => {
     const s = ludoNew(2);
-    const a = ludoRoll(s, 3, names);
+    s.pos[0] = [LUDO_HOME, LUDO_HOME, LUDO_HOME, 53];
+    const a = ludoRoll(s, 5, names);
     expect(a.turn).toBe(1);
-    const b = ludoRoll(s, 6, names);
+    const b = ludoRoll(ludoNew(2), 6, names);
     expect(b.roll).toBe(6);
     const c = ludoMove(b, 0, names)!;
     expect(c.pos[0][0]).toBe(0);

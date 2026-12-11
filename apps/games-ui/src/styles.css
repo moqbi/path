@@ -315,7 +315,7 @@ input { font: inherit; }
 /* ── لودو (القاعدة ٥٥٦) ─────────────────────────────────────────────── */
 .ludo-game { gap: 10px; }
 .ludo-stage { position: relative; display: flex; flex-direction: column; gap: 8px; direction: ltr; width: min(100%, 480px); margin: 0 auto; }
-.prow { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; height: 62px; }
+.prow { display: grid; grid-template-columns: 1fr 54px 54px 1fr; gap: 5px; height: 62px; align-items: center; }
 .pslot { min-width: 0; }
 .pcard { height: 62px; display: flex; align-items: center; gap: 9px; padding: 0 12px 0 6px; border-radius: 18px; direction: rtl;
   background: rgba(43,36,32,.9); border: 3px solid color-mix(in srgb, var(--tint) 50%, transparent); color: #fdfcf8;
@@ -324,7 +324,7 @@ input { font: inherit; }
 .pcard.ghost { visibility: hidden; }
 .pcard-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pcard-text b { font-size: 13.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pcard-text span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #e9dccb; font-weight: 700; white-space: nowrap; }
+.pcard-text span { display: block; font-size: 12px; color: #e9dccb; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini { width: 14px; height: 14px; flex: none; }
 .ludo-wrap { width: 100%; margin: 0; }
 .piece { transition: transform .17s cubic-bezier(.3,1.2,.5,1); cursor: pointer; }
@@ -336,13 +336,11 @@ input { font: inherit; }
 @keyframes land { 0% { transform: scale(1.25); } 60% { transform: scale(.92); } }
 .halo { fill: none; stroke-width: 3; stroke-dasharray: 5 4; opacity: .95; animation: ringSpin 2.4s linear infinite; transform-box: fill-box; transform-origin: center; }
 
-.cube-float { position: absolute; z-index: 5; width: 72px; height: 62px; display: grid; place-items: center; top: 0; left: calc(50% - 72px); }
+.cube-float { position: relative; width: 54px; height: 62px; display: grid; place-items: center; transform: scale(.9); transition: opacity .25s, transform .25s; }
+.cube-float.idle { opacity: .5; transform: scale(.72); }
+.cube-float.none { visibility: hidden; }
 .cube-float.rolling .cube-btn { animation: tumble .32s ease-in-out infinite alternate; }
 @keyframes tumble { from { transform: translateY(0); } to { transform: translateY(-7px); } }
-.cube-float.at-1 { left: 50%; }
-.cube-float.at-3 { top: calc(100% - 62px); }
-.cube-float.at-2 { top: calc(100% - 62px); left: 50%; }
-.cube-float.at-x { display: none; }
 .cube-btn { position: relative; width: 58px; height: 58px; perspective: 420px; border-radius: 14px; padding: 0; }
 .cube-btn.ready::before { content: ""; position: absolute; inset: -9px; border-radius: 18px; border: 3px solid #f6d27a; animation: chipPulse 1.3s ease-out infinite; }
 .cube-shadow { position: absolute; left: 8px; right: 8px; bottom: -6px; height: 10px; border-radius: 50%; background: rgba(60,30,10,.35); filter: blur(3px); }
@@ -376,8 +374,6 @@ input { font: inherit; }
 .result-person { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; flex: 1; }
 .result-person b { font-size: 15px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result-face { position: relative; display: grid; place-items: center; }
-.laurel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; animation: laurel .6s .15s cubic-bezier(.2,1.5,.4,1) both; }
-@keyframes laurel { from { transform: translate(-50%, -50%) scale(.5) rotate(-20deg); opacity: 0; } }
 .result-badge { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px;
   display: grid; place-items: center; font-size: 17px; font-weight: 900; background: #f6c94a; color: #2c2416; border: 3px solid #fff; }
 .result-panel { background: #b7d0d4; border-radius: 22px; padding: 16px 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -427,7 +423,8 @@ input { font: inherit; }
 .phrase:active { background: rgba(246,185,59,.35); }
 .tray { padding-bottom: calc(var(--bottom) + 84px); }
 /* شاشةُ النتيجة: الصورةُ في قرصٍ والإكليلُ حوله */
-.result-face .laurel { z-index: 0; }
+.result-face .crown { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 14%); transform: translateX(-50%) rotate(-8deg); filter: drop-shadow(0 3px 3px rgba(60,35,10,.35)); animation: crown .6s .15s cubic-bezier(.2,1.5,.4,1) both; pointer-events: none; }
+@keyframes crown { from { transform: translateX(-50%) translateY(-30px) rotate(-30deg) scale(.4); opacity: 0; } }
 .result-photo { position: relative; z-index: 1; display: grid; place-items: center; border-radius: 50%; background: #2c3a42; padding: 4px; box-shadow: 0 6px 14px rgba(0,0,0,.2); }
 .result-person.won .result-photo { background: linear-gradient(160deg, #ffe68a, #e3a12c); }
 .result-photo .face { border: 0 !important; width: 100%; height: 100%; }
