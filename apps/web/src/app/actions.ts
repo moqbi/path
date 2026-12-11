@@ -9,7 +9,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { createSession, currentUser, destroySession, hashPassword, requirePanel, verifyPassword } from "@/lib/auth";
 import { HEX_COLOR, PALETTE_KEYS, paletteSpec, parsePalette } from "@/lib/theme";
-import { dropMedia, migrateToCloud, storeModerated, storeSiteShot, storeSticker, storeUpload } from "@/lib/media";
+import { dropMedia, migrateToCloud, storeClip, storeModerated, storeSiteShot, storeSticker, storeUpload } from "@/lib/media";
 import { cloudReady, deleteObjects, probeBucket } from "@/lib/storage";
 import { forgetWords } from "@/lib/moderation";
 import { clear, clientIp, hit, TOO_MANY } from "@/lib/rate-limit";
@@ -17,7 +17,7 @@ import { SUSPEND_HOURS } from "@/lib/suspend";
 import { DISCLOSURE_PURPOSES } from "@/lib/disclosure";
 import { isPlusDays, PLUS_LABEL } from "@/lib/plus";
 import { SITE_TEXT, type SiteKey } from "@/lib/site";
-import { DISCOVER_CONSENT_VERSION, ageOn, parseBirth, SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf, isGameSlot } from "@athar/shared";
+import { DISCOVER_CONSENT_VERSION, ageOn, parseBirth, SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf, isGameSlot, GAME_HEX, GAME_MUSIC_BYTES } from "@athar/shared";
 import { BLOG_CATEGORY_MAX, BLOG_EXCERPT_MAX, BLOG_TITLE_MAX, blockImages, blocksSchema, slugify, type Block } from "@/lib/blog-blocks";
 
 /*
@@ -3449,6 +3449,57 @@ export async function setGameAsset(kind: string, slot: string, formData: FormDat
   });
   if (before) await dropMedia([before.mediaId]).catch(() => {});
   revalidatePath("/admin", "layout");
+}
+
+/**
+ * موسيقى اللعبة (القاعدة ٥٦٠): MP3 أو M4A يُعاد بلا نهاية مكان الموسيقى المولَّدة. والصيغةُ من البايتات لا من
+ * `type` (القاعدة ١٨١) — رأسُ ID3 أو إطارُ MPEG، أو `ftyp` في M4A.
+ */
+export async function setGameMusic(kind: string, formData: FormData): Promise<string | null> {
+  const admin = await requireAdmin();
+  if (!isGameSlot(kind, "music")) return "لعبة غير معروفة";
+  const file = formData.get("audio");
+  if (!(file instanceof File) || file.size === 0) return "ما وصل الملف";
+  if (file.size > GAME_MUSIC_BYTES) return "الملف أكبر من ٢ ميغا — اختصره أو اخفض جودته";
+  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const mp3 = (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+  const m4a = head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70;
+  if (!mp3 && !m4a) return "يُقبل MP3 أو M4A فقط";
+  const typed = new File([file], mp3 ? "music.mp3" : "music.m4a", { type: mp3 ? "audio/mpeg" : "audio/mp4" });
+  const game = kind as "XO";
+  const before = await prisma.gameAsset.findUnique({ where: { kind_slot: { kind: game, slot: "music" } }, select: { mediaId: true } });
+  let media;
+  try {
+    media = await storeClip(admin.id, typed, "audio");
+  } catch (problem) {
+    return problem instanceof Error ? problem.message : "تعذّر الرفع";
+  }
+  await prisma.gameAsset.upsert({
+    where: { kind_slot: { kind: game, slot: "music" } },
+    create: { kind: game, slot: "music", mediaId: media.id },
+    update: { mediaId: media.id },
+  });
+  if (before) await dropMedia([before.mediaId]).catch(() => {});
+  revalidatePath("/admin", "layout");
+  return null;
+}
+
+/** ألوانُ اللاعبين الأربعة ولونُ اللمسة (القاعدة ٥٦٠) — «الأصل» يمحوها فتعود ألوانُ «ليل آثار». */
+export async function saveGameColors(kind: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  if (!isGameSlot(kind, "table")) return { error: "لعبة غير معروفة" };
+  const game = kind as "XO";
+  if (formData.get("reset")) {
+    await prisma.gameSetting.upsert({ where: { kind: game }, create: { kind: game, colors: [], accent: null }, update: { colors: [], accent: null } });
+    revalidatePath("/admin", "layout");
+    return { ok: "رجعت الألوان الأصلية" };
+  }
+  const colors = [0, 1, 2, 3].map((i) => String(formData.get(`c${i}`) ?? ""));
+  const accent = String(formData.get("accent") ?? "");
+  if (!colors.every((c) => GAME_HEX.test(c)) || !GAME_HEX.test(accent)) return { error: "الألوان بصيغة #RRGGBB" };
+  await prisma.gameSetting.upsert({ where: { kind: game }, create: { kind: game, colors, accent }, update: { colors, accent } });
+  revalidatePath("/admin", "layout");
+  return { ok: "تمّ الحفظ — يصل الطاولات خلال دقيقة" };
 }
 
 /** يُرجع الخانةَ إلى رسم «ليل آثار». */

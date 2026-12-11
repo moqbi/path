@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { saveGameSetting, setGameWord } from "@/app/actions";
+import { saveGameColors, saveGameSetting, setGameWord } from "@/app/actions";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
 import { GAME_SLOTS } from "@athar/shared";
@@ -7,6 +7,7 @@ import { GameAssets } from "./game-assets";
 
 const FIELD =
   "rounded-xl border border-line bg-card px-4 text-[13.5px] text-ink outline-none focus:border-clay";
+const DEFAULT_COLORS = ["#F6B93B", "#FF7A5A", "#4FB6E8", "#5CCB8A"];
 const SOLID = { background: "var(--color-clay)", color: "var(--color-on-brand)" } as const;
 
 const GAMES = [
@@ -86,7 +87,7 @@ export async function GamesSection() {
               {/* تصميمُ اللعبة (القاعدة ٥٥٩): صورٌ تتبدّل في الطاولة بلا نشر نسخة */}
               <details className="admin-fold mt-3 rounded-xl border border-line p-3">
                 <summary className="cursor-pointer text-[13px] font-bold">
-                  التصميم — {ar(assets.filter((one) => one.kind === game.kind).length)} من {ar(GAME_SLOTS[game.kind].length)} صور مرفوعة
+                  التصميم — الخلفيّة واللوح والأحجار والورق والموسيقى والألوان ({ar(assets.filter((one) => one.kind === game.kind).length)} من {ar(GAME_SLOTS[game.kind].length)} مرفوعة)
                 </summary>
                 <p className="my-2 text-[11.5px] leading-relaxed text-muted">
                   فارغةً تُرسم الطاولة بـ«ليل آثار». والتغييرُ يصل الطاولات المفتوحة من جديد خلال دقيقة.
@@ -96,6 +97,27 @@ export async function GamesSection() {
                   slots={GAME_SLOTS[game.kind]}
                   current={Object.fromEntries(assets.filter((one) => one.kind === game.kind).map((one) => [one.slot, one.mediaId]))}
                 />
+                {/* ألوانُ اللاعبين ولونُ اللمسة (القاعدة ٥٦٠) */}
+                <Saver action={saveGameColors.bind(null, game.kind)} className="mt-3 flex flex-col gap-2 rounded-xl border border-line p-3">
+                  <span className="text-[13px] font-bold">الألوان</span>
+                  <span className="text-[11px] text-muted">ألوانُ اللاعبين بترتيبهم، ولونُ اللمسة للأزرار والحلقات. «الأصل» يُرجع ألوان «ليل آثار».</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {["الأول", "الثاني", "الثالث", "الرابع"].map((label, i) => (
+                      <label key={label} className="flex flex-col items-center gap-1 text-[11px] text-muted">
+                        <input type="color" name={`c${i}`} defaultValue={row?.colors?.[i] ?? DEFAULT_COLORS[i]} className="h-9 w-12 cursor-pointer rounded" />
+                        {label}
+                      </label>
+                    ))}
+                    <label className="flex flex-col items-center gap-1 text-[11px] text-muted">
+                      <input type="color" name="accent" defaultValue={row?.accent ?? "#F6B93B"} className="h-9 w-12 cursor-pointer rounded" />
+                      اللمسة
+                    </label>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="submit" className="h-10 rounded-xl px-4 text-[13px] font-bold" style={SOLID}>احفظ الألوان</button>
+                    <button type="submit" name="reset" value="1" className="h-10 rounded-xl border border-line px-4 text-[13px]">الأصل</button>
+                  </div>
+                </Saver>
               </details>
             </div>
           );

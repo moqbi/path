@@ -30,7 +30,7 @@ export function Dots({ game }: { game: Game }) {
   return (
     <div className="game">
       <Stage game={game} pill="من يُغلق المربّع يأخذه" items={players.map((p) => ({ person: p.user, tint: SEAT_COLORS[p.seat], badge: counts[p.seat] ?? 0, on: game.status === "PLAYING" && game.turnId === p.user.id }))} />
-      <div className="paper">
+      <div className={`paper${store.boardImg ? " has-img" : ""}`} style={store.boardImg ? { "--board-img": `url("${store.boardImg}")` } : undefined}>
         <svg viewBox={`0 0 ${N * S + O * 2} ${N * S + O * 2}`} className="dots-svg">
           {(game.boxes ?? "").split("").map((owner, b) => {
             if (owner === ".") return null;

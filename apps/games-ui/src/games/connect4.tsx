@@ -1,12 +1,12 @@
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
-import { Button, End, ErrorLine, Hint, Stage, seatedIn } from "../ui";
+import { Button, End, ErrorLine, Hint, SEAT_COLORS, Stage, seatedIn } from "../ui";
 import type { Game } from "../types";
 
 /** كونكت فور: إطارٌ أزرقُ عميق بثقوبٍ محفورة، والقرصُ يسقط من أعلى العمود ويرتدّ. */
 const COLS = 7;
 const ROWS = 6;
-const COLOR = { X: "#F6B93B", O: "#FF7A5A" } as Record<string, string>;
+
 
 export function Connect4({ game }: { game: Game }) {
   const me = store.me;
@@ -53,10 +53,10 @@ export function Connect4({ game }: { game: Game }) {
               <stop offset="1" stop-color="#132a3a" />
             </linearGradient>
             <radialGradient id="discX" cx="38%" cy="32%" r="70%">
-              <stop offset="0" stop-color="#FFE9B0" /><stop offset=".45" stop-color="#F6B93B" /><stop offset="1" stop-color="#B9821C" />
+              <stop offset="0" stop-color="#fff" stop-opacity=".85" /><stop offset=".45" stop-color={SEAT_COLORS[0]} /><stop offset="1" stop-color={SEAT_COLORS[0]} stop-opacity=".8" />
             </radialGradient>
             <radialGradient id="discO" cx="38%" cy="32%" r="70%">
-              <stop offset="0" stop-color="#FFD3C6" /><stop offset=".45" stop-color="#FF7A5A" /><stop offset="1" stop-color="#C24A30" />
+              <stop offset="0" stop-color="#fff" stop-opacity=".85" /><stop offset=".45" stop-color={SEAT_COLORS[1]} /><stop offset="1" stop-color={SEAT_COLORS[1]} stop-opacity=".8" />
             </radialGradient>
             <mask id="holes">
               <rect x="0" y="0" width={COLS * S + 16} height={ROWS * S + 16} fill="white" />
@@ -82,7 +82,11 @@ export function Connect4({ game }: { game: Game }) {
               </g>
             );
           })}
-          <rect x="0" y="0" width={COLS * S + 16} height={ROWS * S + 16} rx="18" fill="url(#c4f)" mask="url(#holes)" />
+          {store.boardImg ? (
+            <image href={store.boardImg} x="0" y="0" width={COLS * S + 16} height={ROWS * S + 16} preserveAspectRatio="xMidYMid slice" mask="url(#holes)" />
+          ) : (
+            <rect x="0" y="0" width={COLS * S + 16} height={ROWS * S + 16} rx="18" fill="url(#c4f)" mask="url(#holes)" />
+          )}
           {Array.from({ length: COLS * ROWS }, (_, k) => (
             <circle key={`r${k}`} cx={8 + (k % COLS) * S + S / 2} cy={8 + Math.floor(k / COLS) * S + S / 2} r={S * 0.38} fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2" />
           ))}

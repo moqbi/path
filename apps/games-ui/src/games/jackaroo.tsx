@@ -8,7 +8,8 @@ import type { Game, JackMove } from "../types";
  * جاكارو على طاولةٍ حقيقيّة: إطارٌ خشبيّ وجوخٌ أخضر وثقوبٌ محفورة وكراتٌ زجاجيّة تنزلق بين
  * الثقوب، والأوراقُ مروحةٌ في اليد. **القواعدُ على الخادم**: الحركاتُ لكلّ ورقة تصل منه.
  */
-export const JACK_COLORS = ["#F6B93B", "#4FB6E8", "#5CCB8A", "#FF7A5A"];
+export { JACK_COLORS } from "../palette";
+import { JACK_COLORS } from "../palette";
 const TEAM_NAMES = ["الكهرماني والأخضر", "الأزرق والمرجاني"];
 const START = [8, 24, 40, 56];
 const RING: [number, number][] = [];
@@ -98,8 +99,16 @@ export function Jackaroo({ game }: { game: Game }) {
       <div className="board-wrap">
         <svg viewBox={`0 0 ${side} ${side}`} className="board jack">
           <defs>
-            <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3343" /><stop offset="1" stop-color="#0b1620" /></linearGradient>
-            <radialGradient id="jfelt" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#1f4a52" /><stop offset="1" stop-color="#112a32" /></radialGradient>
+            {/* لوحُ جاكارو حقيقيّ (القاعدة ٥٦٠): خشبٌ بعروقٍ من ضجيجٍ مشدود، وحفرٌ محفورة بظلّها وحافّتها */}
+            <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9783f" /><stop offset=".5" stop-color="#9a5f2e" /><stop offset="1" stop-color="#7a4620" /></linearGradient>
+            <filter id="grain" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.012 0.32" numOctaves="3" seed="7" />
+              <feColorMatrix values="0 0 0 0 .22  0 0 0 0 .11  0 0 0 0 .04  0 0 0 1.1 -.35" />
+              <feComposite in2="SourceGraphic" operator="in" />
+            </filter>
+            <radialGradient id="jfelt" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#c98d55" /><stop offset="1" stop-color="#a4683a" /></radialGradient>
+            <radialGradient id="drill" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#2a160a" /><stop offset=".7" stop-color="#4a2a14" /><stop offset="1" stop-color="#6b3f1d" /></radialGradient>
+            <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e1b17a" /><stop offset="1" stop-color="#6b3f1d" /></linearGradient>
             <linearGradient id="jback" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B93B" /><stop offset="1" stop-color="#FF7A5A" /></linearGradient>
             {JACK_COLORS.map((c, k) => (
               <radialGradient key={`g${k}`} id={`glass${k}`} cx="35%" cy="30%" r="75%">
@@ -107,27 +116,35 @@ export function Jackaroo({ game }: { game: Game }) {
               </radialGradient>
             ))}
           </defs>
-          <rect x="0" y="0" width={side} height={side} rx={C * 1.2} fill="url(#wood)" stroke="rgba(246,185,59,.45)" stroke-width="1.5" />
-          <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="url(#jfelt)" />
+          {store.boardImg ? (
+            <image href={store.boardImg} x="0" y="0" width={side} height={side} preserveAspectRatio="xMidYMid slice" />
+          ) : (
+            <g>
+              <rect x="0" y="0" width={side} height={side} rx={C * 1.2} fill="url(#wood)" />
+              <rect x="0" y="0" width={side} height={side} rx={C * 1.2} fill="#000" filter="url(#grain)" />
+              <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="url(#jfelt)" stroke="url(#rim)" stroke-width="2.5" />
+              <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="#000" filter="url(#grain)" opacity=".7" />
+            </g>
+          )}
           {LANE.map((lane, s) => {
             const xs = lane.map((p) => at(p)[0]);
             const ys = lane.map((p) => at(p)[1]);
-            return <rect key={`ch${s}`} x={Math.min(...xs) - C * 0.45} y={Math.min(...ys) - C * 0.45} width={Math.max(...xs) - Math.min(...xs) + C * 0.9} height={Math.max(...ys) - Math.min(...ys) + C * 0.9} rx={C * 0.45} fill={JACK_COLORS[s]} opacity=".22" />;
+            return <rect key={`ch${s}`} x={Math.min(...xs) - C * 0.45} y={Math.min(...ys) - C * 0.45} width={Math.max(...xs) - Math.min(...xs) + C * 0.9} height={Math.max(...ys) - Math.min(...ys) + C * 0.9} rx={C * 0.45} fill={JACK_COLORS[s]} opacity=".5" stroke="rgba(60,30,10,.45)" stroke-width="1.5" />;
           })}
           {YARD.map((yard, s) => {
             const xs = yard.map((p) => at(p)[0]);
             const ys = yard.map((p) => at(p)[1]);
-            return <rect key={`pk${s}`} x={Math.min(...xs) - C * 0.7} y={Math.min(...ys) - C * 0.7} width={Math.max(...xs) - Math.min(...xs) + C * 1.4} height={Math.max(...ys) - Math.min(...ys) + C * 1.4} rx={C * 0.7} fill="rgba(0,0,0,.28)" stroke={JACK_COLORS[s]} stroke-width="2" stroke-opacity=".7" />;
+            return <rect key={`pk${s}`} x={Math.min(...xs) - C * 0.7} y={Math.min(...ys) - C * 0.7} width={Math.max(...xs) - Math.min(...xs) + C * 1.4} height={Math.max(...ys) - Math.min(...ys) + C * 1.4} rx={C * 0.7} fill={JACK_COLORS[s]} fill-opacity=".35" stroke="rgba(60,30,10,.5)" stroke-width="2" />;
           })}
           {[2, 1, 0].map((k) => <rect key={`deck${k}`} x={side / 2 - C * 1.1 + k * C * 0.12} y={side / 2 - C * 1.9 - k * C * 0.12} width={C * 2.2} height={C * 3} rx={C * 0.3} fill="url(#jback)" stroke="#FDFCF8" stroke-width="1.5" />)}
           <text x={side / 2} y={side / 2 + C * 1.9} text-anchor="middle" className="felt-title">جاكارو · الرزمة {ar(jack.deck)}</text>
           {RING.map((p, idx) => {
             const [cx, cy] = at(p);
             const st = START.indexOf(idx);
-            return <circle key={`r${idx}`} cx={cx} cy={cy} r={C * 0.34} fill="#0b1c24" stroke={st >= 0 ? JACK_COLORS[st] : "rgba(255,255,255,.18)"} stroke-width={st >= 0 ? 2.5 : 1.2} />;
+            return <circle key={`r${idx}`} cx={cx} cy={cy} r={C * 0.34} fill="url(#drill)" stroke={st >= 0 ? JACK_COLORS[st] : "rgba(255,225,180,.45)"} stroke-width={st >= 0 ? 2.5 : 1.2} />;
           })}
-          {LANE.map((lane, s) => lane.map((p, k) => { const [cx, cy] = at(p); return <circle key={`l${s}${k}`} cx={cx} cy={cy} r={C * 0.34} fill="#0b1c24" stroke={JACK_COLORS[s]} stroke-width="2" />; }))}
-          {YARD.map((yard, s) => yard.map((p, k) => { const [cx, cy] = at(p); return <circle key={`y${s}${k}`} cx={cx} cy={cy} r={C * 0.36} fill="#0b1c24" opacity=".9" />; }))}
+          {LANE.map((lane, s) => lane.map((p, k) => { const [cx, cy] = at(p); return <circle key={`l${s}${k}`} cx={cx} cy={cy} r={C * 0.34} fill="url(#drill)" stroke={JACK_COLORS[s]} stroke-width="2" />; }))}
+          {YARD.map((yard, s) => yard.map((p, k) => { const [cx, cy] = at(p); return <circle key={`y${s}${k}`} cx={cx} cy={cy} r={C * 0.36} fill="url(#drill)" stroke="rgba(255,225,180,.35)" stroke-width="1" />; }))}
           {jack.marbles.map((row, s) =>
             row.map((m, i) => {
               const p = m.at === "yard" ? YARD[s][i] : m.at === "lane" ? LANE[s][m.k ?? 0] : RING[(START[s] + m.t) % 64];

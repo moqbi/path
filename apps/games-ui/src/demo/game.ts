@@ -33,13 +33,40 @@ const SAMPLE = {
     ]),
   ),
 };
+/** لوحُ لودو مثالٌ بتقسيمه ١٥×١٥ — كما يُرفع من اللوحة. */
+function ludoBoard(cols: string[]) {
+  const u = 24, out: string[] = [`<rect width="360" height="360" fill="#f4ecdc"/>`];
+  const yard = (x: number, y: number, c: string) => out.push(`<rect x="${x * u}" y="${y * u}" width="${6 * u}" height="${6 * u}" fill="${c}"/><circle cx="${(x + 3) * u}" cy="${(y + 3) * u}" r="${2.2 * u}" fill="#f4ecdc"/>`);
+  yard(0, 0, cols[0]); yard(9, 0, cols[1]); yard(9, 9, cols[2]); yard(0, 9, cols[3]);
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+    const arm = (c >= 6 && c <= 8 && (r < 6 || r > 8)) || (r >= 6 && r <= 8 && (c < 6 || c > 8));
+    if (!arm) continue;
+    let f = "#fffaf0";
+    if (r === 7 && c >= 1 && c <= 5) f = cols[0]; if (c === 7 && r >= 1 && r <= 5) f = cols[1];
+    if (r === 7 && c >= 9 && c <= 13) f = cols[2]; if (c === 7 && r >= 9 && r <= 13) f = cols[3];
+    out.push(`<rect x="${c * u + 1}" y="${r * u + 1}" width="${u - 2}" height="${u - 2}" rx="3" fill="${f}" stroke="#2a1f45" stroke-width="1.2"/>`);
+  }
+  out.push(`<polygon points="144,144 180,180 144,216" fill="${cols[0]}"/><polygon points="144,144 180,180 216,144" fill="${cols[1]}"/><polygon points="216,144 180,180 216,216" fill="${cols[2]}"/><polygon points="144,216 180,180 216,216" fill="${cols[3]}"/>`);
+  return svg(out.join(""), 360, 360);
+}
+const SAMPLE_COLORS = ["#e8c35a", "#ff6b9a", "#5ad1ff", "#7ef0a8"];
+const boardFor = (kind: string) =>
+  kind === "LUDO" ? ludoBoard(SAMPLE_COLORS)
+    : kind === "BALOOT" ? svg(`<defs><radialGradient id="f" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#6b2a5e"/><stop offset="1" stop-color="#2a0f28"/></radialGradient></defs><rect width="400" height="400" fill="url(#f)"/>${star(200, 200, 70, "#e8c35a")}`, 400, 400)
+      : kind === "LETTERS" ? ""
+        : svg(`<rect width="400" height="400" fill="#241a3d"/>${Array.from({ length: 9 }, (_, i) => star((i % 3) * 150 + 50, Math.floor(i / 3) * 150 + 50, 30, "#8a6cf0")).join("")}`, 400, 400);
 let designed = false;
 
 window.addEventListener("message", (e) => {
   if (e.data?.demo === "design") {
     designed = !designed;
     const d = designed ? SAMPLE : { table: "", cardBack: "", pieces: {} };
-    (window as any).athar?.({ type: "init", me: "me", top: 0, bottom: 0, design: { table: d.table, cardBack: d.cardBack }, pieces: d.pieces });
+    (window as any).athar?.({
+      type: "init", me: "me", top: 0, bottom: 0, pieces: d.pieces,
+      design: designed
+        ? { table: d.table, cardBack: d.cardBack, board: boardFor(__KIND__), colors: SAMPLE_COLORS, accent: "#8a6cf0" }
+        : { table: "", cardBack: "", board: "", colors: undefined, accent: "" },
+    });
   }
   if (e.data?.demo === "win") winNow();
   if (e.data?.demo === "restart") start(__KIND__);

@@ -2237,6 +2237,10 @@ model GameSetting {
   access    GameAccess @default(OFF)
   /// أرقامُ عضويّة المختبرين حين `TESTERS`.
   testers   Int[]      @default([])
+  /// ألوانُ اللاعبين الأربعة بترتيبها (القاعدة ٥٦٠) — فارغةً ألوانُ «ليل آثار».
+  colors    String[]   @default([])
+  /// لونُ اللمسة: الأزرارُ والحلقات.
+  accent    String?
   updatedAt DateTime   @updatedAt
 }
 

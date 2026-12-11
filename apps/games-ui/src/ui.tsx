@@ -4,7 +4,8 @@ import type { Game, Person } from "./types";
 void Fragment;
 
 /** ألوانُ المقاعد ثابتةٌ لا تتبع الثيم: لونُ اللاعب علامتُه على اللوحة. */
-export const SEAT_COLORS = ["#F6B93B", "#FF7A5A", "#4FB6E8", "#5CCB8A"];
+export { SEAT_COLORS } from "./palette";
+import { SEAT_COLORS } from "./palette";
 export const ar = (n: number | string) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 export const NAMES: Record<string, string> = {
   XO: "اكس او",

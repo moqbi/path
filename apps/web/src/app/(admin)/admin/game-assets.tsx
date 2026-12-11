@@ -1,7 +1,8 @@
 "use client";
 
 import { GAME_SLOT_LABEL, type GameSlot } from "@athar/shared";
-import { clearGameAsset, setGameAsset } from "@/app/actions";
+import { useState } from "react";
+import { clearGameAsset, setGameAsset, setGameMusic } from "@/app/actions";
 import { ImagePicker } from "@/components/image-picker";
 import { CameraIcon } from "@/components/icons";
 
@@ -15,6 +16,7 @@ export function GameAssets({ kind, slots, current }: { kind: string; slots: Game
       {slots.map((slot) => {
         const meta = GAME_SLOT_LABEL[slot];
         const mediaId = current[slot];
+        if (slot === "music") return <MusicSlot key={slot} kind={kind} mediaId={mediaId} />;
         return (
           <div key={slot} className="flex items-center gap-3 rounded-xl border border-line p-3">
             <span
@@ -60,6 +62,48 @@ export function GameAssets({ kind, slots, current }: { kind: string; slots: Game
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** موسيقى اللعبة (القاعدة ٥٦٠): ملفٌّ يُسمع هنا قبل أن يصل الطاولة، ويُزال فتعود الموسيقى المولَّدة. */
+function MusicSlot({ kind, mediaId }: { kind: string; mediaId?: string }) {
+  const meta = GAME_SLOT_LABEL.music;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:col-span-2">
+      <span className="text-[13px] font-bold">{meta.name}</span>
+      <span className="text-[11px] leading-relaxed text-muted">{meta.hint}</span>
+      {mediaId ? <audio controls src={`/api/media/${mediaId}`} className="w-full" /> : <span className="text-[11.5px] text-muted">الآن: الموسيقى المولَّدة الحماسيّة</span>}
+      <span className="flex items-center gap-2">
+        <label className="cursor-pointer rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold">
+          {busy ? "يُرفع…" : mediaId ? "غيّر الملف" : "ارفع ملفاً"}
+          <input
+            type="file"
+            accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a"
+            className="hidden"
+            disabled={busy}
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setBusy(true);
+              setError(null);
+              const data = new FormData();
+              data.set("audio", file);
+              setError(await setGameMusic(kind, data));
+              setBusy(false);
+            }}
+          />
+        </label>
+        {mediaId ? (
+          <form action={clearGameAsset.bind(null, kind, "music")}>
+            <button type="submit" className="rounded-lg px-2 py-1 text-[11.5px] text-muted">أزل</button>
+          </form>
+        ) : null}
+        {error ? <span className="text-[11.5px]" style={{ color: "var(--color-live)" }}>{error}</span> : null}
+      </span>
     </div>
   );
 }

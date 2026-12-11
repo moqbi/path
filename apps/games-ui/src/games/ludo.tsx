@@ -145,11 +145,14 @@ const PIPS: Record<number, number[][]> = {
 };
 /** دورانُ المكعّب الذي يُري كلَّ وجهٍ أمامه. */
 const FACE: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
-/** لكلّ لونٍ نردُه في ركنه — لا مكعّبٌ واحدٌ ينتقل بين الأركان. */
+/**
+ * نردٌ واحدٌ في صينيّةٍ تحت اللوح يتدحرج في مكانه (القاعدة ٥٦٠) — **بقرار المالك**، ونقضاً لنردٍ لكلّ لاعبٍ
+ * في ٥٥٨: لا ينتقل ولا يتكرّر، وحلقتُه بلون صاحب الدور. واللونُ وسيطٌ باقٍ لئلّا يتغيّر نداءُ الرمي والوقوف.
+ */
 type DieState = { el: HTMLElement | null; rx: number; ry: number; raf: number; since: number; face: number };
-const dice: Record<number, DieState> = {};
-function dieOf(c: number): DieState {
-  return (dice[c] ??= { el: null, rx: 0, ry: 180, raf: 0, since: 0, face: 6 });
+const theDie: DieState = { el: null, rx: 0, ry: 180, raf: 0, since: 0, face: 6 };
+function dieOf(_c: number): DieState {
+  return theDie;
 }
 
 function paintDie(d: DieState, transition: string) {
@@ -281,10 +284,7 @@ function track(ludo: LudoView) {
   seenV = ludo.v;
   seenTurnColor = ludo.colors[ludo.turn];
   // حارس: نردٌ يدور ولا طلبَ في الطريق يقف على آخر رقم — لا يدور بلا نهاية.
-  if (!store.busy) for (const c of ludo.colors) {
-    const d = dieOf(c);
-    if (d.raf && performance.now() - d.since > 2500) landDie(c, ludo.die || d.face);
-  }
+  if (!store.busy && theDie.raf && performance.now() - theDie.since > 2500) landDie(0, ludo.die || theDie.face);
   seenLast = lastKey;
 }
 
@@ -336,18 +336,21 @@ export function Ludo({ game }: { game: Game }) {
       <Card game={game} p={byColor(c)} c={c} ludo={ludo} on={!over && turnColor === c} />
     </div>
   );
-  // نردٌ لكلّ لاعبٍ بجانب بطاقته: نردُ صاحب الدور يضيء، والبقيّةُ تُري آخرَ رميةٍ لهم.
-  const cube = (c: number) =>
-    over || !ludo.colors.includes(c) ? <div key={`cube${c}`} className="cube-float none" /> : (
-      <div key={`cube${c}`} className={`cube-float${dieOf(c).raf ? " rolling" : ""}${c === turnColor ? " on" : " idle"}`}>
-        <Cube c={c} ready={c === turnColor && ludo.canRoll && !store.busy} onRoll={roll} />
+  // الصينيّة: نردٌ واحدٌ في مكانه، وحلقتُها بلون صاحب الدور، وبجانبه من عليه الدور.
+  const turnName = byColor(turnColor)?.user.id === store.me ? "أنت" : byColor(turnColor)?.user.name ?? "";
+  const tray = over ? null : (
+    <div className="dice-tray" style={{ "--tint": tint(turnColor) }}>
+      <span className="tray-who">{turnName === "أنت" ? "دورك" : `دور ${turnName}`}</span>
+      <div key="cube" className={`cube-float on${theDie.raf ? " rolling" : ""}`}>
+        <Cube c={turnColor} ready={ludo.canRoll && !store.busy} onRoll={roll} />
       </div>
-    );
+    </div>
+  );
 
   return (
     <div className="game ludo-game">
       <div className="ludo-stage">
-        <div className="prow">{slot(0)}{cube(0)}{cube(1)}{slot(1)}</div>
+        <div className="prow">{slot(0)}{slot(1)}</div>
         <div className="board-wrap ludo-wrap">
           <svg viewBox={`-6 -6 ${side + 12} ${side + 12}`} className="board ludo">
             <defs>
@@ -367,16 +370,23 @@ export function Ludo({ game }: { game: Game }) {
             </defs>
             <rect x="-6" y="-6" width={side + 12} height={side + 12} rx="18" fill="#0b1620" stroke="rgba(246,185,59,.45)" stroke-width="1.5" />
             <rect x="-2" y="-2" width={side + 4} height={side + 4} rx="15" fill="#112230" stroke="rgba(255,255,255,.08)" stroke-width="1" />
-            {PATH.map(([x, y], k) => {
-              const st = START.indexOf(k);
-              return <Tile key={`t${k}`} k={`t${k}`} x={x} y={y} fill={st >= 0 ? tint(st) : undefined} />;
-            })}
-            {LANE.map((lane, c) => lane.map(([x, y], k) => <Tile key={`l${c}${k}`} k={`l${c}${k}`} x={x} y={y} fill={tint(c)} />))}
-            {LANE.map((lane, c) => lane.map(([x, y], k) => <Diamond key={`ld${c}${k}`} k={`ld${c}${k}`} x={x} y={y} fill={shade(tint(c), 0.5)} />))}
-            {START.map((k, c) => <Diamond key={`sd${c}`} k={`sd${c}`} x={PATH[k][0]} y={PATH[k][1]} fill="rgba(255,255,255,.9)" />)}
-            {STARS.map((k) => <Rosette key={`r${k}`} k={`r${k}`} x={PATH[k][0]} y={PATH[k][1]} />)}
-            {[0, 1, 2, 3].map((c) => <Rug key={`rg${c}`} c={c} />)}
-            <Center />
+            {/* لوحٌ مرفوعٌ من اللوحة (القاعدة ٥٦٠) يحلّ محلّ المرسوم — بتقسيم لودو المعروف ١٥×١٥، والأحجارُ فوقه في خاناتها */}
+            {store.boardImg ? (
+              <image href={store.boardImg} x="0" y="0" width={side} height={side} preserveAspectRatio="none" />
+            ) : (
+              <g>
+                {PATH.map(([x, y], k) => {
+                  const st = START.indexOf(k);
+                  return <Tile key={`t${k}`} k={`t${k}`} x={x} y={y} fill={st >= 0 ? tint(st) : undefined} />;
+                })}
+                {LANE.map((lane, c) => lane.map(([x, y], k) => <Tile key={`l${c}${k}`} k={`l${c}${k}`} x={x} y={y} fill={tint(c)} />))}
+                {LANE.map((lane, c) => lane.map(([x, y], k) => <Diamond key={`ld${c}${k}`} k={`ld${c}${k}`} x={x} y={y} fill={shade(tint(c), 0.5)} />))}
+                {START.map((k, c) => <Diamond key={`sd${c}`} k={`sd${c}`} x={PATH[k][0]} y={PATH[k][1]} fill="rgba(255,255,255,.9)" />)}
+                {STARS.map((k) => <Rosette key={`r${k}`} k={`r${k}`} x={PATH[k][0]} y={PATH[k][1]} />)}
+                {[0, 1, 2, 3].map((c) => <Rug key={`rg${c}`} c={c} />)}
+                <Center />
+              </g>
+            )}
             {ludo.colors.map((c) =>
               ludo.pos[c].map((p, i) => {
                 const key = `${c}-${i}`;
@@ -399,7 +409,8 @@ export function Ludo({ game }: { game: Game }) {
             )}
           </svg>
         </div>
-        <div className="prow">{slot(3)}{cube(3)}{cube(2)}{slot(2)}</div>
+        <div className="prow">{slot(3)}{slot(2)}</div>
+        {tray}
       </div>
       <Hint text={hint} strong={myTurn} />
       {ludo.log ? <p className="sub">{ludo.log}</p> : null}

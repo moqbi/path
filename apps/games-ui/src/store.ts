@@ -1,5 +1,6 @@
 import type { Game } from "./types";
-import { prefs as soundPrefs, setKind, setPrefs, sfx, type Sfx, type SoundPrefs } from "./sound";
+import { prefs as soundPrefs, setKind, setMusicUrl, setPrefs, sfx, type Sfx, type SoundPrefs } from "./sound";
+import { setColors } from "./palette";
 
 /**
  * الجسر بين الصفحة ومضيفها (القاعدة ٥٥٤). **الصفحةُ لا تحمل توكناً ولا تكلّم الخادم**: المضيفُ
@@ -19,7 +20,7 @@ export type FromHost =
   | {
       type: "init"; me: string; top?: number; bottom?: number; reduce?: boolean; pieces?: Record<string, string>;
       /** تصميمُ اللعبة من لوحة التحكّم (القاعدة ٥٥٩): صورةُ الطاولة وظهرُ الورق — `data:` يجلبها المضيف. */
-      design?: { table?: string; cardBack?: string };
+      design?: { table?: string; board?: string; cardBack?: string; music?: string; colors?: string[]; accent?: string };
       /** ما اختاره صاحبُ الجهاز للصوت آخرَ مرّة، يحفظه المضيف. */
       sound?: SoundPrefs;
     }
@@ -48,7 +49,11 @@ export const store = {
   uiKey: "",
   /** صورةُ الطاولة وظهرُ الورق من اللوحة — فارغين يُرسم «ليل آثار». */
   tableImg: "",
+  /** صورةُ اللوح في الوسط (لوحُ لودو أو جاكارو، أو جوخُ البلوت…) تحلّ محلّ المرسوم. */
+  boardImg: "",
   cardBack: "",
+  /** لونُ اللمسة من اللوحة — الأزرارُ والحلقات. */
+  accent: "",
   turnSeen: "" as string | null,
   soundSet: false,
 };
@@ -123,7 +128,11 @@ export function receive(msg: FromHost) {
     if (msg.pieces) store.pieces = msg.pieces;
     if (msg.design) {
       store.tableImg = msg.design.table ?? "";
+      store.boardImg = msg.design.board ?? "";
       store.cardBack = msg.design.cardBack ?? "";
+      store.accent = /^#[0-9a-fA-F]{6}$/.test(msg.design.accent ?? "") ? msg.design.accent! : "";
+      setColors(msg.design.colors);
+      setMusicUrl(msg.design.music ?? "");
     }
     // من طلب «قلّل الحركة» يبدأ صامتاً (القاعدة ٣٦) — وما اختاره بيده يسبق ذلك. مرّةً: «init» ثانٍ يحمل التصميم لا يُعيد الصوت.
     if (!store.soundSet) {

@@ -62,21 +62,21 @@ async function readSound(): Promise<SoundPrefs | undefined> {
   }
 }
 
-type Design = { table?: string; cardBack?: string; pieces?: Record<string, string> };
+type Design = { table?: string; board?: string; cardBack?: string; music?: string; colors?: string[]; accent?: string; pieces?: Record<string, string> };
 /**
  * تصميمُ اللعبة من لوحة التحكّم (القاعدة ٥٥٩): يُسأل الخادمُ عن معرّفات الصور ثمّ تُجلب بالتوكن
  * وتُرسل `data:` — صورةُ الطاولة بعرض الشاشة والأحجارُ صغيرة. وفشلُه يترك «ليل آثار».
  */
 async function designFor(kind: string): Promise<Design> {
   try {
-    const ids = await api<Record<string, string>>(`/v1/games/design/${kind}`);
-    const out: Design = {};
+    const { colors, accent, ...ids } = await api<Record<string, string> & { colors?: string[]; accent?: string }>(`/v1/games/design/${kind}`);
+    const out: Design = { colors, accent };
     await Promise.all(
       Object.entries(ids).map(async ([slot, id]) => {
-        const url = await faceOf(id, slot === "table" ? 1080 : slot === "cardBack" ? 480 : 256);
+        if (typeof id !== "string") return;
+        const url = await faceOf(id, slot === "table" || slot === "board" ? 1080 : slot === "cardBack" ? 480 : 256);
         if (!url) return;
-        if (slot === "table") out.table = url;
-        else if (slot === "cardBack") out.cardBack = url;
+        if (slot === "table" || slot === "board" || slot === "cardBack" || slot === "music") out[slot] = url;
         else if (/^piece[0-3]$/.test(slot)) (out.pieces ??= {})[slot.slice(5)] = url;
       }),
     );
@@ -186,7 +186,7 @@ export function GameWeb({
       if (celebrate) post({ type: "celebrate" });
       // التصميمُ بعد الحال: الطاولةُ لا تنتظر صورها.
       void designFor(game.kind).then((design) => {
-        if (design.table || design.cardBack || design.pieces)
+        if (design.table || design.board || design.cardBack || design.music || design.pieces || design.colors || design.accent)
           post({ type: "init", me: meId, top: insets.top, bottom: insets.bottom, reduce, sound, design, pieces: design.pieces });
       });
     } else if (msg.type === "prefs" && msg.sound && typeof msg.sound === "object") {
@@ -222,8 +222,9 @@ export function GameWeb({
         scrollEnabled={false}
         bounces={false}
         overScrollMode="never"
-        allowsInlineMediaPlayback={false}
-        mediaPlaybackRequiresUserAction
+        // موسيقى اللعبة المرفوعة (القاعدة ٥٦٠) تُشغَّل داخل الصفحة بعد أوّل لمسة.
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
         setSupportMultipleWindows={false}
         allowFileAccess={false}
         allowsLinkPreview={false}

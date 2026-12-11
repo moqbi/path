@@ -61,7 +61,9 @@ export function Baloot({ game }: { game: Game }) {
         <div className="pad-col"><small>لهم</small><b>{ar(b.score[1 - ours])}</b></div>
       </div>
 
-      <div className="felt-table">
+      {/* طاولةُ بلوتٍ حقيقيّة (القاعدة ٥٦٠): إطارُ خشبٍ بعروقه حول جوخٍ أخضر بنسيجه، وضوءٌ من فوق */}
+      <div className="wood-rim">
+      <div className={`felt-table${store.boardImg ? " has-img" : ""}`} style={store.boardImg ? { "--board-img": `url("${store.boardImg}")` } : undefined}>
         {players.map((p) => (
           <Seat key={`s${p.seat}`} game={game} p={p} b={b} spot={SPOT[rel(p.seat)]} on={turnSeat === p.seat && b.over === null} mine={p.seat === b.seat} />
         ))}
@@ -88,6 +90,7 @@ export function Baloot({ game }: { game: Game }) {
             : null}
           {!bidding ? <div className="tricks">لمّات: لنا {ar(b.tricks[ours])} · لهم {ar(b.tricks[1 - ours])}</div> : null}
         </div>
+      </div>
       </div>
 
       <Hint text={hint} strong={myTurn} />

@@ -1,6 +1,7 @@
 import { h, render } from "./dom";
 import { onPaint, saveSound, send, soundNow, store } from "./store";
 import { NAMES, Phrases } from "./ui";
+import { SEAT_COLORS } from "./palette";
 import { Result } from "./victory";
 import type { Game } from "./types";
 
@@ -30,7 +31,11 @@ export function mount(Body: (p: { game: Game }) => any) {
     return (
       <div
         className={`table kind-${game?.kind ?? "none"}${store.tableImg ? " has-img" : ""}`}
-        style={{ "--top": `${store.top}px`, "--bottom": `${store.bottom}px`, "--table-img": store.tableImg ? `url("${store.tableImg}")` : "none" }}
+        style={{
+          "--top": `${store.top}px`, "--bottom": `${store.bottom}px`, "--table-img": store.tableImg ? `url("${store.tableImg}")` : "none",
+          // ألوانُ اللاعبين ولونُ اللمسة من اللوحة (القاعدة ٥٦٠) — الأنماطُ تقرؤها بأسمائها.
+          "--c0": SEAT_COLORS[0], "--c1": SEAT_COLORS[1], "--c2": SEAT_COLORS[2], "--c3": SEAT_COLORS[3], "--accent": store.accent || "#F6B93B",
+        }}
       >
         <div className="dunes" />
         <header className="head">

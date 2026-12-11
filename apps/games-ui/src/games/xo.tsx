@@ -1,16 +1,16 @@
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
-import { Button, End, ErrorLine, Hint, Stage, ar, seatedIn } from "../ui";
+import { Button, End, ErrorLine, Hint, SEAT_COLORS, Stage, ar, seatedIn } from "../ui";
 import type { Game } from "../types";
 
 /** اكس او: لوحةٌ زجاجيّةٌ داكنة، والعلامةُ تُخطّ بالقلم، وخطُّ الفوز يمرّ عليها. */
-const X = "#F6B93B";
-const O = "#FF7A5A";
 const LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6],
 ];
 
 export function XO({ game }: { game: Game }) {
+  const X = SEAT_COLORS[0];
+  const O = SEAT_COLORS[1];
   const me = store.me;
   const myTurn = game.status === "PLAYING" && game.turnId === me;
   const seated = seatedIn(game);
@@ -40,7 +40,7 @@ export function XO({ game }: { game: Game }) {
           { person: game.guest, on: game.status === "PLAYING" && game.turnId === game.guest?.id, badge: game.guest ? game.guestWins : null, mark: <span className="mk o">◯</span> },
         ]}
       />
-      <div className="xo-board">
+      <div className={`xo-board${store.boardImg ? " has-img" : ""}`} style={store.boardImg ? { "--board-img": `url("${store.boardImg}")` } : undefined}>
         <svg viewBox="0 0 300 300" className="xo-svg">
           <defs>
             <filter id="glowX" x="-50%" y="-50%" width="200%" height="200%">
