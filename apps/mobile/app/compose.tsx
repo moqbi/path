@@ -102,9 +102,12 @@ export default function Compose() {
   const isPlusMe = useSession((state) => Boolean(state.me?.isPlus));
   const [sticker, setSticker] = useState<{ id: string; mediaId: string } | null>(null);
   const [stickerOpen, setStickerOpen] = useState(false);
-  // الستيكرُ في اللحظة لمشتركي آثار+ (القاعدة ٥٧٣): غيرُ المشترك تُفتح له نافذةٌ تقول ذلك.
+  // الستيكرُ في اللحظة لمشتركي آثار+ ولمن اشترى مجموعةً (القاعدة ٥٧٣): غيرُهما تُفتح له نافذةٌ تقول ذلك.
   const [plusOnly, setPlusOnly] = useState(false);
-  const stickerPacks = useStickers(stickerOpen || sticker !== null);
+  const stickerPacks = useStickers(canPoll);
+  // ومن اشترى مجموعةً بالنقاط يستعملها هنا وإن لم يشترك (القاعدة ٥٧٣ — «المشتراة تشتغل بعد»).
+  const ownsPack = Boolean(stickerPacks.data?.packs.some((pack) => pack.owned && (pack.priceCoins ?? 0) > 0));
+  const stickerGated = !isPlusMe && stickerPacks.data !== undefined && !ownsPack;
   const [poll, setPoll] = useState<string[] | null>(null);
   const [pollDays, setPollDays] = useState<number>(POLL_DAYS_DEFAULT);
   const pollReady = !poll || poll.filter((option) => option.trim()).length >= 2;
@@ -787,7 +790,7 @@ export default function Compose() {
               sticker={sticker !== null || stickerOpen}
               place={wantPlace}
               onPoll={() => setPoll(poll ? null : ["", ""])}
-              onSticker={() => (sticker ? setSticker(null) : !isPlusMe ? setPlusOnly(true) : setStickerOpen((was) => !was))}
+              onSticker={() => (sticker ? setSticker(null) : stickerGated ? setPlusOnly(true) : setStickerOpen((was) => !was))}
               onPlace={() => (wantPlace ? clearPlace() : setWantPlace(true))}
             />
           )}
@@ -1209,8 +1212,8 @@ function ExtrasMenu(props: {
 }
 
 /**
- * الستيكرُ في اللحظة لمشتركي آثار+ (القاعدة ٥٧٣) — **بقرار المالك**: غيرُ المشترك يضغط «ستيكر» فتُفتح نافذةٌ
- * تقول لمن هو، وبابُ الاشتراك. والخادمُ يردّه بالنصّ نفسه، فالنافذةُ دعوةٌ لا حارس.
+ * الستيكرُ في اللحظة لمشتركي آثار+ (القاعدة ٥٧٣) — **بقرار المالك**: غيرُ المشترك بلا مجموعةٍ مشتراة يضغط «ستيكر»
+ * فتُفتح نافذةٌ تقول لمن هو، وبابُ الاشتراك. والخادمُ يردّه (`assertSticker`)، فالنافذةُ دعوةٌ لا حارس.
  */
 function StickerPlusOnly({ open, onClose, onSubscribe }: { open: boolean; onClose: () => void; onSubscribe: () => void }) {
   return (
