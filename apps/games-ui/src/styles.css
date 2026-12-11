@@ -560,12 +560,6 @@ html, body { background: #0E1A24; color: var(--ink); }
 .round.tool.on { border-color: rgba(246,185,59,.55); }
 .round.tool.on svg { stroke: var(--accent, #F6B93B); }
 
-/* صينيّةُ النرد تحت اللوح (القاعدة ٥٦٠): نردٌ واحدٌ يتدحرج في مكانه */
-.dice-tray { position: relative; align-self: center; display: flex; align-items: center; gap: 14px; margin-top: 4px; padding: 10px 14px 10px 20px; border-radius: 26px;
-  background: radial-gradient(120% 140% at 50% 0%, rgba(255,255,255,.1), rgba(0,0,0,.25)); border: 1.5px solid color-mix(in srgb, var(--tint) 60%, transparent);
-  box-shadow: inset 0 6px 14px rgba(0,0,0,.45), 0 0 22px color-mix(in srgb, var(--tint) 25%, transparent); }
-.dice-tray .cube-float { transform: scale(1.12); }
-.tray-who { font-size: 14px; font-weight: 900; color: var(--ink); white-space: nowrap; }
 
 /* ── التصميمُ من اللوحة (القاعدة ٥٦٠): صورُ اللوح وألوانُ اللاعبين ─────────────── */
 .xo-board.has-img, .paper.has-img { background: #0E1A24 var(--board-img) center / cover no-repeat; }
@@ -590,3 +584,25 @@ html, body { background: #0E1A24; color: var(--ink); }
 .wood-rim .felt-table::after { content: "آثار"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 38px; font-weight: 900;
   color: rgba(255,255,255,.06); pointer-events: none; letter-spacing: 2px; }
 @media (min-width: 700px) { .wood-rim { width: min(100%, 620px); } }
+
+/* نردٌ طائرٌ يسارَ الشاشة بلا صينيّة (القاعدة ٥٦١) — يحوم وظلُّه يكبر ويصغر تحته */
+.dice-fly { align-self: flex-start; display: flex; align-items: center; gap: 12px; margin: 6px 0 0 6px; direction: ltr; }
+.dice-fly .cube-float { transform: scale(1.15); }
+.dice-fly .cube-float.hover:not(.rolling) .cube-btn { animation: hover 2.4s ease-in-out infinite; }
+@keyframes hover { 50% { translate: 0 -8px; } }
+.dice-fly .cube-float.hover:not(.rolling) .cube-shadow { animation: hoverShadow 2.4s ease-in-out infinite; }
+@keyframes hoverShadow { 50% { translate: 0 8px; scale: .7; opacity: .5; } }
+.dice-fly .cube-btn.ready::before { border-color: var(--tint); }
+.dice-fly .tray-who { direction: rtl; }
+.tray-who { font-size: 14px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+
+/*
+ * ── لعبةٌ لا صفحةُ متصفّح (القاعدة ٥٦١) ─────────────────────────────────────
+ * لا ارتداد ولا سحبَ للتحديث، ولا تكبيرَ بالنقرتين، ولا تحديدَ نصٍّ ولا قائمةَ الضغط المطوّل،
+ * ولا ومضةَ لمس، ولا سحبَ صورة. وحقولُ الكتابة وحدها تُحدَّد (إنسان حيوان جماد).
+ */
+html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tray { overscroll-behavior: contain; scrollbar-width: none; }
+.tray::-webkit-scrollbar { display: none; }
+img, svg, image { -webkit-user-drag: none; user-drag: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

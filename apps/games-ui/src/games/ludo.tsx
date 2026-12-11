@@ -146,7 +146,7 @@ const PIPS: Record<number, number[][]> = {
 /** دورانُ المكعّب الذي يُري كلَّ وجهٍ أمامه. */
 const FACE: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
 /**
- * نردٌ واحدٌ في صينيّةٍ تحت اللوح يتدحرج في مكانه (القاعدة ٥٦٠) — **بقرار المالك**، ونقضاً لنردٍ لكلّ لاعبٍ
+ * نردٌ واحدٌ طائرٌ يسارَ الشاشة يتدحرج في مكانه (القاعدتان ٥٦٠ و٥٦١) — **بقرار المالك**، ونقضاً لنردٍ لكلّ لاعبٍ
  * في ٥٥٨: لا ينتقل ولا يتكرّر، وحلقتُه بلون صاحب الدور. واللونُ وسيطٌ باقٍ لئلّا يتغيّر نداءُ الرمي والوقوف.
  */
 type DieState = { el: HTMLElement | null; rx: number; ry: number; raf: number; since: number; face: number };
@@ -186,7 +186,7 @@ function landDie(c: number, value: number) {
     d.rx = up(d.rx, fx);
     d.ry = up(d.ry, fy);
     paintDie(d, store.reduce ? "none" : "transform .95s cubic-bezier(.15,.85,.25,1.08)");
-    setTimeout(() => sfx("land"), store.reduce ? 0 : 520);
+    setTimeout(() => haptic("light", "land"), store.reduce ? 0 : 520);
     // يُعاد الرسم ليسقط صنفُ «يتدحرج» — كان يبقى فيبقى المكعّبُ يقفز بلا نهاية.
     rerender();
   };
@@ -336,14 +336,15 @@ export function Ludo({ game }: { game: Game }) {
       <Card game={game} p={byColor(c)} c={c} ludo={ludo} on={!over && turnColor === c} />
     </div>
   );
-  // الصينيّة: نردٌ واحدٌ في مكانه، وحلقتُها بلون صاحب الدور، وبجانبه من عليه الدور.
+  // نردٌ واحدٌ طائرٌ يسارَ الشاشة بلا صينيّة (القاعدة ٥٦١): يحوم في مكانه وظلُّه تحته، ويتدحرج حيث هو،
+  // وحلقتُه بلون صاحب الدور. وبجانبه من عليه الدور.
   const turnName = byColor(turnColor)?.user.id === store.me ? "أنت" : byColor(turnColor)?.user.name ?? "";
   const tray = over ? null : (
-    <div className="dice-tray" style={{ "--tint": tint(turnColor) }}>
-      <span className="tray-who">{turnName === "أنت" ? "دورك" : `دور ${turnName}`}</span>
-      <div key="cube" className={`cube-float on${theDie.raf ? " rolling" : ""}`}>
+    <div className="dice-fly" style={{ "--tint": tint(turnColor) }}>
+      <div key="cube" className={`cube-float on hover${theDie.raf ? " rolling" : ""}`}>
         <Cube c={turnColor} ready={ludo.canRoll && !store.busy} onRoll={roll} />
       </div>
+      <span className="tray-who">{turnName === "أنت" ? "دورك" : `دور ${turnName}`}</span>
     </div>
   );
 

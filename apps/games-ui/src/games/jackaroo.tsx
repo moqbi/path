@@ -35,7 +35,7 @@ export function Jackaroo({ game }: { game: Game }) {
   const players = game.players ?? [];
   const jack = game.jack;
   if (game.status === "WAITING" || !jack)
-    return <div className="game"><Lobby game={game} note={players.length === 3 ? "جاكارو باثنين أو أربعة — انتظروا رابعاً" : undefined} /><ErrorLine /></div>;
+    return <div className="game"><Lobby game={game} block={players.length === 3} note={players.length === 3 ? "جاكارو باثنين (كلٌّ بلونين) أو أربعة بفريقين — انتظروا رابعاً" : undefined} /><ErrorLine /></div>;
   const ui = store.ui as { card?: number | null; marble?: { s: number; i: number } | null; choices?: { move: JackMove; index: number }[] | null };
   const seats = [...players].sort((a, b) => a.seat - b.seat);
   const colorUser = [0, 1, 2, 3].map((c) => seats[c % Math.max(seats.length, 1)]);

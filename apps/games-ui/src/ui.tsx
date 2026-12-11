@@ -62,7 +62,11 @@ export const seatedIn = (g: Game) =>
   g.host.id === store.me || g.guest?.id === store.me || Boolean(g.players?.some((p) => p.user.id === store.me));
 
 /** ردهةُ اللعبة الجماعيّة: المقاعد، و«انضم» لمن ليس فيها، و«ابدأ» لأيّ جالسٍ حين تكتمل. */
-export function Lobby({ game, need = 2, note }: { game: Game; need?: number; note?: string }) {
+/**
+ * الانتظارُ قبل البدء: من جلس يبدأ متى اكتمل اثنان (القاعدة ٥٦١) — لا انتظارَ لأربعة في لودو والنقاط
+ * وإنسان حيوان جماد وجاكارو، والبلوتُ وحده بأربعة. و`block` يُخفي «ابدأ» حيث لا يصحّ العدد (جاكارو بثلاثة).
+ */
+export function Lobby({ game, need = 2, note, block }: { game: Game; need?: number; note?: string; block?: boolean }) {
   const players = game.players ?? [];
   const max = MAX[game.kind];
   const seated = seatedIn(game);
@@ -80,12 +84,16 @@ export function Lobby({ game, need = 2, note }: { game: Game; need?: number; not
               ? `بانتظار ${ar(need - players.length)} من دائرتك`
               : "فيه مقاعد فاضية — انضم والعب"
             : seated
-              ? `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
+              ? players.length < max
+                ? `${ar(players.length)} جاهزين — ابدأ الحين، أو انتظر حتى ${ar(max)}`
+                : `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
               : `${ar(players.length)} في الانتظار — انضم قبل ما تبدأ`)
         }
       />
       {!seated && players.length < max && game.canPlay !== false ? <Button label="انضم والعب" tag="join" onClick={() => void act("join")} /> : null}
-      {seated && players.length >= need ? <Button label="ابدأ" tag="begin" onClick={() => void act("begin")} /> : null}
+      {seated && players.length >= need && !block ? (
+        <Button label={players.length < max ? `ابدأ بـ${ar(players.length)}` : "ابدأ"} tag="begin" onClick={() => void act("begin")} />
+      ) : null}
     </div>
   );
 }

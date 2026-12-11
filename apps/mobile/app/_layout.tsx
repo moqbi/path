@@ -443,7 +443,8 @@ function Gate() {
       */}
       <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
       {/* الطاولةُ بملء الشاشة (القاعدة ٥٤٥) شاشةٌ في المكدّس لا نافذة — فالسحبُ من الحافّة يُرجعها كأيّ شاشة. */}
-      <Stack.Screen name="game/[id]" options={{ gestureEnabled: true }} />
+      {/* لعبةٌ لا صفحة (القاعدة ٥٦١): لا رجوعَ بالسحب — الخروجُ بزرّها ويُسأل عنه وسط الجولة */}
+      <Stack.Screen name="game/[id]" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
     </Stack>
     <PathWatch />
     {/* نافذةُ الصورة هنا لا في البطاقة: لا جدَّ لها يلتقط سحبتها. */}

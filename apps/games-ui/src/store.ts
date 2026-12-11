@@ -188,3 +188,21 @@ function safeParse(s: unknown) {
     return null;
   }
 }
+
+/*
+ * لعبةٌ لا صفحةُ متصفّح (القاعدة ٥٦١): الضغطُ المطوّل لا يفتح قائمة، والإصبعان لا يكبّران (`gesturestart`
+ * في آبل يتجاهل `user-scalable=no`)، والنقرتان لا تكبّران، والصورُ لا تُسحب.
+ */
+const stop = (e: Event) => e.preventDefault();
+document.addEventListener("contextmenu", stop);
+document.addEventListener("gesturestart", stop as EventListener, { passive: false } as AddEventListenerOptions);
+document.addEventListener("gesturechange", stop as EventListener, { passive: false } as AddEventListenerOptions);
+document.addEventListener("dragstart", stop);
+document.addEventListener("dblclick", stop, { passive: false });
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if ((e as TouchEvent).touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Alert, Animated, BackHandler, StatusBar, View } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +10,10 @@ import { useGame } from "./game-kit";
 import { openGamesSheet } from "./games-sheet";
 import { api, baseUrl, currentAccess } from "../lib/api";
 import { GAMES_HTML } from "../lib/games-html";
+import { AthrMark } from "./brand";
+import { Spinner } from "./spinner";
+import { Text } from "./type";
+import { GAME_NAMES } from "./game-victory";
 import type { GameState } from "../lib/queries";
 
 /**
@@ -109,6 +113,34 @@ export function GameWeb({
   const { game, meId } = useGame(momentId, initial);
   const web = useRef<WebViewHandle>(null);
   const ready = useRef(false);
+  // شاشةُ تحميلٍ كشاشة لعبة (القاعدة ٥٦١) حتى تقول الصفحةُ «جاهزة» — لا صفحةٌ بيضاء ولا وميض.
+  const [loaded, setLoaded] = useState(false);
+  const veil = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!loaded) return;
+    Animated.timing(veil, { toValue: 0, duration: 320, delay: 120, useNativeDriver: true }).start();
+  }, [loaded, veil]);
+
+  /*
+   * الخروجُ من اللعبة يُسأل عنه وسط الجولة (القاعدة ٥٦١): زرُّ الرجوع في رأسها وزرُّ أندرويد، والسحبُ مطفأ
+   * في المكدّس. اللعبُ بالدور فلا يضيع شيء — والسؤالُ يمنع خروجاً بلمسةٍ عابرة.
+   */
+  const leave = useCallback(() => {
+    const go = () => (router.canGoBack() ? router.back() : router.replace("/"));
+    const seated = game.host.id === meId || game.guest?.id === meId || Boolean(game.players?.some((p) => p.user.id === meId));
+    if (game.status !== "PLAYING" || !seated) return go();
+    Alert.alert("تطلع من اللعبة؟", "مكانك محفوظ، وترجع لها من اللحظة متى ما بغيت.", [
+      { text: "كمّل اللعب", style: "cancel" },
+      { text: "اطلع", style: "destructive", onPress: go },
+    ]);
+  }, [game, meId]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      leave();
+      return true;
+    });
+    return () => sub.remove();
+  }, [leave]);
   const avatars = useRef<Record<string, string>>({});
 
   const post = useCallback((msg: object) => {
@@ -180,6 +212,7 @@ export function GameWeb({
     }
     if (msg.type === "ready") {
       ready.current = true;
+      setLoaded(true);
       const [reduce, sound] = await Promise.all([AccessibilityInfo.isReduceMotionEnabled().catch(() => false), readSound()]);
       post({ type: "init", me: meId, top: insets.top, bottom: insets.bottom, reduce, sound });
       sendState();
@@ -195,8 +228,7 @@ export function GameWeb({
     } else if (msg.type === "act" && typeof msg.path === "string" && /^[a-z]+$/.test(msg.path)) {
       void act(Number(msg.id), msg.path, (msg.body as object) ?? undefined);
     } else if (msg.type === "close") {
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
+      leave();
     } else if (msg.type === "new" && typeof msg.kind === "string") {
       void again(msg.kind);
     } else if (msg.type === "party-off") {
@@ -211,6 +243,8 @@ export function GameWeb({
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0B1620" }}>
+      {/* شريطُ الحالة مخفيٌّ داخل اللعبة كالألعاب، ويعود بالخروج منها */}
+      <StatusBar hidden animated />
       <WebView
         ref={web}
         source={{ html: GAMES_HTML[game.kind] ?? GAMES_HTML.XO }}
@@ -219,9 +253,21 @@ export function GameWeb({
         // الصفحةُ لا تفتح شيئاً خارجها: كلُّ تنقّلٍ غيرُ الصفحة نفسها يُردّ.
         onShouldStartLoadWithRequest={(req) => req.url === "about:blank" || req.url.startsWith("data:")}
         javaScriptEnabled
+        // لعبةٌ لا متصفّح (القاعدة ٥٦١): لا تمرير ولا ارتداد ولا سحبَ للتحديث ولا تكبير ولا أشرطةَ تمرير ولا رجوعَ بالسحب.
         scrollEnabled={false}
         bounces={false}
         overScrollMode="never"
+        nestedScrollEnabled={false}
+        pullToRefreshEnabled={false}
+        allowsBackForwardNavigationGestures={false}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        setBuiltInZoomControls={false}
+        setDisplayZoomControls={false}
+        scalesPageToFit={false}
+        dataDetectorTypes="none"
+        javaScriptCanOpenWindowsAutomatically={false}
+        androidLayerType="hardware"
         // موسيقى اللعبة المرفوعة (القاعدة ٥٦٠) تُشغَّل داخل الصفحة بعد أوّل لمسة.
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
@@ -235,6 +281,14 @@ export function GameWeb({
         automaticallyAdjustContentInsets={false}
         style={{ flex: 1, backgroundColor: "#0B1620" }}
       />
+      <Animated.View
+        pointerEvents={loaded ? "none" : "auto"}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#0E1A24", alignItems: "center", justifyContent: "center", gap: 16, opacity: veil }}
+      >
+        <AthrMark size={84} />
+        <Text style={{ color: "#F4EFE4", fontSize: 22, fontWeight: "900" }}>{GAME_NAMES[game.kind] ?? "اللعبة"}</Text>
+        <Spinner color="#F6B93B" />
+      </Animated.View>
     </View>
   );
 }
