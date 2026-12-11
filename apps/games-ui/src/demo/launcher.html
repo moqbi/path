@@ -98,12 +98,88 @@ body.playing .tabs{display:none!important}
 .qr .code{width:180px;height:180px;margin:14px auto;background:repeating-conic-gradient(#0E1A24 0 25%,#fff 0 50%) 0 0/24px 24px;border:10px solid #fff;outline:2px solid #0E1A24;border-radius:10px}
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:30;background:#0E1A24;color:#fff;padding:10px 18px;border-radius:18px;font-weight:700;font-size:14px}
 .sample{font-size:11.5px;color:#8a6a48;text-align:center;margin:18px 0 0}
+/* ── الإشعارات المجمّعة (القاعدة ٥٦٥) ── */
+.prof.dark{background:#06090c;color:#fff}
+.nh{position:sticky;top:0;z-index:2;background:#0E1A24;color:#fff;padding:60px 18px 12px;font-size:19px;font-weight:900;text-align:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px;scrollbar-width:none}
+.chips button{flex:none;height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(14,26,36,.12);background:#FDFCF8;color:#3d4a55;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.chips button.on{background:#e0613f;border-color:#e0613f;color:#fff}
+.sec{margin:14px 16px 6px;font-size:12px;font-weight:800;color:#7a8693}
+.nr{display:flex;gap:12px;align-items:center;margin:0 12px 8px;padding:12px;border-radius:16px;background:#FDFCF8;border:1px solid rgba(14,26,36,.08)}
+.nr.new{background:#fbeee6}
+.st2{position:relative;width:48px;height:48px;flex:none}
+.st2 i{position:absolute;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;border:2px solid #FDFCF8}
+.nr.new .st2 i{border-color:#fbeee6}
+.st2 i:first-child{top:0;right:0}.st2 i:nth-child(2){bottom:0;left:0}
+.st2 i.one{width:44px;height:44px;top:2px;right:2px}
+.st2 .kb{position:absolute;bottom:-4px;left:-4px;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:11px;background:#fff3d6;border:1.5px solid #FDFCF8}
+.nb{flex:1}.nb b{display:block;font-size:13.5px;line-height:1.55}.nr.new .nb b{font-weight:800}.nr:not(.new) .nb b{font-weight:500}
+.nb q{display:block;font-size:12.5px;color:#7a8693;margin-top:1px}.nb small{display:block;font-size:11px;color:#9aa4ad;margin-top:2px}
+.fc{display:flex}.fc span{font-size:20px;margin-inline-start:-6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#e0613f;flex:none}
+.push{margin:14px 12px;padding:12px 14px;border-radius:20px;background:rgba(14,26,36,.92);color:#fff;font-size:13px}
+.push b{display:block;font-size:14px}.push small{opacity:.6}
+/* ── الهاشتاق (القاعدة ٥٦٦) ── */
+.tagl{color:#e0613f;font-weight:800;cursor:pointer}
+.glass2{margin:12px;padding:14px;border-radius:24px;background:linear-gradient(160deg,#3c3f47,#24262b);color:#fff}
+.glass2 .q{height:46px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;padding:0 14px;color:rgba(255,255,255,.5);font-size:14px}
+.glass2 h5{margin:14px 2px 8px;font-size:12.5px;color:rgba(255,255,255,.6)}
+.tchips{display:flex;flex-wrap:wrap;gap:8px}
+.tchips button{height:36px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:700;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.tchips button em{font-style:normal;color:#e9a06f;font-weight:900}.tchips button small{opacity:.55;font-weight:600}
+.tagpage{padding:60px 16px 30px}
+.tagpage h2{margin:0;font-size:26px}.tagpage h2 span{color:#e0613f}
+.ppl{display:flex;gap:12px;overflow-x:auto;padding:10px 0}
+.ppl div{width:62px;text-align:center;flex:none}.ppl i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;margin:0 auto 4px}
+.ppl small{display:block;font-size:11px;color:#5c6670}
+/* ── محرّر الصور (القاعدة ٥٧٠) ── */
+.ed{display:flex;flex-direction:column;height:100%;padding-top:56px}
+.ed .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px}
+.ed .bar b{font-size:16px}.ed .bar button{border:0;background:none;color:#fff;font:inherit;font-size:15px;cursor:pointer}.ed .bar .ok{color:#f6b93b;font-weight:900}
+.ed .stagep{flex:1;display:grid;place-items:center;padding:10px;min-height:260px}
+.ed .frame{position:relative;overflow:hidden;max-width:100%;max-height:52vh;width:min(86vw,420px)}
+.ed .frame canvas{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:cover;transform-origin:center}
+.ed .grid{position:absolute;inset:0;border:1px solid rgba(255,255,255,.8);background:linear-gradient(90deg,transparent 33.2%,rgba(255,255,255,.35) 33.3%,transparent 33.4%,transparent 66.5%,rgba(255,255,255,.35) 66.6%,transparent 66.7%),linear-gradient(0deg,transparent 33.2%,rgba(255,255,255,.35) 33.3%,transparent 33.4%,transparent 66.5%,rgba(255,255,255,.35) 66.6%,transparent 66.7%);pointer-events:none}
+.ed .vig{position:absolute;inset:0;pointer-events:none}
+.ed .tools{min-height:150px;padding:6px 14px}
+.ed .row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.ed .row2 button{height:34px;padding:0 14px;border-radius:999px;border:0;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.ed .row2 button.on{background:#e0613f}
+.ed .fl{display:flex;gap:10px;overflow-x:auto;padding:4px 2px}
+.ed .fl button{border:0;background:none;color:#fff;font:inherit;font-size:11.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.ed .fl canvas{width:68px;height:68px;border-radius:12px;border:2px solid transparent}
+.ed .fl button.on canvas{border-color:#e0613f}.ed .fl button.on{color:#e0613f}
+.ed .sl{display:flex;flex-direction:column;gap:4px;margin:6px 4px}
+.ed .sl div{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700}
+.ed .sl input{width:100%;accent-color:#e0613f;direction:ltr}
+.ed .tabs2{display:flex;justify-content:center;gap:28px;padding:10px 0 16px}
+.ed .tabs2 button{border:0;background:none;color:rgba(255,255,255,.5);font:inherit;font-size:14px;font-weight:900;cursor:pointer;padding-bottom:4px;border-bottom:3px solid transparent}
+.ed .tabs2 button.on{color:#fff;border-color:#e0613f}
+.ed .where{font-size:12px;color:rgba(255,255,255,.55);text-align:center;margin:0 16px 6px}
+/* ── نشر لحظة: استطلاعٌ وملصق (القاعدة ٥٦٧) ── */
+.cmp{margin:70px 12px 20px;padding:16px;border-radius:22px;background:#FDFCF8;border:1px solid rgba(14,26,36,.08)}
+.cmp textarea{width:100%;min-height:90px;border:0;background:none;font:inherit;font-size:15.5px;resize:none;outline:none;color:#0E1A24}
+.gm{display:flex;gap:6px;padding:6px;border-radius:18px;background:rgba(255,255,255,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.8);box-shadow:0 6px 20px rgba(14,26,36,.08)}
+.gm button{flex:1;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.6);font:inherit;font-weight:800;font-size:13.5px;color:#0E1A24;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.gm button.on{background:#e0613f;color:#fff}
+.pollx{margin-top:10px;padding:12px;border-radius:14px;background:#f3efe6;display:flex;flex-direction:column;gap:8px}
+.pollx input{height:40px;border-radius:10px;border:1px solid rgba(14,26,36,.12);padding:0 12px;font:inherit;background:#fff}
+.stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;padding:10px;border-radius:16px;background:#f3efe6}
+.stg span{height:62px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:34px;cursor:pointer}
+.stp{position:relative;display:inline-block;margin-top:10px;font-size:84px;line-height:1}
+.stp button{position:absolute;top:-4px;left:-6px;width:24px;height:24px;border-radius:12px;border:0;background:#0E1A24;color:#fff;cursor:pointer}
+.pub{margin-top:14px;width:100%;height:48px;border-radius:24px;border:0;background:#F6B93B;font:inherit;font-weight:900;font-size:15px;cursor:pointer}
+
 </style></head><body>
 <div class="bg"><div style="left:6%;top:8%;width:60%;height:120px"></div><div style="left:30%;top:32%;width:62%;height:180px"></div><div style="left:8%;top:62%;width:70%;height:160px"></div></div>
-<nav class="tabs"><button data-v="games" class="on">الألعاب</button><button data-v="feed">اللحظات</button><button data-v="me">ملفي</button><button data-v="friend">ملف صديق</button><a href="styles.html" style="color:#f6d27a;font-weight:800;font-size:13.5px;align-self:center;padding:0 12px;text-decoration:none">أشكال الطاولات ←</a></nav>
+<nav class="tabs"><button data-v="games" class="on">الألعاب</button><button data-v="feed">اللحظات</button><button data-v="me">ملفي</button><button data-v="friend">ملف صديق</button><button data-v="notes">الإشعارات</button><button data-v="tags">الهاشتاق</button><button data-v="edit">تعديل الصور</button><button data-v="post">نشر لحظة</button><a href="styles.html" style="color:#f6d27a;font-weight:800;font-size:13.5px;align-self:center;padding:0 12px;text-decoration:none">أشكال الطاولات ←</a></nav>
 <section id="v-feed" class="prof" hidden></section>
 <section id="v-me" class="prof" hidden></section>
 <section id="v-friend" class="prof" hidden></section>
+<section id="v-notes" class="prof" hidden></section>
+<section id="v-tags" class="prof" hidden></section>
+<section id="v-edit" class="prof dark" hidden></section>
+<section id="v-post" class="prof" hidden></section>
 <div id="statsheet" class="ss" hidden></div>
 <div class="sheet" id="v-games" role="dialog" aria-label="الألعاب">
   <div class="grab"></div>
@@ -192,10 +268,107 @@ document.addEventListener("click",e=>{const g=e.target.closest(".gl");if(g){cons
  if(e.target.closest("[data-send]")){const t=document.createElement("div");t.className="toast";t.textContent="تفتح مشاركة الجوال برابط ملفك";document.body.append(t);setTimeout(()=>t.remove(),2200);return}
  if(e.target.closest("[data-qr]")){const q=document.createElement("div");q.className="qr";q.innerHTML='<div class="in"><b style="font-size:18px">رمزك ورابطك</b><div class="code"></div><small style="color:#7a8693">atharmts.com/u/٣ — رسم الرمز هنا مثال</small></div>';q.addEventListener("click",ev=>{if(ev.target===q)q.remove()});document.body.append(q);return}
  const t=e.target.closest(".tabs button");if(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===t));
-  document.getElementById("v-games").hidden=t.dataset.v!=="games";document.getElementById("v-feed").hidden=t.dataset.v!=="feed";document.getElementById("v-me").hidden=t.dataset.v!=="me";document.getElementById("v-friend").hidden=t.dataset.v!=="friend";}
+  ["games","feed","me","friend","notes","tags","edit","post"].forEach(v=>{document.getElementById("v-"+v).hidden=t.dataset.v!==v});}
 });
 }
 document.getElementById("win").addEventListener("click",()=>frame.contentWindow&&frame.contentWindow.postMessage({demo:"win"},"*"));
 document.getElementById("design").addEventListener("click",()=>frame.contentWindow&&frame.contentWindow.postMessage({demo:"design"},"*"));
+}
+</script>
+<script>
+{
+const ar=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const C={"س":"#FF7A5A","ن":"#6DBF73","ر":"#D86BA1","ع":"#3DA5D9","ل":"#9B7BD8","خ":"#E9A21F","م":"#3DA5D9"};
+const av=(l,one)=>`<i class="${one?"one":""}" style="background:${C[l]||"#7a8693"}">${l}</i>`;
+/* ── الإشعارات ── */
+const N=[
+ {s:"جديد",k:"r",people:["س","ن"],text:"Sara وNoura و٤ غيرهم تفاعلوا مع لحظتك",q:"جو الرياض اليوم يجنن",t:"قبل دقيقتين",faces:["😍","😂","😮"],badge:"😍",n:1},
+ {s:"جديد",k:"c",people:["ع"],text:"Omar وReem علّقوا على لحظتك",q:"والله صادق 😂",t:"قبل ٤ دقائق",badge:"💬",n:1},
+ {s:"جديد",k:"m",people:["ل"],text:"Lina أشار إليك في تعليق",q:"تعال نطلع @مهند",t:"قبل ٩ دقائق",badge:"@",n:1},
+ {s:"جديد",k:"f",people:["خ"],text:"Khaled يريد إضافتك",t:"قبل ١٥ دقيقة",badge:"👤",n:1},
+ {s:"جديد",k:"r",people:["ن","ر"],text:"Noura وReem وشخص آخر تفاعلوا مع تعليقك",q:"والله صادق 😂",t:"قبل ٢٠ دقيقة",faces:["😂"],badge:"😂",n:1},
+ {s:"اليوم",k:"r",people:["س","ع"],text:"Sara وOmar و٣ غيرهم تفاعلوا مع قصتك",t:"قبل ساعة",faces:["😍","😮"],badge:"😍"},
+ {s:"اليوم",k:"c",people:["ر"],text:"Reem علّقت على لحظة نايف",q:"وين هذا المكان؟",t:"قبل ساعتين",badge:"💬"},
+ {s:"الثلاثاء ٩ ديسمبر",k:"g",people:["س"],text:"٣ رسائل من Sara",t:"الثلاثاء",badge:"✉️"},
+];
+const F=[["","الكل"],["r","تفاعلات"],["c","تعليقات وردود"],["m","إشارات"],["f","طلبات"],["g","رسائل"]];
+let nf="";
+function notes(){
+ const rows=N.filter(n=>!nf||n.k===nf);let last="";
+ document.getElementById("v-notes").innerHTML=`<div class="nh">الإشعارات</div><div class="chips">${F.map(([k,l])=>`<button data-nf="${k}" class="${nf===k?"on":""}">${l}</button>`).join("")}</div>`+
+ rows.map(n=>{const head=n.s!==last?`<div class="sec">${n.s}</div>`:"";last=n.s;
+  return head+`<div class="nr ${n.n?"new":""}"><div class="st2">${n.people.length>1?n.people.map(p=>av(p)).join(""):av(n.people[0],true)}<span class="kb">${n.badge}</span></div>
+  <div class="nb"><b>${n.text}</b>${n.q?`<q>“${n.q}”</q>`:""}<small>${n.t}</small></div>${n.faces&&n.faces.length>1?`<div class="fc">${n.faces.map(f=>`<span>${f}</span>`).join("")}</div>`:""}${n.n?'<span class="dot"></span>':""}</div>`}).join("")+
+ `<div class="push"><small>تنبيه الجوال بعد ٥ دقائق</small><b>Sara وNoura و٤ غيرهم تفاعلوا مع لحظتك 😍😂😮</b>على «جو الرياض اليوم يجنن»</div>
+ <p class="sample">أوّل تفاعلٍ يصل تنبيهه في الحال، وما بعده في خمس دقائق يصل تنبيهاً واحداً. الأسماء والوجوه مثال — في التطبيق رسوم التفاعل نفسها.</p>`;
+}
+/* ── الهاشتاق ── */
+const TR=[["الرياض",14],["قهوة",9],["سفر",7],["كورة",6],["جمعة",5],["مطر",4]];
+function tags(page){
+ const el=document.getElementById("v-tags");
+ if(page){el.innerHTML=`<div class="tagpage"><button data-tagback style="border:0;background:#0E1A24;color:#fff;border-radius:16px;height:32px;padding:0 14px;font:inherit;cursor:pointer">← رجوع</button>
+  <h2 style="margin-top:14px"><span>#</span>${page}</h2><small style="color:#5c6670">${ar(14)} لحظة · ${ar(5)} من دائرتك</small>
+  <div class="ppl">${["س","ن","ع","ر","ل"].map((l,i)=>`<div>${av(l)}<b style="font-size:12px">${["سارة","نورة","عمر","ريم","لينا"][i]}</b><small>${ar(5-i)}</small></div>`).join("")}</div>
+  <div class="mom"><div class="h"><span class="s" style="background:#FF7A5A">س</span><span><b>سارة</b><small>قبل ساعة</small></span></div><p>جو <span class="tagl" data-tag="الرياض">#الرياض</span> اليوم يجنن ☁️</p></div>
+  <div class="mom"><div class="h"><span class="s" style="background:#6DBF73">ن</span><span><b>نورة</b><small>أمس</small></span></div><p>أول مطر في <span class="tagl" data-tag="الرياض">#الرياض</span> 🌧️ <span class="tagl" data-tag="مطر">#مطر</span></p></div>
+  <p class="sample">من استعمل الوسم ممّا تراه وحده — دائرتك ومن تتابعه، لا غرباء.</p></div>`;return}
+ el.innerHTML=`<div style="padding-top:56px"><div class="mom" style="margin:12px"><div class="h"><span class="s" style="background:#3DA5D9">م</span><span><b>مهند</b><small>قبل دقيقتين</small></span></div><p>جو <span class="tagl" data-tag="الرياض">#الرياض</span> اليوم يجنن ☕ <span class="tagl" data-tag="قهوة">#قهوة</span></p></div>
+ <div class="glass2"><b style="font-size:17px">البحث الذكي</b><div class="q" style="margin-top:10px">مثلاً: نورة جدة، ستاربكس، أو #وسم</div>
+ <h5>🔥 الأكثر رواجاً</h5><div class="tchips">${TR.map(([t,c],i)=>`<button data-tag="${t}"><em>#</em>${t}${i<3?" 🔥":""}<small>${ar(c)}</small></button>`).join("")}</div></div>
+ <p class="sample">اضغط أيّ وسم في اللحظة أو في الرائج لتفتح صفحته.</p></div>`;
+}
+/* ── محرّر الصور ── */
+const FL=[["","بلا",""],["warm","دافئ","sepia(.35) saturate(1.25) contrast(1.03)"],["gold","ذهبي","sepia(.25) saturate(1.4) hue-rotate(-8deg) brightness(1.05) contrast(1.05)"],["dusk","غروب","sepia(.3) saturate(1.6) hue-rotate(-20deg) contrast(1.1)"],["vivid","زاهي","saturate(1.5) contrast(1.1)"],["cool","بارد","hue-rotate(-12deg) saturate(1.1) brightness(1.04)"],["fade","باهت","saturate(.75) brightness(1.08) contrast(.92)"],["film","فيلم","contrast(1.2) saturate(.85) sepia(.15)"],["mono","رمادي","grayscale(1) contrast(1.08)"]];
+const E={tab:"crop",aspect:"o",turns:0,flip:false,f:"",light:0,contrast:0,color:0,warmth:0};
+function photo(c,w,h){const x=c.getContext("2d");c.width=w;c.height=h;
+ const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"#5b8fc7");g.addColorStop(.55,"#f0c48a");g.addColorStop(1,"#c9864e");x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle="rgba(255,240,200,.95)";x.beginPath();x.arc(w*.7,h*.34,h*.08,0,7);x.fill();
+ x.fillStyle="#8b5a33";x.beginPath();x.moveTo(0,h*.72);x.quadraticCurveTo(w*.3,h*.58,w*.6,h*.7);x.quadraticCurveTo(w*.85,h*.78,w,h*.66);x.lineTo(w,h);x.lineTo(0,h);x.fill();
+ x.fillStyle="#2b2018";x.fillRect(w*.2,h*.5,w*.035,h*.25);x.beginPath();x.ellipse(w*.217,h*.49,w*.09,h*.035,0,0,7);x.fill();
+ x.fillStyle="#1b2733";x.fillRect(w*.47,h*.56,w*.02,h*.12);x.beginPath();x.arc(w*.48,h*.545,w*.018,0,7);x.fill();}
+function cssOf(){const f=FL.find(a=>a[0]===E.f)[2];return `${f} brightness(${1+.35*E.light}) contrast(${1+.45*E.contrast}) saturate(${1+E.color})`+(E.warmth>0?` sepia(${.25*E.warmth})`:E.warmth<0?` hue-rotate(${-14*E.warmth}deg)`:"");}
+function edit(){
+ const ratio=E.aspect==="s"?1:E.aspect==="p"?4/5:E.aspect==="w"?16/9:(E.turns%2?3/4:4/3);
+ const el=document.getElementById("v-edit");
+ el.innerHTML=`<div class="ed"><div class="bar"><button>إلغاء</button><b>تعديل الصورة</b><button class="ok">تم</button></div>
+ <p class="where">يُفتح حين تختار صورة العرض، أو صورةً للحظة، أو صورةً في المحادثة والمجموعة</p>
+ <div class="stagep"><div class="frame" style="aspect-ratio:${ratio}"><canvas id="edc"></canvas>${E.tab==="crop"?'<div class="grid"></div>':""}<div class="vig" style="background:${["gold","dusk","film"].includes(E.f)?"radial-gradient(closest-corner,transparent 55%,rgba(0,0,0,.35))":"none"}"></div></div></div>
+ <div class="tools">${E.tab==="crop"?`<div class="row2">${[["o","الأصل"],["s","مربع"],["p","٤:٥"],["w","١٦:٩"]].map(([k,l])=>`<button data-asp="${k}" class="${E.aspect===k?"on":""}">${l}</button>`).join("")}</div>
+  <div class="row2"><button data-rot>↻ تدوير</button><button data-flip class="${E.flip?"on":""}">⇋ قلب</button></div><p class="where">اسحب الصورة لتضبطها، وكبّرها بإصبعين</p>`
+ :E.tab==="filter"?`<div class="fl">${FL.map(([k,l])=>`<button data-fl="${k}" class="${E.f===k?"on":""}"><canvas data-th="${k}"></canvas>${l}</button>`).join("")}</div><p class="where">كل فلتر مرسوم على صورتك نفسها</p>`
+ :[["light","الإضاءة"],["contrast","التباين"],["color","الألوان"],["warmth","الدفء"]].map(([k,l])=>`<label class="sl"><div><span>${l}</span><span>${ar(Math.round(E[k]*100))}</span></div><input type="range" min="-100" max="100" value="${Math.round(E[k]*100)}" data-adj="${k}"></label>`).join("")}</div>
+ <div class="tabs2">${[["crop","قص"],["filter","فلاتر"],["adjust","تعديل"]].map(([k,l])=>`<button data-et="${k}" class="${E.tab===k?"on":""}">${l}</button>`).join("")}</div></div>`;
+ const c=document.getElementById("edc");photo(c,800,600);
+ c.style.filter=cssOf();c.style.transform=`translate(-50%,-50%) rotate(${E.turns*90}deg) scaleX(${E.flip?-1:1})`;
+ if(E.turns%2){c.style.width=(1/ratio*100)+"%";c.style.height=(ratio*100)+"%"}
+ el.querySelectorAll("canvas[data-th]").forEach(t=>{photo(t,136,136);t.style.filter=FL.find(a=>a[0]===t.dataset.th)[2]});
+}
+/* ── نشر لحظة ── */
+const P2={poll:false,stick:false,chosen:null};
+function post(){
+ document.getElementById("v-post").innerHTML=`<div class="cmp"><textarea placeholder="وش في بالك؟">وين نسهر الليلة؟</textarea>
+ <div class="gm"><button data-p2="poll" class="${P2.poll?"on":""}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6.5h9M5 12h14M5 17.5h6"/></svg>استطلاع</button><button data-p2="stick" class="${P2.stick||P2.chosen?"on":""}">😀 ملصق</button></div>
+ ${P2.chosen?`<div class="stp">${P2.chosen}<button data-unstick>×</button></div>`:P2.stick?`<div class="stg">${["😀","😂","😍","😎","🥳","☕","🌙","🎲"].map(e=>`<span data-st="${e}">${e}</span>`).join("")}</div>`:""}
+ ${P2.poll?`<div class="pollx"><b style="font-size:13.5px">استطلاع</b><input value="البوليفارد"><input value="البيت والبلوت 🎴"><input placeholder="خيار ٣ (اختياري)"><small style="color:#7a8693">مدّة الاستطلاع: ٣ أيام</small></div>`:""}
+ <button class="pub">انشر</button></div>
+ <h3 class="secttl" style="margin:16px 16px 4px">كما تظهر في الخطّ</h3>
+ <div class="mom" style="margin:8px 12px"><div class="h"><span class="s" style="background:#3DA5D9">م</span><span><b>مهند</b><small>الآن</small></span></div><div style="font-size:84px;line-height:1.1;margin-top:8px">🥳</div><p style="margin-top:4px">مبروك يا شباب على النجاح 🎉</p></div>
+ <p class="sample">الاستطلاع كان للمشرفين — صار للجميع، ومعه الملصق (لآثار+ أو مجموعةٍ مملوكة). الملصقات هنا رسوم مثال.</p>`;
+}
+notes();tags();edit();post();
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-nf]");if(b){nf=b.dataset.nf;notes();return}
+ const tg=e.target.closest("[data-tag]");if(tg){document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.v==="tags"));["games","feed","me","friend","notes","tags","edit","post"].forEach(v=>{document.getElementById("v-"+v).hidden=v!=="tags"});tags(tg.dataset.tag);document.getElementById("v-tags").scrollTop=0;return}
+ if(e.target.closest("[data-tagback]")){tags();return}
+ const et=e.target.closest("[data-et]");if(et){E.tab=et.dataset.et;edit();return}
+ const as=e.target.closest("[data-asp]");if(as){E.aspect=as.dataset.asp;edit();return}
+ if(e.target.closest("[data-rot]")){E.turns=(E.turns+1)%4;edit();return}
+ if(e.target.closest("[data-flip]")){E.flip=!E.flip;edit();return}
+ const fl=e.target.closest("[data-fl]");if(fl){E.f=fl.dataset.fl;edit();return}
+ const p2=e.target.closest("[data-p2]");if(p2){if(p2.dataset.p2==="poll")P2.poll=!P2.poll;else if(P2.chosen){P2.chosen=null}else P2.stick=!P2.stick;post();return}
+ const st=e.target.closest("[data-st]");if(st){P2.chosen=st.dataset.st;P2.stick=false;post();return}
+ if(e.target.closest("[data-unstick]")){P2.chosen=null;post();return}
+});
+document.addEventListener("input",e=>{const a=e.target.closest("[data-adj]");if(a){E[a.dataset.adj]=a.value/100;const c=document.getElementById("edc");c.style.filter=cssOf();a.previousElementSibling.lastElementChild.textContent=ar(a.value)}});
 }
 </script></body></html>
