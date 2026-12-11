@@ -1,6 +1,6 @@
 import { h, render } from "./dom";
 import { onPaint, send, store } from "./store";
-import { NAMES } from "./ui";
+import { NAMES, Phrases } from "./ui";
 import { Result } from "./victory";
 import type { Game } from "./types";
 
@@ -25,6 +25,7 @@ export function mount(Body: (p: { game: Game }) => any) {
           </div>
         </header>
         <main className="tray">{game ? <Body game={game} /> : <div className="loading"><span className="spin big" /></div>}</main>
+        {game ? <Phrases game={game} /> : null}
         {game && store.party && game.status === "DONE" ? <Result game={game} /> : null}
       </div>
     );

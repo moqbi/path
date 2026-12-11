@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
-import { Button, End, ErrorLine, Hint, Pair, ar, seatedIn } from "../ui";
+import { Button, End, ErrorLine, Hint, Stage, ar, seatedIn } from "../ui";
 import type { Game } from "../types";
 
 /** اكس او: لوحةٌ زجاجيّةٌ داكنة، والعلامةُ تُخطّ بالقلم، وخطُّ الفوز يمرّ عليها. */
@@ -33,7 +33,13 @@ export function XO({ game }: { game: Game }) {
 
   return (
     <div className="game">
-      <Pair game={game} />
+      <Stage
+        game={game}
+        items={[
+          { person: game.host, on: game.status === "PLAYING" && game.turnId === game.host.id, badge: game.hostWins, mark: <span className="mk x">✕</span> },
+          { person: game.guest, on: game.status === "PLAYING" && game.turnId === game.guest?.id, badge: game.guest ? game.guestWins : null, mark: <span className="mk o">◯</span> },
+        ]}
+      />
       <div className="xo-board">
         <svg viewBox="0 0 300 300" className="xo-svg">
           <defs>

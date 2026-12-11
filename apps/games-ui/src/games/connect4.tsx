@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
-import { Button, End, ErrorLine, Hint, Pair, seatedIn } from "../ui";
+import { Button, End, ErrorLine, Hint, Stage, seatedIn } from "../ui";
 import type { Game } from "../types";
 
 /** كونكت فور: إطارٌ أزرقُ عميق بثقوبٍ محفورة، والقرصُ يسقط من أعلى العمود ويرتدّ. */
@@ -38,7 +38,13 @@ export function Connect4({ game }: { game: Game }) {
   const S = 48;
   return (
     <div className="game">
-      <Pair game={game} />
+      <Stage
+        game={game}
+        items={[
+          { person: game.host, on: game.status === "PLAYING" && game.turnId === game.host.id, badge: game.hostWins, mark: <span className="mk disc a" /> },
+          { person: game.guest, on: game.status === "PLAYING" && game.turnId === game.guest?.id, badge: game.guest ? game.guestWins : null, mark: <span className="mk disc b" /> },
+        ]}
+      />
       <div className="c4-wrap">
         <svg viewBox={`0 0 ${COLS * S + 16} ${ROWS * S + 16}`} className="c4-svg">
           <defs>

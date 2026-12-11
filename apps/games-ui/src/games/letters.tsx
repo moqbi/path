@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, rerender, store } from "../store";
-import { Button, Chip, End, ErrorLine, Hint, Lobby, SEAT_COLORS, ar } from "../ui";
+import { Button, Chip, End, ErrorLine, Hint, Lobby, SEAT_COLORS, Stage, ar } from "../ui";
 import type { Game } from "../types";
 
 /** إنسان حيوان جماد: ورقةٌ مسطّرة، والحرفُ بطاقةٌ تنقلب، والوقتُ حلقةٌ تنقص. */
@@ -38,18 +38,16 @@ export function Letters({ game }: { game: Game }) {
 
   return (
     <div className="game">
-      <div className="seats">
-        {players.map((p) => (
-          <Chip
-            key={`p${p.seat}`}
-            person={p.user}
-            tint={SEAT_COLORS[p.seat]}
-            score={p.score}
-            on={game.status === "PLAYING" && p.started && !p.submitted}
-            mark={game.status === "PLAYING" ? <span className="chip-mark">{p.submitted ? "سلّم ✓" : p.started ? "يكتب…" : "لم يبدأ"}</span> : undefined}
-          />
-        ))}
-      </div>
+      <Stage
+        game={game}
+        items={players.map((p) => ({
+          person: p.user,
+          tint: SEAT_COLORS[p.seat],
+          badge: p.score,
+          on: game.status === "PLAYING" && p.started && !p.submitted,
+          note: game.status === "PLAYING" ? (p.submitted ? "سلّم ✓" : p.started ? "يكتب…" : "لم يبدأ") : undefined,
+        }))}
+      />
       {game.status === "PLAYING" ? (
         !me ? (
           <Hint text={`الجولة ${ar(game.round)} جارية — النتيجة تظهر هنا بعدها`} />

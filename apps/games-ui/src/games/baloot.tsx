@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
-import { Button, End, ErrorLine, Face, Hint, Lobby, ar } from "../ui";
+import { Bubble, Button, End, ErrorLine, Face, Hint, Lobby, ar } from "../ui";
 import { Card, CardBack, SUIT_SIGN } from "../cards";
 import type { BalootView, Game, Player } from "../types";
 
@@ -63,7 +63,7 @@ export function Baloot({ game }: { game: Game }) {
 
       <div className="felt-table">
         {players.map((p) => (
-          <Seat key={`s${p.seat}`} p={p} b={b} spot={SPOT[rel(p.seat)]} on={turnSeat === p.seat && b.over === null} mine={p.seat === b.seat} />
+          <Seat key={`s${p.seat}`} game={game} p={p} b={b} spot={SPOT[rel(p.seat)]} on={turnSeat === p.seat && b.over === null} mine={p.seat === b.seat} />
         ))}
         <div className="center">
           {bidding && b.face ? (
@@ -142,7 +142,7 @@ export function Baloot({ game }: { game: Game }) {
   );
 }
 
-function Seat({ p, b, spot, on, mine }: { p: Player; b: BalootView; spot: string; on: boolean; mine: boolean }) {
+function Seat({ game, p, b, spot, on, mine }: { game: Game; p: Player; b: BalootView; spot: string; on: boolean; mine: boolean }) {
   const said = b.phase !== "play" ? b.bids[p.seat] : null;
   const projects = b.projects.filter((x) => x.seat === p.seat);
   const count = b.counts[p.seat] ?? 0;
@@ -157,6 +157,7 @@ function Seat({ p, b, spot, on, mine }: { p: Player; b: BalootView; spot: string
         <div className="backs">{Array.from({ length: Math.min(count, 8) }, (_, k) => <CardBack k={`b${k}`} small />)}</div>
       ) : null}
       {said ? <span className={`bubble ${said}`}>{BID[said] ?? said}</span> : null}
+      <Bubble game={game} id={p.user.id} side="side" />
       {projects.length ? <span className="projects">{projects.map((x) => x.name).join(" · ")}</span> : null}
     </div>
   );

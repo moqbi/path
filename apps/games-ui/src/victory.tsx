@@ -87,10 +87,10 @@ function Laurel({ size }: { size: number }) {
   const leaves = (side: 1 | -1) =>
     Array.from({ length: 7 }, (_, n) => {
       const a = (Math.PI * (0.62 + n * 0.115)) * side;
-      const x = 50 + Math.sin(a) * 42;
-      const y = 52 - Math.cos(a) * 42;
+      const x = 50 + Math.sin(a) * 44;
+      const y = 51 - Math.cos(a) * 44;
       const rot = (a * 180) / Math.PI + (side === 1 ? 35 : -35);
-      return <ellipse key={`${side}${n}`} cx={x} cy={y} rx="5.5" ry="11" transform={`rotate(${rot} ${x} ${y})`} fill="url(#leaf)" stroke="#7a5310" stroke-width="1.1" />;
+      return <ellipse key={`${side}${n}`} cx={x} cy={y} rx="5" ry="9" transform={`rotate(${rot} ${x} ${y})`} fill="url(#leaf)" stroke="#7a5310" stroke-width="1.1" />;
     });
   return (
     <svg className="laurel" viewBox="0 0 100 100" style={{ width: `${size}px`, height: `${size}px` }}>
@@ -122,7 +122,7 @@ function badgeOf(game: Game, p: Person): number | null {
 /**
  * شاشةُ النتيجة (القاعدة ٥٥٦) في كلّ لعبة: شريطٌ في رأسها — فوز أو هزيمة أو تعادل — ثمّ اللاعبون
  * بصورهم ورقمِ كلٍّ في اللعبة، والفائزُ بإكليل غار، ثمّ النتيجة، ثمّ «إعادة المباراة» و«مشاركة النتيجة»
- * و«رجوع». والقصاصاتُ تتساقط مرّةً للفائز. **ولا مستويات ولا نقاط خبرة**: مؤجَّلةٌ بقرار المالك.
+ * و«رجوع». والقصاصاتُ تتساقط مرّةً للفائز. **ونقاطُ الخبرة** (القاعدة ٥٥٧): ما كسبه كلٌّ تحت اسمه، ومجموعُك. ولا مستويات: مؤجَّلة.
  */
 export function Result({ game }: { game: Game }) {
   const winners = winnersOf(game);
@@ -138,7 +138,9 @@ export function Result({ game }: { game: Game }) {
   const tone = !winners.length ? "draw" : !seated ? "done" : mine ? "win" : "loss";
   const label = { draw: "تعادل", done: "انتهت", win: "فوز", loss: "هزيمة" }[tone];
   const everyone = seats(game);
-  const big = everyone.length > 2 ? 62 : 92;
+  const big = everyone.length > 2 ? 58 : 84;
+  const xp = game.xp ?? {};
+  const myXp = xp[store.me];
   const line =
     tone === "win" ? (winners.length > 1 ? "فزتم! مبروك" : "فزت! مبروك")
       : tone === "loss" ? `فاز ${winners.map((p) => p.name).join(" و")} — المرّة الجاية لك`
@@ -154,12 +156,16 @@ export function Result({ game }: { game: Game }) {
             const badge = badgeOf(game, p);
             return (
               <div key={`r${p.id}`} className={`result-person${won ? " won" : ""}`}>
-                <div className="result-face" style={{ width: `${big + 28}px`, height: `${big + 28}px` }}>
-                  {won ? <Laurel size={big + 30} /> : null}
-                  <Face person={p} size={big} ring={won ? "#E9B44C" : "#5d6f78"} />
+                {/* الإكليلُ حولَ الصورة لا فوقها: أوراقُه خارج حدّها، والصورةُ لا تُمسّ */}
+                <div className="result-face" style={{ width: `${Math.round(big * 1.62)}px`, height: `${Math.round(big * 1.62)}px` }}>
+                  {won ? <Laurel size={Math.round(big * 1.62)} /> : null}
+                  <span className="result-photo" style={{ width: `${big}px`, height: `${big}px` }}>
+                    <Face person={p} size={big - 8} />
+                  </span>
                   {badge !== null ? <span className="result-badge">{ar(badge)}</span> : null}
                 </div>
                 <b>{p.id === store.me ? "أنت" : p.name}</b>
+                {xp[p.id] ? <small className="result-xp">+{ar(xp[p.id].gain)} خبرة</small> : null}
               </div>
             );
           })}
@@ -168,6 +174,13 @@ export function Result({ game }: { game: Game }) {
           <p className="result-line">{line}</p>
           <p className="result-kind">{NAMES[game.kind]}</p>
           <p className="result-score">{scoreLine(game)}</p>
+          {myXp ? (
+            <div className="result-xpbox">
+              <span>نقاط الخبرة</span>
+              <b>{ar(myXp.total - myXp.gain)} <em>+ {ar(myXp.gain)}</em></b>
+              <small>تظهر في ملفك وملف أصدقائك</small>
+            </div>
+          ) : null}
           <div className="result-actions">
             {seated || game.canPlay ? <button className="btn btn-gold" onClick={() => send({ type: "new", kind: game.kind })}>إعادة المباراة</button> : null}
             {seated && !game.closedAt ? (

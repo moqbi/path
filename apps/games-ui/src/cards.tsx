@@ -31,7 +31,7 @@ export function Card({
   return (
     <div key={k} className={`card${red(card) ? " red" : ""}${on ? " on" : ""}${dim ? " dim" : ""}${small ? " small" : ""}${onClick ? " tap" : ""}`} style={style} onClick={onClick}>
       <span className="corner tl"><b>{rank}</b><i>{sign}</i></span>
-      <span className={`pip${face ? " face" : ""}`}>{face ? rank : sign}</span>
+      <span className={`pip${face ? " court" : ""}`}>{face ? rank : sign}</span>
       <span className="corner br"><b>{rank}</b><i>{sign}</i></span>
       {note ? <span className="note">{note}</span> : null}
     </div>

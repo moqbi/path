@@ -1,5 +1,5 @@
 import { h, Fragment } from "./dom";
-import { act, send, store } from "./store";
+import { act, haptic, rerender, send, store } from "./store";
 import type { Game, Person } from "./types";
 void Fragment;
 
@@ -112,6 +112,94 @@ export function Pair({ game }: { game: Game }) {
       <Chip person={game.host} tint={SEAT_COLORS[0]} score={game.hostWins} on={on(game.host.id)} />
       <span className="vs">ضدّ</span>
       {game.guest ? <Chip person={game.guest} tint={SEAT_COLORS[1]} score={game.guestWins} on={on(game.guest.id)} /> : <EmptySeat />}
+    </div>
+  );
+}
+
+// ── رأسُ الطاولة بصور اللاعبين (القاعدة ٥٥٧) ───────────────────────────
+export const PHRASES = ["أحسنت 👏", "يا حظّك!", "دورك 😏", "استعجل شوي", "حركة حلوة!", "ههههه", "لعبة حلوة 🤝", "ثانية بس…"];
+
+/** الرسالةُ الجاهزة الظاهرة الآن عند صورة صاحبها. */
+export function bubbleFor(game: Game, userId: string) {
+  const now = Date.now();
+  const all = (game.says ?? []).filter((x) => x.userId === userId && store.saysAt + x.left > now);
+  return all[all.length - 1] ?? null;
+}
+export const Bubble = ({ game, id, side = "below" }: { game: Game; id: string; side?: "below" | "above" | "side" }) => {
+  const b = bubbleFor(game, id);
+  return b ? <span key={`bb${b.id}`} className={`bubble-say ${side}`}>{b.text}</span> : null;
+};
+
+export type StageItem = { person: Person | null; on?: boolean; badge?: number | null; mark?: any; note?: string; tint?: string };
+
+/**
+ * صورُ اللاعبين كبيرةً في رأس كلّ طاولة: صاحبُ الدور بحلقةٍ بيضاء تنبض والآخرون باهتون، ورقمُ كلٍّ في
+ * اللعبة على ركن صورته، وعلامتُه بجانبها، ورسالتُه الجاهزة فقاعةٌ تحتها. وفوقها شريطُ الجولة.
+ */
+export function Stage({ game, items, pill }: { game: Game; items: StageItem[]; pill?: string }) {
+  const size = items.length <= 2 ? 96 : items.length === 3 ? 78 : 66;
+  return (
+    <div className="stage">
+      <div className="round-pill">{pill ?? `الجولة ${ar(game.round || 1)}`}</div>
+      <div className={`stage-people n${items.length}`}>
+        {items.map((it, k) =>
+          !it.person ? (
+            <div key={`sp-e${k}`} className="sp">
+              <div className="sp-face" style={{ width: `${size + 12}px`, height: `${size + 12}px` }}>
+                <span className="sp-empty" style={{ width: `${size}px`, height: `${size}px` }}>؟</span>
+              </div>
+              <b className="sp-name muted">مقعد فاضي</b>
+            </div>
+          ) : (
+          <div key={`sp${it.person.id}`} className={`sp${it.on ? " on" : ""}`} style={{ "--tint": it.tint ?? "#fff" }}>
+            <div className="sp-face" style={{ width: `${size + 12}px`, height: `${size + 12}px` }}>
+              <Face person={it.person} size={size} />
+              {it.badge !== undefined && it.badge !== null ? <span className={`sp-badge b${k % 2}`}>{ar(it.badge)}</span> : null}
+              {it.mark ? <span className="sp-mark">{it.mark}</span> : null}
+            </div>
+            <b className="sp-name">{it.person.id === store.me ? "أنت" : it.person.name}</b>
+            {it.note ? <small className="sp-note">{it.note}</small> : null}
+            <Bubble game={game} id={it.person.id} />
+          </div>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** زرُّ الرسائل الجاهزة للجالسين: فقاعةٌ مستديرة في الركن، وقائمةٌ قصيرة فوقها. */
+export function Phrases({ game }: { game: Game }) {
+  if (!seatedIn(game) || game.status === "WAITING") return null;
+  const open = store.phrases;
+  const toggle = () => {
+    store.phrases = !open;
+    rerender();
+  };
+  return (
+    <div className="phrases">
+      {open ? (
+        <div className="phrase-list">
+          {PHRASES.map((t, i) => (
+            <button
+              key={`ph${i}`}
+              className="phrase"
+              onClick={() => {
+                store.phrases = false;
+                haptic("light");
+                const at = Date.now();
+                void act("say", { phrase: i }, "say", (g) => ({ ...g, says: [...(g.says ?? []).filter((x) => x.userId !== store.me), { userId: store.me, text: t, id: `${store.me}:${at}`, left: 8000 }] }));
+                store.saysAt = at;
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <button className="round chat" aria-label="رسائل جاهزة" onClick={toggle}>
+        <svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z" fill="#fff" stroke="none" /></svg>
+      </button>
     </div>
   );
 }

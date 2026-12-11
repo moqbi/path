@@ -30,6 +30,9 @@ export const store = {
   busy: null as string | null,
   error: null as string | null,
   party: false,
+  /** متى وصلت الحالُ — الفقاعاتُ تذهب بعد `left` منها. */
+  saysAt: 0,
+  phrases: false,
   /** صورُ الأحجار لكلّ لون (`data:` أو رابطٌ من الصفحة نفسها) — تُبدَّل بلا لمس الطاولة. فارغةً تُرسم الأحجارُ المرسومة. */
   pieces: {} as Record<string, string>,
   /** حالُ الواجهة لكلّ لعبة (الورقةُ المختارة…) — تُمسح مع كلّ نسخةٍ جديدةٍ من اللوحة. */
@@ -94,6 +97,9 @@ export function receive(msg: FromHost) {
   } else if (msg.type === "state") {
     store.game = msg.game;
     store.live = Boolean(msg.live);
+    store.saysAt = Date.now();
+    const soonest = Math.min(...(msg.game.says ?? []).map((x) => x.left));
+    if (Number.isFinite(soonest)) setTimeout(rerender, soonest + 60);
     if (msg.avatars) store.avatars = { ...store.avatars, ...msg.avatars };
     const key = `${msg.game.id}:${msg.game.board}:${msg.game.jack?.v ?? ""}:${msg.game.ludo?.v ?? ""}:${msg.game.baloot?.v ?? ""}:${msg.game.status}`;
     if (key !== store.uiKey) {

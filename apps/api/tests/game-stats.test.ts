@@ -70,3 +70,15 @@ describe("إحصاءات الألعاب", () => {
     expect(s.together).toMatchObject({ mine: 1, theirs: 3, played: 4 });
   });
 });
+
+import { xpOf } from "../src/services/game-stats";
+describe("نقاط الخبرة", () => {
+  it("٢٥ للفوز و١٥ للتعادل و١٠ للخسارة", () => {
+    const base = { id: "g", hostId: "a", guestId: "b", winnerId: "a", updatedAt: new Date(), players: [] };
+    expect(xpOf({ ...base, kind: "XO", hostWins: 2, guestWins: 1, draws: 1 } as never, "a")).toBe(2 * 25 + 15 + 10);
+    expect(xpOf({ ...base, kind: "XO", hostWins: 2, guestWins: 1, draws: 1 } as never, "b")).toBe(25 + 15 + 2 * 10);
+    const team = { ...base, kind: "BALOOT", hostWins: 0, guestWins: 0, draws: 0, winnerId: "a", players: [0, 1, 2, 3].map((seat) => ({ userId: "abcd"[seat], seat, score: 0 })) };
+    expect(xpOf(team as never, "c")).toBe(25);
+    expect(xpOf(team as never, "b")).toBe(10);
+  });
+});

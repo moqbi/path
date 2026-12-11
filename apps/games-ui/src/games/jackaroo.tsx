@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, haptic, rerender, store } from "../store";
-import { Button, Chip, End, ErrorLine, Hint, Lobby, ar, seatedIn } from "../ui";
+import { Button, End, ErrorLine, Hint, Lobby, Stage, ar, seatedIn } from "../ui";
 import { Card } from "../cards";
 import type { Game, JackMove } from "../types";
 
@@ -85,17 +85,16 @@ export function Jackaroo({ game }: { game: Game }) {
 
   return (
     <div className="game">
-      <div className="seats">
-        {players.map((p) => (
-          <Chip
-            key={`p${p.seat}`}
-            person={p.user}
-            tint={JACK_COLORS[p.seat % 4]}
-            on={game.status === "PLAYING" && colorUser[jack.turn]?.user.id === p.user.id}
-            mark={<span className="dots2">{(players.length === 2 ? [p.seat, p.seat + 2] : [p.seat]).map((c) => <i key={`t${c}`} style={{ background: JACK_COLORS[c % 4] }} />)}</span>}
-          />
-        ))}
-      </div>
+      <Stage
+        game={game}
+        pill={players.length === 4 ? "فريقان: الكهرماني والأخضر ضدّ الأزرق والمرجاني" : undefined}
+        items={players.map((p) => ({
+          person: p.user,
+          tint: JACK_COLORS[p.seat % 4],
+          on: game.status === "PLAYING" && colorUser[jack.turn]?.user.id === p.user.id,
+          note: players.length === 2 ? "لونان" : p.seat % 2 ? "الأزرق والمرجاني" : "الكهرماني والأخضر",
+        }))}
+      />
       <div className="board-wrap">
         <svg viewBox={`0 0 ${side} ${side}`} className="board jack">
           <defs>

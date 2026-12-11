@@ -9,6 +9,7 @@ import {
   judgeXO, ludoMove, ludoMoves, ludoNew, ludoRoll, scoreLetters, type BalootState, type JackState, type LudoState,
 } from "../../../api/src/services/game-rules";
 import type { FromHost, ToHost } from "../store";
+import { PHRASES } from "../ui";
 import type { Game, Kind, Person } from "../types";
 
 const P: Person[] = [
@@ -38,8 +39,22 @@ function base(kind: Kind, seats: number): Game {
 }
 
 // ── الحالُ كما يردّها الخادم ─────────────────────────────────────────
+const said: { userId: string; text: string; id: string; at: number }[] = [];
+const BASE_XP: Record<string, number> = { me: 1976, b1: 2310, b2: 845, b3: 1420 };
 function view(): Game {
   const g = { ...e.game, board: e.game.board };
+  const now = Date.now();
+  g.says = said.filter((x) => now - x.at < 8000).map((x) => ({ userId: x.userId, text: x.text, id: x.id, left: 8000 - (now - x.at) }));
+  if (g.status === "DONE") {
+    const ids = (g.players?.length ? g.players.map((p) => p.user.id) : [g.host.id, g.guest?.id ?? ""]).filter(Boolean);
+    const winTeam = g.players?.find((p) => p.user.id === g.winnerId)?.team;
+    g.xp = Object.fromEntries(ids.map((id) => {
+      const team = g.players?.find((p) => p.user.id === id)?.team;
+      const won = id === g.winnerId || (winTeam !== undefined && team === winTeam);
+      const gain = !g.winnerId ? 15 : won ? 25 : 10;
+      return [id, { gain, total: (BASE_XP[id] ?? 500) + gain }];
+    }));
+  }
   if (e.jack) {
     const s = e.jack;
     const myTurn = g.status === "PLAYING" && s.over === null && s.turn === 0;
@@ -276,7 +291,17 @@ export function host(msg: ToHost) {
     const g = e.game;
     const ok = () => deliver({ type: "result", id: msg.id, ok: true });
     window.setTimeout(() => {
-      if (msg.path === "finish") { g.closedAt = new Date().toISOString(); push(); }
+      if (msg.path === "say") {
+        const at = Date.now();
+        said.push({ userId: "me", text: PHRASES[b.phrase], id: `me:${at}`, at });
+        push();
+        const bot = (g.players?.[1]?.user.id ?? g.guest?.id) || "b1";
+        window.setTimeout(() => {
+          const t = Date.now();
+          said.push({ userId: bot, text: PHRASES[[6, 4, 5, 1][Math.floor(Math.random() * 4)]], id: `${bot}:${t}`, at: t });
+          deliver({ type: "state", game: view(), live: true });
+        }, 1700);
+      } else if (msg.path === "finish") { g.closedAt = new Date().toISOString(); push(); }
       else if (msg.path === "move" && (g.kind === "XO" || g.kind === "CONNECT4")) xoPlay(b.cell, "me");
       else if (msg.path === "move" && g.kind === "DOTS") dotsPlay(b.cell, 0);
       else if (msg.path === "reveal") lettersReveal();

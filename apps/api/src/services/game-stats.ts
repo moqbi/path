@@ -41,7 +41,7 @@ function seated(row: Row, uid: string) {
 /** الفائزون في اللعبة: واحدٌ، أو فريقُه في جاكارو بأربعة. */
 function winnersOf(row: Row): Set<string> {
   if (!row.winnerId) return new Set();
-  if (row.kind === "JACKAROO" && row.players.length === 4) {
+  if ((row.kind === "JACKAROO" || row.kind === "BALOOT") && row.players.length === 4) {
     const seat = row.players.find((p) => p.userId === row.winnerId)?.seat;
     if (seat !== undefined) return new Set(row.players.filter((p) => p.seat % 2 === seat % 2).map((p) => p.userId));
   }
@@ -67,6 +67,43 @@ function add(t: Tally, row: Row, uid: string) {
   const score = row.players.find((p) => p.userId === uid)?.score ?? 0;
   t.points += score;
   t.best = Math.max(t.best, score);
+}
+
+/**
+ * نقاطُ الخبرة (القاعدة ٥٥٧) — **بقرار المالك** تظهر في «أنا» وملفّ الصديق وشاشة النتيجة. تُشتقّ من
+ * الألعاب المنتهية ولا تُخزَّن: ٢٥ للفوز، و١٥ للتعادل، و١٠ لمن لعب وخسر — لكلّ جولةٍ في لعبتي الاثنين،
+ * ولكلّ لعبةٍ في غيرهما. **ولا مستويات**: مؤجَّلةٌ (ما هو مؤقت في CLAUDE.md).
+ */
+export const XP = { win: 25, draw: 15, loss: 10 };
+export function xpOf(row: Row, uid: string) {
+  const t = empty();
+  add(t, row, uid);
+  return t.won * XP.win + t.draw * XP.draw + t.lost * XP.loss;
+}
+const XP_SELECT = {
+  id: true, kind: true, hostId: true, guestId: true, winnerId: true, hostWins: true, guestWins: true, draws: true, updatedAt: true,
+  players: { select: { userId: true, seat: true, score: true } },
+} as const;
+
+/** مجموعُ نقاط خبرة كلّ حسابٍ من ألعابه المنتهية. */
+export async function xpTotals(userIds: string[]): Promise<Record<string, number>> {
+  const ids = [...new Set(userIds)].slice(0, 8);
+  const out: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  if (!ids.length) return out;
+  const rows = (await prisma.game.findMany({
+    where: { status: "DONE", OR: [{ hostId: { in: ids } }, { guestId: { in: ids } }, { players: { some: { userId: { in: ids } } } }] },
+    take: 20000,
+    select: XP_SELECT,
+  })) as Row[];
+  for (const row of rows) for (const id of ids) if (seated(row, id)) out[id] += xpOf(row, id);
+  return out;
+}
+
+/** ما كسبه كلُّ لاعبٍ في هذه اللعبة ومجموعُه — لشاشة النتيجة. */
+export async function xpForGame(row: Row) {
+  const people = DUEL(row.kind) ? [row.hostId, ...(row.guestId ? [row.guestId] : [])] : row.players.map((p) => p.userId);
+  const totals = await xpTotals(people);
+  return Object.fromEntries(people.map((id) => [id, { gain: xpOf(row, id), total: totals[id] ?? 0 }]));
 }
 
 const metric = (kind: GameKind, t: Tally) => (kind === "LETTERS" ? t.points : t.won);
@@ -224,5 +261,6 @@ export async function gameStats(viewerId: string, targetId: string) {
     }
   }
 
-  return { user: target, total, together, kinds };
+  const xp = rows.filter((row) => seated(row, targetId)).reduce((sum, row) => sum + xpOf(row, targetId), 0);
+  return { user: target, total, together, kinds, xp };
 }

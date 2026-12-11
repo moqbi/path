@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
-import { Chip, End, ErrorLine, Hint, Lobby, SEAT_COLORS, seatedIn } from "../ui";
+import { End, ErrorLine, Hint, Lobby, SEAT_COLORS, Stage, seatedIn } from "../ui";
 import type { Game } from "../types";
 
 /** النقاط والمربعات: ورقةُ دفترٍ بنقاطٍ محفورة، والضلعُ يُخطّ بلون صاحبه، والمربّعُ يمتلئ بحرفه. */
@@ -29,11 +29,7 @@ export function Dots({ game }: { game: Game }) {
       : `انتهت — ${players.filter((p) => (counts[p.seat] ?? 0) === top).map((p) => p.user.name).join(" و")} بأكثر المربعات`;
   return (
     <div className="game">
-      <div className="seats">
-        {players.map((p) => (
-          <Chip key={`p${p.seat}`} person={p.user} tint={SEAT_COLORS[p.seat]} score={counts[p.seat] ?? 0} on={game.status === "PLAYING" && game.turnId === p.user.id} />
-        ))}
-      </div>
+      <Stage game={game} pill="من يُغلق المربّع يأخذه" items={players.map((p) => ({ person: p.user, tint: SEAT_COLORS[p.seat], badge: counts[p.seat] ?? 0, on: game.status === "PLAYING" && game.turnId === p.user.id }))} />
       <div className="paper">
         <svg viewBox={`0 0 ${N * S + O * 2} ${N * S + O * 2}`} className="dots-svg">
           {(game.boxes ?? "").split("").map((owner, b) => {

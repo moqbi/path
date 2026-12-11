@@ -6,7 +6,7 @@
 <style>
 /* VOICE: لعبة عائليّة دافئة. IDEA: نافذة الألعاب الزجاجيّة نفسها في التطبيق. PICTURE: النافذة فوق خطٍّ زمنيٍّ مغبَّش.
    COLOUR: زجاجٌ داكن وذهبُ الأزرار. TYPE: خطُّ النظام العربيّ. LAYOUT: نافذةٌ في الوسط، واللعبةُ بملء الشاشة. */
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;color:#fff;overflow:hidden;
   background:radial-gradient(70% 50% at 30% 20%,#c7a77c,transparent),radial-gradient(60% 60% at 80% 80%,#6d8aa3,transparent),#2c2f35}
@@ -31,9 +31,39 @@ body{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Ara
 #stage iframe{width:100%;height:100%;border:0;display:block}
 #win{position:fixed;top:14px;left:14px;z-index:5;height:40px;padding:0 14px;border-radius:20px;border:2px solid #1f140c;background:#fff3d6;color:#3b2412;font:inherit;font-weight:900;font-size:13px;cursor:pointer;display:none}
 #stage.on~#win{display:block}
+
+.tabs{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(20,22,26,.7);backdrop-filter:blur(12px)}
+.tabs button{border:0;background:none;color:#fff;font:inherit;font-weight:800;font-size:13.5px;height:36px;padding:0 14px;border-radius:18px;cursor:pointer}
+.tabs button.on{background:#e9b44c;color:#2c2416}
+.sheet{top:calc(50% + 24px)}
+.prof{position:absolute;inset:0;overflow:auto;background:#EAE5D9;color:#0E1A24;padding-bottom:40px}
+.cover{height:170px;background:linear-gradient(160deg,#5c7f9c,#a9c1d6 55%,#e9d6b0)}
+.ph{position:relative;padding:0 18px;max-width:560px;margin:0 auto}
+.av{width:104px;height:104px;border-radius:50%;border:4px solid #EAE5D9;margin-top:-52px;display:grid;place-items:center;font-size:42px;font-weight:900;color:#fff}
+.nm{position:absolute;top:8px;right:136px;left:18px;font-size:21px;font-weight:900}
+.nm small{display:block;font-size:12.5px;font-weight:600;color:#5c6670;margin-top:2px}
+.line{font-size:13px;color:#3d4a55;margin:12px 0 4px}
+.stat{font-size:14px;margin:10px 0}.stat b{font-weight:900}.stat span{color:#7a8693;margin-inline-end:12px}
+.gl{display:flex;align-items:center;gap:10px;margin:14px 0;padding:12px 14px;border-radius:18px;background:#FDFCF8;border:1px solid rgba(14,26,36,.08);cursor:pointer;width:100%;font:inherit;color:inherit;text-align:start}
+.gl b{display:block;font-size:14.5px}.gl small{font-size:12.5px;color:#5c6670}.gl .xp{margin-inline-start:auto;text-align:center;padding:6px 10px;border-radius:14px;background:#fff3d6;color:#7a4a10;font-weight:900;font-size:13px}
+.mo{background:#FDFCF8;border-radius:20px;padding:14px;margin-top:12px;color:#5c6670;font-size:13px}
+.ss{position:fixed;inset:0;z-index:20;display:grid;place-items:end center;background:rgba(0,0,0,.35)}
+.ss .in{width:min(100%,560px);max-height:84vh;overflow:auto;border-radius:28px 28px 0 0;padding:14px 16px 24px;background:linear-gradient(160deg,#3c3f47,#24262b);color:#fff}
+.ss h3{margin:6px 0 12px;font-size:19px}.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{text-align:center;padding:10px 0;border-radius:14px;background:rgba(255,255,255,.08)}.tile b{display:block;font-size:18px}.tile span{font-size:11px;opacity:.7}
+.tile.x{background:#e9b44c;color:#2c2416}
+.krow{display:flex;justify-content:space-between;gap:8px;padding:11px 12px;margin-top:8px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px}
+.krow small{opacity:.7}.rk{color:#f6d27a;font-weight:900;white-space:nowrap}
+.tog{margin-top:12px;padding:12px;border-radius:14px;background:rgba(246,185,59,.15);color:#f6d27a;font-weight:800;text-align:center}
+.close{float:left;border:0;background:rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:17px;font-size:18px;cursor:pointer}
+.sample{font-size:11.5px;color:#8a6a48;text-align:center;margin:18px 0 0}
 </style></head><body>
 <div class="bg"><div style="left:6%;top:8%;width:60%;height:120px"></div><div style="left:30%;top:32%;width:62%;height:180px"></div><div style="left:8%;top:62%;width:70%;height:160px"></div></div>
-<div class="sheet" role="dialog" aria-label="الألعاب">
+<nav class="tabs"><button data-v="games" class="on">الألعاب</button><button data-v="me">ملفي</button><button data-v="friend">ملف صديق</button></nav>
+<section id="v-me" class="prof" hidden></section>
+<section id="v-friend" class="prof" hidden></section>
+<div id="statsheet" class="ss" hidden></div>
+<div class="sheet" id="v-games" role="dialog" aria-label="الألعاب">
   <div class="grab"></div>
   <div class="top">
     <div class="dice"><svg width="32" height="32" viewBox="0 0 32 32"><rect x="3" y="9" width="15" height="15" rx="3" fill="#cfd6e6" transform="rotate(-12 10 16)"/><rect x="13" y="5" width="15" height="15" rx="3" fill="#f07ea8" transform="rotate(14 20 12)"/><circle cx="20" cy="12" r="1.6" fill="#2c2416"/><circle cx="16" cy="9" r="1.4" fill="#2c2416"/><circle cx="24" cy="15" r="1.4" fill="#2c2416"/><circle cx="8" cy="18" r="1.4" fill="#2c2416"/><circle cx="12" cy="14" r="1.4" fill="#2c2416"/></svg></div>
@@ -59,6 +89,35 @@ const list=document.getElementById("list"),stage=document.getElementById("stage"
 list.innerHTML=G.map(([f,n,d,isNew,ico])=>`<button class="row" type="button" data-f="${f}"><span class="ico">${ico}</span><span class="txt"><b>${n}${isNew?'<span class="new">جديد</span>':''}</b><span>${d}</span></span><span class="go">العب</span></button>`).join("");
 list.addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;frame.src=b.dataset.f+".html";stage.classList.add("on")});
 addEventListener("message",e=>{if(e.data&&e.data.demo==="close"){stage.classList.remove("on");frame.src="about:blank"}});
+{
+const P={
+ me:{name:"مهند",tint:"#3DA5D9",no:"٣",handle:"@mohannad",city:"الرياض",since:"لك معانا ٤ أشهر",bio:"أحب الألعاب الجماعية والقهوة 🎲",stats:"<b>٤٢</b><span>لحظة</span><b>٣١</b><span>صديق</span>",
+  xp:1976,played:58,won:31,lost:21,draw:6,kinds:[["لودو",14,8,"الأول من ٩"],["بلوت",11,6,"الثاني من ٧"],["اكس او",17,9,"الثالث من ١٢"],["جاكارو",8,4,"الأول من ٥"],["كونكت فور",8,4,"الرابع من ٨"]]},
+ friend:{name:"سارة",tint:"#FF7A5A",no:"١٢",handle:"@sara",city:"جدة",since:"لك معانا ٣ أشهر",bio:"لودو كل ليلة 😄",stats:"",
+  xp:2310,played:66,won:39,lost:22,draw:5,kinds:[["لودو",22,15,"الأول من ٦"],["اكس او",20,11,"الثاني من ٦"],["النقاط والمربعات",9,5,"الأول من ٤"],["بلوت",15,8,"الثاني من ٥"]],together:[7,5]}
+};
+const ar=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+function prof(k){const p=P[k];const self=k==="me";
+ return `<div class="cover"></div><div class="ph"><div class="av" style="background:${p.tint}">${p.name[0]}</div>
+ <div class="nm">${p.name}<small>${self?"":"صديقك · "}${p.handle}</small></div>
+ <p class="line">${p.bio}</p><p class="line">عضوية رقم ${p.no} │ ${p.handle} │ ${p.city} │ ${p.since}</p>
+ ${p.stats?`<p class="stat">${p.stats}</p>`:""}
+ <button class="gl" data-k="${k}" type="button"><span style="font-size:22px">🏆</span><span><b>${self?"ألعابي":"ألعاب "+p.name}</b><small>${ar(p.played)} جولة · ${ar(p.won)} فوز${p.together?` · بينكما ${ar(p.together[0])}–${ar(p.together[1])}`:""}</small></span><span class="xp">${ar(p.xp)}<br><small style="font-weight:700">نقطة خبرة</small></span></button>
+ <div class="mo">لحظات ${self?"ك":p.name} تظهر هنا تحت.</div>
+ <p class="sample">بيانات مثال للمشاهدة — في التطبيق تُحسب من ألعابك الحقيقية</p></div>`;}
+document.getElementById("v-me").innerHTML=prof("me");document.getElementById("v-friend").innerHTML=prof("friend");
+const ss=document.getElementById("statsheet");
+document.addEventListener("click",e=>{const g=e.target.closest(".gl");if(g){const p=P[g.dataset.k];const self=g.dataset.k==="me";
+ ss.innerHTML=`<div class="in"><button class="close" type="button" aria-label="إغلاق">×</button><h3>${self?"ألعابي":"ألعاب "+p.name}</h3>
+ <div class="tiles"><div class="tile x"><b>${ar(p.xp)}</b><span>خبرة</span></div><div class="tile"><b>${ar(p.played)}</b><span>جولة</span></div><div class="tile"><b>${ar(p.won)}</b><span>فوز</span></div><div class="tile"><b>${ar(p.lost)}</b><span>خسارة</span></div><div class="tile"><b>${ar(p.draw)}</b><span>تعادل</span></div></div>
+ ${p.together?`<div class="tog">بينكما: لك ${ar(p.together[0])} ولـ${p.name} ${ar(p.together[1])}</div>`:""}
+ ${p.kinds.map(([n,pl,w,r])=>`<div class="krow"><span><b>${n}</b><br><small>${ar(pl)} جولة · ${ar(w)} فوز</small></span><span class="rk">${r}<br><small style="color:#fff;font-weight:600">بين الأصدقاء</small></span></div>`).join("")}</div>`;
+ ss.hidden=false;return}
+ if(e.target===ss||e.target.closest(".close")){ss.hidden=true}
+ const t=e.target.closest(".tabs button");if(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===t));
+  document.getElementById("v-games").hidden=t.dataset.v!=="games";document.getElementById("v-me").hidden=t.dataset.v!=="me";document.getElementById("v-friend").hidden=t.dataset.v!=="friend";}
+});
+}
 document.getElementById("win").addEventListener("click",()=>frame.contentWindow&&frame.contentWindow.postMessage({demo:"win"},"*"));
 }
 </script></body></html>

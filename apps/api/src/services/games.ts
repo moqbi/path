@@ -3,6 +3,8 @@ import { badRequest, conflict, notFound } from "../lib/errors";
 import { guard } from "../lib/moderation";
 import { canSeeMoment } from "./visibility";
 import { push } from "./push";
+import { say, saysOf } from "./game-says";
+import { xpForGame } from "./game-stats";
 import {
   C4_EMPTY,
   DOTS_BOXES,
@@ -310,7 +312,27 @@ function balootView(game: GameRow, viewerId: string) {
 async function stateOf(momentId: string, viewerId: string) {
   const game = await prisma.game.findUnique({ where: { momentId }, select: GAME_SELECT });
   if (!game) throw notFound("اللعبة غير موجودة");
-  return viewGame(game, viewerId);
+  // نقاطُ الخبرة لشاشة النتيجة (القاعدة ٥٥٧)، والرسائلُ الجاهزة عند الصور.
+  const xp =
+    game.status === "DONE"
+      ? await xpForGame({
+          id: game.id, kind: game.kind, hostId: game.host.id, guestId: game.guest?.id ?? null, winnerId: game.winnerId,
+          hostWins: game.hostWins, guestWins: game.guestWins, draws: game.draws, updatedAt: game.updatedAt,
+          players: game.players.map((p) => ({ userId: p.user.id, seat: p.seat, score: p.score })),
+        }).catch(() => undefined)
+      : undefined;
+  return { ...viewGame(game, viewerId), xp, says: saysOf(game.id) };
+}
+
+/** رسالةٌ جاهزة من الجالسين وحدهم (القاعدة ٥٥٧). */
+export async function sayInGame(userId: string, momentId: string, phrase: number) {
+  await seen(userId, momentId);
+  const game = await prisma.game.findUnique({ where: { momentId }, select: { id: true, hostId: true, guestId: true, players: { select: { userId: true } } } });
+  if (!game) throw notFound("اللعبة غير موجودة");
+  const seated = game.hostId === userId || game.guestId === userId || game.players.some((p) => p.userId === userId);
+  if (!seated) throw badRequest("الرسائلُ للاعبين");
+  say(game.id, userId, phrase);
+  return stateOf(momentId, userId);
 }
 
 /** اللعبةُ لمن يرى لحظتها وحده — «غير موجودة» لغيره (القاعدة ٢٣ب). */

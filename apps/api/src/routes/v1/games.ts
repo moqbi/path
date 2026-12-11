@@ -120,6 +120,11 @@ export const gameRoutes = new Hono()
     },
   )
 
+  // رسالةٌ جاهزة عند صورة مرسلها (القاعدة ٥٥٧).
+  .post("/:id/say", requireActive, zValidator("param", byId), zValidator("json", z.object({ phrase: z.number().int().min(0).max(20) })), async (c) =>
+    c.json(await games.sayInGame(me(c), c.req.valid("param").id, c.req.valid("json").phrase)),
+  )
+
   // البلوت: كلامُ الشراء أو ورقة (القاعدة ٥٥٣).
   .post(
     "/:id/baloot",

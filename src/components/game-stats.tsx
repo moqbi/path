@@ -11,6 +11,7 @@ type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALO
 type Stats = {
   total: { played: number; won: number; lost: number; draw: number };
   together: { played: number; mine: number; theirs: number } | null;
+  xp?: number;
   kinds: {
     kind: Kind;
     played: number;
@@ -53,7 +54,7 @@ export async function GameStats({ viewerId, userId, name }: { viewerId: string; 
         <span className="grow">
           <span className="block text-[14px] font-bold text-ground-ink">{self ? "ألعابي" : `ألعاب ${name}`}</span>
           <span className="block text-[12px] text-ground-ink opacity-75">
-            {ar(stats.total.played)} جولة · {ar(stats.total.won)} فوز
+            {stats.xp !== undefined ? `${ar(stats.xp)} نقطة خبرة · ` : ""}{ar(stats.total.played)} جولة · {ar(stats.total.won)} فوز
             {t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}
           </span>
         </span>

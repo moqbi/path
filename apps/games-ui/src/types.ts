@@ -101,4 +101,8 @@ export type Game = {
   seconds?: number;
   myLeft?: number | null;
   canPlay?: boolean;
+  /** نقاطُ الخبرة حين تنتهي (القاعدة ٥٥٧): ما كسبه كلٌّ ومجموعُه. */
+  xp?: Record<string, { gain: number; total: number }>;
+  /** الرسائلُ الجاهزة الظاهرة الآن عند صور أصحابها. */
+  says?: { userId: string; text: string; id: string; left: number }[];
 };

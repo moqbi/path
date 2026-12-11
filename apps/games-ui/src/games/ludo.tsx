@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { act, haptic, rerender, store } from "../store";
-import { End, ErrorLine, Face, Hint, Lobby, SEAT_COLORS, ar } from "../ui";
+import { Bubble, End, ErrorLine, Face, Hint, Lobby, SEAT_COLORS, ar } from "../ui";
 import type { Game, LudoView, Player } from "../types";
 
 /**
@@ -152,7 +152,7 @@ const PIPS: Record<number, number[][]> = {
 };
 /** دورانُ المكعّب الذي يُري كلَّ وجهٍ أمامه. */
 const FACE: Record<number, [number, number]> = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
-const die = { el: null as HTMLElement | null, rx: -18, ry: 22, spin: 0, raf: 0, since: 0, settleAt: 0, face: 6 };
+const die = { el: null as HTMLElement | null, rx: 180, ry: 0, spin: 0, raf: 0, since: 0, settleAt: 0, face: 6 };
 
 function paintDie(transition: string) {
   if (!die.el) return;
@@ -178,8 +178,9 @@ function landDie(value: number) {
     die.face = value;
     const [fx, fy] = FACE[value] ?? FACE[6];
     const up = (now: number, f: number) => Math.ceil((now + 540) / 360) * 360 + f;
-    die.rx = up(die.rx, fx) - 18;
-    die.ry = up(die.ry, fy) + 22;
+    // يقف مستوياً على وجهه — لا بزاوية.
+    die.rx = up(die.rx, fx);
+    die.ry = up(die.ry, fy);
     paintDie(store.reduce ? "none" : "transform .95s cubic-bezier(.15,.85,.25,1.08)");
   };
   const wait = Math.max(0, die.since + 650 - performance.now());
@@ -197,14 +198,14 @@ function Cube({ value, ready, onRoll }: { value: number; ready: boolean; onRoll:
           die.el = el;
           if (!die.raf) {
             const [fx, fy] = FACE[die.face] ?? FACE[6];
-            die.rx = fx - 18;
-            die.ry = fy + 22;
+            die.rx = fx;
+            die.ry = fy;
           }
           paintDie("none");
         }}
       >
         {[1, 2, 3, 4, 5, 6].map((n) => (
-          <div key={`f${n}`} className={`face f${n}`}>
+          <div key={`f${n}`} className={`dface f${n}`}>
             {PIPS[n].map(([gx, gy], k) => <i key={`p${k}`} className={n === 1 ? "red" : ""} style={{ gridColumn: `${gx + 1}`, gridRow: `${gy + 1}` }} />)}
           </div>
         ))}
@@ -215,21 +216,19 @@ function Cube({ value, ready, onRoll }: { value: number; ready: boolean; onRoll:
 }
 
 // ── اللاعب عند ركنه ─────────────────────────────────────────────────────
-function Card({ p, c, ludo, on }: { p: Player | undefined; c: number; ludo: LudoView; on: boolean }) {
+function Card({ game, p, c, ludo, on }: { game: Game; p: Player | undefined; c: number; ludo: LudoView; on: boolean }) {
   if (!p) return <div className="pcard ghost" />;
   const home = ludo.pos[c].filter((x) => x >= 56).length;
   const out = ludo.pos[c].filter((x) => x >= 0 && x < 56).length;
   const mine = p.user.id === store.me;
   return (
     <div className={`pcard${on ? " on" : ""}`} style={{ "--tint": tint(c) }}>
-      <Face person={p.user} size={40} ring="#E9B44C" />
+      <Face person={p.user} size={44} ring={tint(c)} />
       <div className="pcard-text">
         <b>{mine ? "أنت" : p.user.name}</b>
-        <span>
-          <svg viewBox="-10 -10 20 20" className="mini"><circle r="7" fill={tint(c)} stroke="rgba(0,0,0,.35)" /><circle cy="-1" r="3" fill="rgba(255,255,255,.7)" /></svg>
-          {ar(home)}/٤{out ? ` · ${ar(out)} على الطريق` : ""}
-        </span>
+        <span>وصّل {ar(home)} من ٤{out ? ` · ${ar(out)} يمشي` : ""}</span>
       </div>
+      <Bubble game={game} id={p.user.id} />
     </div>
   );
 }
@@ -239,8 +238,6 @@ let hop: { key: string; c: number; i: number; path: [number, number][]; k: numbe
 let hopTimer = 0;
 let seenLast = "";
 let seenV = "";
-let autoFor = "";
-let autoTimer = 0;
 let wasMine = false;
 
 function track(ludo: LudoView) {
@@ -291,17 +288,7 @@ export function Ludo({ game }: { game: Game }) {
     haptic("medium");
     void act("ludo", { action: "move", token: i, v: ludo.v }, "ludo");
   };
-  if (moves?.length && autoFor !== ludo.v) {
-    const all = new Set(moves.map((m) => ludo.pos[turnColor][m.i]));
-    if (moves.length === 1 || (all.size === 1 && all.has(-1))) {
-      autoFor = ludo.v;
-      clearTimeout(autoTimer);
-      const v = ludo.v;
-      autoTimer = window.setTimeout(() => {
-        if (store.game?.ludo?.v === v) move(moves[0].i);
-      }, 1500);
-    }
-  }
+  // لا حركةَ آليّة (القاعدة ٥٥٧): بعد أن يقف النرد يختار صاحبُ الدور الحجرَ بيده — يُخرج حجراً أو يمشي بآخر.
   if (ludo.canRoll && !wasMine) haptic("medium");
   wasMine = ludo.canRoll;
   const roll = () => {
@@ -327,15 +314,15 @@ export function Ludo({ game }: { game: Game }) {
   const hint =
     ludo.over !== null
       ? players[ludo.over]?.user.id === store.me ? "فزت — وصّلت أحجارك الأربعة" : `فاز ${players[ludo.over]?.user.name ?? ""}`
-      : ludo.canRoll ? "دورك — اضغط النرد" : moves ? "اختر حجراً يلمع" : `دور ${players[ludo.turn]?.user.name ?? ""}`;
+      : ludo.canRoll ? "دورك — اضغط النرد" : moves ? `طلع ${ar(ludo.roll ?? ludo.die)} — اضغط الحجر اللي تبغى تحرّكه` : `دور ${players[ludo.turn]?.user.name ?? ""}`;
   const slot = (c: number) => (
     <div className={`pslot side-${c}`}>
-      <Card p={byColor(c)} c={c} ludo={ludo} on={!over && turnColor === c} />
+      <Card game={game} p={byColor(c)} c={c} ludo={ludo} on={!over && turnColor === c} />
     </div>
   );
   // مكعّبٌ واحدٌ ينزلق إلى ركن صاحب الدور — العنصرُ نفسُه فلا تنقطع دحرجتُه حين ينتقل الدور.
   const cube = (
-    <div key="cube" className={`cube-float at-${over ? "x" : turnColor}`}>
+    <div key={`cube${over ? "x" : turnColor}`} className={`cube-float at-${over ? "x" : turnColor}${die.raf ? " rolling" : ""}`}>
       <Cube value={ludo.die || 6} ready={ludo.canRoll && !store.busy} onRoll={roll} />
     </div>
   );

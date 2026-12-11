@@ -48,6 +48,8 @@ export type GameStats = {
   total: Tally;
   together: { played: number; mine: number; theirs: number; draw: number } | null;
   kinds: KindStats[];
+  /** نقاطُ الخبرة (القاعدة ٥٥٧) — خادمٌ أقدم لا يرسلها. */
+  xp?: number;
 };
 
 const DUEL = (kind: Kind) => kind === "XO" || kind === "CONNECT4";
@@ -100,7 +102,7 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
   if (!data || !data.total.played) return null;
   const t = data.together;
   const label = self ? "ألعابي" : `ألعاب ${name}`;
-  const sub = `${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
+  const sub = `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -184,6 +186,7 @@ export function GameStatsSheet() {
         ) : (
           <>
             <View style={{ flexDirection: "row", gap: 8 }}>
+              {data.xp !== undefined ? <Tile value={data.xp} label="خبرة" /> : null}
               <Tile value={data.total.played} label="جولة" />
               <Tile value={data.total.won} label="فوز" />
               <Tile value={data.total.lost} label="خسارة" />
