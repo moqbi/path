@@ -1,3 +1,4 @@
+import { Engrave } from "../engrave";
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
 import { Button, End, ErrorLine, Hint, SEAT_COLORS, Stage, ar, seatedIn } from "../ui";
@@ -48,6 +49,8 @@ export function XO({ game }: { game: Game }) {
               <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
             </filter>
           </defs>
+          {/* علامةُ آثار محفورةً تحت الخطوط (القاعدة ٥٦٩) */}
+          {store.boardImg ? null : <Engrave tone="night" size={150} x={75} y={75} />}
           {[100, 200].map((p) => <line key={`v${p}`} x1={p} y1="14" x2={p} y2="286" className="xo-grid" />)}
           {[100, 200].map((p) => <line key={`h${p}`} x1="14" y1={p} x2="286" y2={p} className="xo-grid" />)}
           {game.board.split("").map((m, c) => {

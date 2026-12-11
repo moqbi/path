@@ -11,6 +11,8 @@ let master: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 export const prefs: SoundPrefs = { music: true, sfx: true };
+/** مستوى الموسيقى تحت المؤثّرات — أخفضُ من الحلقة الحماسيّة (٠٫٢) بقرار المالك (القاعدة ٥٦٨). */
+const MUSIC_LEVEL = 0.15;
 let kind = "XO";
 let last = 0;
 
@@ -23,8 +25,26 @@ function audio(): AudioContext | null {
   master.gain.value = 0.9;
   master.connect(ctx.destination);
   musicBus = ctx.createGain();
-  musicBus.gain.value = prefs.music ? 0.2 : 0;
-  musicBus.connect(master);
+  musicBus.gain.value = prefs.music ? MUSIC_LEVEL : 0;
+  /*
+    الموسيقى تمرّ بمرشّحٍ يقصّ الحدّة وصدىً خفيف (القاعدة ٥٦٨): الحدّةُ فوق ألفين ونصف هي ما يُسمع
+    مزعجاً بعد دقائق، والصدى يجعل النغماتِ القليلة غرفةً لا نقراتٍ عارية.
+  */
+  const soft = ctx.createBiquadFilter();
+  soft.type = "lowpass";
+  soft.frequency.value = 2400;
+  soft.Q.value = 0.4;
+  const echo = ctx.createDelay(1);
+  echo.delayTime.value = 0.32;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.28;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.22;
+  musicBus.connect(soft);
+  soft.connect(master);
+  soft.connect(echo);
+  echo.connect(feedback).connect(echo);
+  echo.connect(wet).connect(master);
   sfxBus = ctx.createGain();
   sfxBus.gain.value = prefs.sfx ? 0.55 : 0;
   sfxBus.connect(master);
@@ -68,7 +88,7 @@ export function setPrefs(next: Partial<SoundPrefs>) {
   Object.assign(prefs, next);
   const c = ctx;
   if (c && musicBus && sfxBus) {
-    musicBus.gain.setTargetAtTime(prefs.music ? 0.2 : 0, c.currentTime, 0.25);
+    musicBus.gain.setTargetAtTime(prefs.music ? MUSIC_LEVEL : 0, c.currentTime, 0.25);
     sfxBus.gain.setTargetAtTime(prefs.sfx ? 0.55 : 0, c.currentTime, 0.05);
   }
   if (prefs.music && c) startMusic();
@@ -140,25 +160,28 @@ export function sfx(name: Sfx) {
   }
 }
 
-// ── الموسيقى: حلقةٌ حماسيّة تُولَّد (القاعدة ٥٦٠) ───────────────────────────
+// ── الموسيقى: حلقةٌ دافئةٌ هادئة تُولَّد (القاعدة ٥٦٨) ────────────────────────
 /**
- * **بقرار المالك** بعد أن قُرئت الأولى هادئةً جدّاً: إيقاعٌ خليجيّ — طبلٌ في الأوّل والثالث وتصفيقٌ متكسّر،
- * وصنجٌ على الأثمان — وخطُّ باصٍ يمشي، ولحنٌ ساطعٌ على سلّمٍ خماسيّ بمقامٍ لكلّ لعبة. أسرعُ بكثيرٍ من الأولى،
- * وصوتُها ما زال تحت المؤثّرات فلا يغطّي النقرة.
+ * **بقرار المالك** بعد أن قُرئت الحماسيّةُ (القاعدة ٥٦٠) مزعجة: كان فيها لحنٌ بموجةٍ مربّعة وتصفيقٌ
+ * وصنجٌ على كلّ ثُمن — حدّةٌ لا تهدأ. صارت حلقةً دافئة: وترٌ ليّنٌ يتنفّس، وباصٌ على الأوّل والثالث،
+ * وطبلةٌ خفيفة، وجملةٌ لحنيّةٌ نقريّة كالقانون تتكرّر بتنويعٍ لا عشوائيّةٌ في كلّ خطوة، والهاتُ
+ * همسٌ لا صنج. أبطأ (٨٨–٩٨) ونغماتُها جيبيّةٌ ومثلّثة، وكلُّها خلف مرشّحٍ وصدى.
  */
 const MOODS: Record<string, { root: number; scale: number[]; bpm: number }> = {
-  LUDO: { root: 262, scale: [0, 2, 4, 7, 9], bpm: 124 },
-  JACKAROO: { root: 247, scale: [0, 2, 4, 7, 9], bpm: 122 },
-  BALOOT: { root: 220, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 116 },
-  XO: { root: 294, scale: [0, 2, 4, 7, 9], bpm: 128 },
-  CONNECT4: { root: 277, scale: [0, 2, 4, 7, 9], bpm: 126 },
-  DOTS: { root: 233, scale: [0, 2, 5, 7, 9], bpm: 120 },
-  LETTERS: { root: 208, scale: [0, 3, 5, 7, 10], bpm: 132 },
+  LUDO: { root: 262, scale: [0, 2, 4, 7, 9], bpm: 94 },
+  JACKAROO: { root: 247, scale: [0, 2, 4, 7, 9], bpm: 92 },
+  BALOOT: { root: 220, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 88 },
+  XO: { root: 294, scale: [0, 2, 4, 7, 9], bpm: 96 },
+  CONNECT4: { root: 277, scale: [0, 2, 4, 7, 9], bpm: 96 },
+  DOTS: { root: 233, scale: [0, 2, 5, 7, 9], bpm: 90 },
+  LETTERS: { root: 208, scale: [0, 3, 5, 7, 10], bpm: 98 },
 };
-const PROG = [0, 0, 5, 7];
-/** التصفيقُ على ستّ عشريّات المازورة — إيقاعٌ متكسّرٌ لا مستقيم. */
-const CLAP = [0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0];
-const KICK = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+/** أربعُ مازوراتٍ تدور: الأولى، فالسادسة، فالرابعة، فالخامسة — دافئةٌ لا تتوتّر. */
+const PROG = [0, 9, 5, 7];
+const KICK = [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0];
+/** الجملةُ: درجاتُ السلّم على ستّ عشريّات المازورة، و-١ سكوت — تتكرّر وتتنوّع في المازورة الرابعة. */
+const PHRASE = [2, -1, -1, 4, -1, 3, -1, -1, 1, -1, 2, -1, -1, -1, 0, -1];
+const ANSWER = [4, -1, -1, 3, -1, 2, -1, 1, 2, -1, -1, -1, 0, -1, -1, -1];
 let timer = 0;
 let nextAt = 0;
 let step = 0;
@@ -169,14 +192,20 @@ function kick(at: number) {
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = "sine";
-  o.frequency.setValueAtTime(140, at);
-  o.frequency.exponentialRampToValueAtTime(42, at + 0.16);
+  o.frequency.setValueAtTime(110, at);
+  o.frequency.exponentialRampToValueAtTime(48, at + 0.14);
   g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(0.9, at + 0.005);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.28);
+  g.gain.exponentialRampToValueAtTime(0.45, at + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
   o.connect(g).connect(musicBus!);
   o.start(at);
-  o.stop(at + 0.3);
+  o.stop(at + 0.32);
+}
+
+/** نقرةٌ كالقانون: مثلّثةٌ تنطفئ سريعاً، ومعها أوكتافُها الجيبيّ همساً. */
+function pluck(freq: number, at: number, dur: number, gain: number) {
+  tone(freq, at, dur, { type: "triangle", gain, bus: musicBus, attack: 0.004 });
+  tone(freq * 2, at, dur * 0.6, { type: "sine", gain: gain * 0.25, bus: musicBus, attack: 0.004 });
 }
 
 function startMusic() {
@@ -219,19 +248,21 @@ function schedule() {
     const s16 = step % 16;
     const root = PROG[bar];
     if (KICK[s16]) kick(nextAt);
-    if (CLAP[s16]) noise(nextAt, 0.08, 0.5, 1400, musicBus);
-    if (s16 % 2 === 0) noise(nextAt, 0.025, s16 % 4 === 2 ? 0.22 : 0.12, 7000, musicBus);
-    // الباص: الجذرُ وأوكتافُه على الأثمان
-    if (s16 % 2 === 0) tone(hz(mood.root / 4, root + (s16 % 4 === 2 ? 12 : 0)), nextAt, six * 1.8, { type: "triangle", gain: 0.34, bus: musicBus });
-    // اللحن: نغماتٌ قصيرةٌ ساطعة تصعد وتنزل، وبعضُ الخطوات صامتة
-    if ((s16 * 5 + bar * 3) % 4 !== 3) {
-      const deg = mood.scale[(s16 * 3 + bar * 2 + (s16 > 7 ? 1 : 0)) % mood.scale.length];
-      const oct = s16 % 8 === 6 ? 12 : 0;
-      tone(hz(mood.root, root + deg + oct), nextAt, six * 1.4, { type: "square", gain: 0.06, bus: musicBus });
-      tone(hz(mood.root, root + deg + oct + 12), nextAt, six * 0.9, { type: "sine", gain: 0.05, bus: musicBus });
+    // همسٌ على الثاني والرابع لا صنجٌ على كلّ ثُمن.
+    if (s16 === 4 || s16 === 12) noise(nextAt, 0.05, 0.08, 5200, musicBus);
+    // الباص: الجذرُ على الأوّل والثالث، طويلٌ ليّن.
+    if (s16 === 0 || s16 === 8) tone(hz(mood.root / 4, root), nextAt, six * 7, { type: "sine", gain: 0.32, bus: musicBus, attack: 0.02 });
+    // الوترُ يتنفّس: يدخل ببطء أوّلَ المازورة ويبقى.
+    if (s16 === 0) {
+      for (const n of [0, 4, 7]) tone(hz(mood.root / 2, root + n), nextAt, six * 15, { type: "sine", gain: 0.06, bus: musicBus, attack: 0.35 });
     }
-    // وترٌ قصيرٌ يدفع أوّلَ كلّ مازورة
-    if (s16 === 0) for (const n of [0, 4, 7]) tone(hz(mood.root / 2, root + n), nextAt, six * 6, { type: "sawtooth", gain: 0.05, bus: musicBus, attack: 0.02 });
+    // الجملةُ ثمّ جوابُها: تتكرّر فتُحفظ، وتتنوّع فلا تُملّ.
+    const line = bar === 3 ? ANSWER : PHRASE;
+    const deg = line[s16];
+    if (deg >= 0) {
+      const semi = mood.scale[deg % mood.scale.length] + (bar === 1 ? 2 : 0);
+      pluck(hz(mood.root, semi), nextAt, six * 3, 0.1);
+    }
     nextAt += six;
     step++;
   }

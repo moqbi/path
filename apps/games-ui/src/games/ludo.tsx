@@ -1,3 +1,4 @@
+import { Engrave } from "../engrave";
 import { h } from "../dom";
 import { act, haptic, rerender, sfx, store } from "../store";
 import { Bubble, End, ErrorLine, Face, Hint, Lobby, SEAT_COLORS, ar } from "../ui";
@@ -386,6 +387,8 @@ export function Ludo({ game }: { game: Game }) {
                 {STARS.map((k) => <Rosette key={`r${k}`} k={`r${k}`} x={PATH[k][0]} y={PATH[k][1]} />)}
                 {[0, 1, 2, 3].map((c) => <Rug key={`rg${c}`} c={c} />)}
                 <Center />
+                {/* علامةُ آثار محفورةً في وسط اللوح (القاعدة ٥٦٩) */}
+                <Engrave tone="night" size={C * 2.3} x={side / 2 - C * 1.15} y={side / 2 - C * 1.15} />
               </g>
             )}
             {ludo.colors.map((c) =>

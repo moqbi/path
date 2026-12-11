@@ -1,3 +1,4 @@
+import { Engrave } from "../engrave";
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
 import { Bubble, Button, End, ErrorLine, Face, Hint, Lobby, ar } from "../ui";
@@ -64,6 +65,8 @@ export function Baloot({ game }: { game: Game }) {
       {/* طاولةُ بلوتٍ حقيقيّة (القاعدة ٥٦٠): إطارُ خشبٍ بعروقه حول جوخٍ أخضر بنسيجه، وضوءٌ من فوق */}
       <div className="wood-rim">
       <div className={`felt-table${store.boardImg ? " has-img" : ""}`} style={store.boardImg ? { "--board-img": `url("${store.boardImg}")` } : undefined}>
+        {/* علامةُ آثار محفورةً في الجوخ تحت الأوراق (القاعدة ٥٦٩) */}
+        {store.boardImg ? null : <Engrave tone="felt" size={140} className="engrave-center" />}
         {players.map((p) => (
           <Seat key={`s${p.seat}`} game={game} p={p} b={b} spot={SPOT[rel(p.seat)]} on={turnSeat === p.seat && b.over === null} mine={p.seat === b.seat} />
         ))}

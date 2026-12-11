@@ -606,3 +606,8 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-touc
 .tray::-webkit-scrollbar { display: none; }
 img, svg, image { -webkit-user-drag: none; user-drag: none; }
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* علامةُ آثار المحفورة (القاعدة ٥٦٩): لا تأخذ اللمسة، وفي جوخ البلوت تتوسّط تحت الأوراق. */
+.engrave { pointer-events: none; overflow: visible; }
+.felt-table > .engrave-center { position: absolute; left: 50%; top: 50%; width: 34%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 0; }
+.felt-table > .center, .felt-table > .seat { z-index: 1; }

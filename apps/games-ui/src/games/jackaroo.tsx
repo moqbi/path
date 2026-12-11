@@ -1,3 +1,4 @@
+import { Engrave } from "../engrave";
 import { h } from "../dom";
 import { act, haptic, rerender, store } from "../store";
 import { Button, End, ErrorLine, Hint, Lobby, Stage, ar, seatedIn } from "../ui";
@@ -124,6 +125,8 @@ export function Jackaroo({ game }: { game: Game }) {
               <rect x="0" y="0" width={side} height={side} rx={C * 1.2} fill="#000" filter="url(#grain)" />
               <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="url(#jfelt)" stroke="url(#rim)" stroke-width="2.5" />
               <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="#000" filter="url(#grain)" opacity=".7" />
+              {/* علامةُ آثار محفورةً في الخشب تحت الرزمة (القاعدة ٥٦٩) */}
+              <Engrave tone="wood" size={C * 5.2} x={side / 2 - C * 2.6} y={side / 2 - C * 2.9} />
             </g>
           )}
           {LANE.map((lane, s) => {

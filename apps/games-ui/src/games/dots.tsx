@@ -1,3 +1,4 @@
+import { Engrave } from "../engrave";
 import { h } from "../dom";
 import { act, haptic, store } from "../store";
 import { End, ErrorLine, Hint, Lobby, SEAT_COLORS, Stage, seatedIn } from "../ui";
@@ -32,6 +33,8 @@ export function Dots({ game }: { game: Game }) {
       <Stage game={game} pill="من يُغلق المربّع يأخذه" items={players.map((p) => ({ person: p.user, tint: SEAT_COLORS[p.seat], badge: counts[p.seat] ?? 0, on: game.status === "PLAYING" && game.turnId === p.user.id }))} />
       <div className={`paper${store.boardImg ? " has-img" : ""}`} style={store.boardImg ? { "--board-img": `url("${store.boardImg}")` } : undefined}>
         <svg viewBox={`0 0 ${N * S + O * 2} ${N * S + O * 2}`} className="dots-svg">
+          {/* علامةُ آثار محفورةً في الورق تحت المربّعات (القاعدة ٥٦٩) */}
+          {store.boardImg ? null : <Engrave tone="night" size={(N * S + O * 2) * 0.46} x={(N * S + O * 2) * 0.27} y={(N * S + O * 2) * 0.27} />}
           {(game.boxes ?? "").split("").map((owner, b) => {
             if (owner === ".") return null;
             const r = Math.floor(b / N);
