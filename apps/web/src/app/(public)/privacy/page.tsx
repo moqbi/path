@@ -84,9 +84,10 @@ export default function PrivacyPage() {
               screen recording. Never sold or used for advertising; both services host data in the United States.
             </li>
             <li>
-              <strong>Game answers:</strong> in the word game, the five words you submit are sent — alone, with no
-              name or account — to Anthropic&apos;s Claude to judge whether each fits its category. They are not
-              used to train models.
+              <strong>Game answers:</strong> in the word game, we first check the words you submit against our own
+              word list. Only words it doesn&apos;t know yet are sent — alone, with no name or account — to Google&apos;s
+              Gemini to judge whether each fits its category, and the verdict (the word and its category only) is kept
+              in our list.
             </li>
             <li>
               <strong>Your rights:</strong> delete your account at any time in the app or at{" "}
@@ -262,9 +263,9 @@ export default function PrivacyPage() {
               ولا تسجيلَ للشاشة. ولا نبيعها ولا نستعملها للإعلان، وخوادمُ الخدمتين في الولايات المتحدة.
             </li>
             <li>
-              <strong>إجابات الألعاب</strong>: في «إنسان حيوان جماد» تُرسل كلماتُك الخمس حين تسلّمها —
-              وحدَها بلا اسمٍ ولا حساب — إلى Claude من Anthropic ليحكم هل كلُّ كلمةٍ من خانتها. ولا
-              تُستعمل لتدريب النماذج.
+              <strong>إجابات الألعاب</strong>: في «إنسان حيوان جماد» تُقارن كلماتُك حين تسلّمها بقاموسنا
+              أوّلاً، وما لا يعرفه وحده يُرسل — كلماتٍ بلا اسمٍ ولا حساب — إلى Gemini من Google ليحكم هل
+              كلُّ كلمةٍ من خانتها، ويُحفظ الحكمُ (الكلمةُ وخانتُها وحدهما) في قاموسنا.
             </li>
           </ul>
           <p>

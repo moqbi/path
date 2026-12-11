@@ -1,71 +1,124 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { LETTER_CATEGORIES, startsWithLetter } from "../services/game-rules";
+import { prisma } from "@athar/db";
+import { LETTER_CATEGORIES, foldWord, startsWithLetter } from "../services/game-rules";
 
 /**
- * حكَمُ «إنسان حيوان جماد» (القاعدة ٥٤٤): هل الكلمةُ من خانتها فعلاً؟ «جبنة» تبدأ بالجيم
- * وليست جماداً، و«جملة» ليست حيواناً — والحرفُ وحده كان يحسبهما صحيحتين.
+ * حكَمُ «إنسان حيوان جماد» (القاعدة ٥٤٩) — **بقرار المالك**: قاموسٌ في القاعدة أوّلاً بلا كلفة،
+ * وGemini للجديد وحده، ونتيجتُه تُحفظ فلا يُسأل عن الكلمة ثانيةً. «جبنة» تبدأ بالجيم وليست
+ * جماداً — والحرفُ وحده كان يحسبها.
  *
- * يُسأل Claude مرّةً لكلّ لاعبٍ حين يسلّم، بالكلمات الخمس وحدها — لا اسمَ ولا حساب —
- * ويردّ JSON بمخطّطٍ مقيّد. **وبلا مفتاحٍ أو بفشله يبقى الحرفُ هو الحكم** (`null`):
- * عطلُ خدمةٍ ثالثة لا يُسقط جولة.
+ * - **الحرفُ أوّلاً**: ما لا يبدأ به صفرٌ ولا يُسأل عنه أحد.
+ * - **ثمّ القاموس** (`GameWord`): الكلمةُ مطويّةً (`foldWord`) في خانتها، وحكمُها محفوظ. وما صحّحه
+ *   مشرفٌ (`ADMIN`) لا يكتب فوقه الحكَم.
+ * - **ثمّ Gemini للمجهول وحده**، بطلبٍ واحد للاعبٍ واحد: الكلماتُ وخاناتُها والحرفُ لا غير —
+ *   لا اسمَ ولا حساب. ويردّ JSON بمخطّطٍ مقيّد، وما ردّه يُحفظ.
+ * - **وبلا مفتاحٍ أو بفشله**: المجهولُ يُحكم بالحرف وحده ولا يُحفظ — عطلُ خدمةٍ ثالثة لا يُسقط
+ *   جولةً ولا يكتب في القاموس حكماً لم يصدر.
+ *
+ * المفتاحُ `GEMINI_API_KEY` في `.env` الخادم وحده، والنموذجُ `GEMINI_MODEL` (افتراضاً
+ * `gemini-3.5-flash` — يُراجَع في قائمة نماذج Google حين يتبدّل).
  */
 
-let client: Anthropic | null = null;
-function api() {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
-  client ??= new Anthropic({ timeout: 15_000, maxRetries: 1 });
-  return client;
+const TIMEOUT_MS = 12_000;
+
+const PROMPT =
+  "أنت حكَمُ لعبة «إنسان حيوان جماد» العربية. لكلّ إجابةٍ قل هل هي فعلاً من خانتها: " +
+  "إنسان = اسمُ علمٍ لشخص (مثل سارة، جاسم). حيوان = اسمُ حيوانٍ أو طائرٍ أو حشرةٍ أو سمكة. " +
+  "نبات = نباتٌ أو شجرةٌ أو زهرةٌ أو خضارٌ أو فاكهةٌ أو حبوب. جماد = شيءٌ غيرُ حيٍّ ولا نبات ولا طعام (مثل جدار، كرسي)؛ " +
+  "الأطعمةُ المصنوعة كالجبن والخبز ليست جماداً. بلاد = دولةٌ أو مدينةٌ أو منطقةٌ معروفة. " +
+  "اقبل الأخطاءَ الإملائيّة اليسيرة والعامّيّة الخليجيّة الشائعة، وارفض الجملَ والكلماتِ التي لا تنتمي للخانة. " +
+  "أعد مصفوفة valid بطول الإجابات وبترتيبها.";
+
+type Row = { category: string; word: string; key: string; i: number };
+
+/** يسأل Gemini عن المجهول — `null` بلا مفتاحٍ أو بفشلٍ أو بردٍّ لا يُقرأ. */
+async function askGemini(letter: string, rows: Row[]): Promise<boolean[] | null> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const lines = rows.map((row, n) => `${n + 1}. الخانة: ${row.category} — الإجابة: «${row.word}»`).join("\n");
+  const abort = new AbortController();
+  const cut = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      signal: abort.signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: PROMPT }] },
+        contents: [{ role: "user", parts: [{ text: `الحرف: ${letter}\n${lines}` }] }],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: "application/json",
+          responseSchema: { type: "OBJECT", properties: { valid: { type: "ARRAY", items: { type: "BOOLEAN" } } }, required: ["valid"] },
+        },
+      }),
+    });
+    if (!res.ok) {
+      console.warn(`[الحكم] ردّ Gemini ${res.status} — يبقى الحرفُ وحده`);
+      return null;
+    }
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+    const valid = (JSON.parse(text) as { valid?: unknown }).valid;
+    if (!Array.isArray(valid) || valid.length !== rows.length) return null;
+    return valid.map((one) => one === true);
+  } catch (error) {
+    console.warn("[الحكم] تعذّر سؤال Gemini — يبقى الحرفُ وحده", error instanceof Error ? error.message : error);
+    return null;
+  } finally {
+    clearTimeout(cut);
+  }
 }
 
-const SCHEMA = {
-  type: "object",
-  properties: {
-    valid: { type: "array", items: { type: "boolean" } },
-  },
-  required: ["valid"],
-  additionalProperties: false,
-} as const;
-
-/** `true` لكلّ كلمةٍ صحيحةٍ في خانتها، و`false` لغيرها — أو `null` وما من حكَم. */
+/** `true` لكلّ كلمةٍ صحيحةٍ في خانتها، و`false` لغيرها — أو `null` وما من حكَمٍ لأيٍّ منها. */
 export async function judgeWords(letter: string, words: string[]): Promise<boolean[] | null> {
-  const anthropic = api();
-  if (!anthropic) return null;
-  // ما لا يبدأ بالحرف صفرٌ أصلاً: لا يُسأل عنه.
-  const asked = LETTER_CATEGORIES.map((category, i) => ({ category, word: words[i] ?? "", i })).filter((row) =>
-    startsWithLetter(row.word, letter),
-  );
   const out = LETTER_CATEGORIES.map(() => false);
+  const asked: Row[] = LETTER_CATEGORIES.map((category, i) => ({ category, word: words[i] ?? "", key: foldWord(words[i] ?? ""), i })).filter(
+    (row) => startsWithLetter(row.word, letter) && row.key.length > 1,
+  );
   if (!asked.length) return out;
 
-  const lines = asked.map((row, n) => `${n + 1}. الخانة: ${row.category} — الإجابة: «${row.word}»`).join("\n");
-  try {
-    const response = await anthropic.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-      system:
-        "أنت حكَمُ لعبة «إنسان حيوان جماد» العربية. لكلّ إجابةٍ قل هل هي فعلاً من خانتها: " +
-        "إنسان = اسمُ علمٍ لشخص (مثل سارة، جاسم). حيوان = اسمُ حيوانٍ أو طائرٍ أو حشرةٍ أو سمكة. " +
-        "نبات = نباتٌ أو شجرةٌ أو زهرةٌ أو خضارٌ أو فاكهةٌ أو حبوب. جماد = شيءٌ غيرُ حيٍّ ولا نبات ولا طعام (مثل جدار، كرسي)؛ " +
-        "الأطعمةُ المصنوعة كالجبن والخبز ليست جماداً. بلاد = دولةٌ أو مدينةٌ أو منطقةٌ معروفة. " +
-        "اقبل الأخطاءَ الإملائيّة اليسيرة والعامّيّة الخليجيّة الشائعة، وارفض الجملَ والكلماتِ التي لا تنتمي للخانة. " +
-        "أعد مصفوفة `valid` بطول الإجابات وبترتيبها.",
-      messages: [{ role: "user", content: `الحرف: ${letter}\n${lines}` }],
-    });
-    if (response.stop_reason === "refusal") return null;
-    const text = response.content.find((block) => block.type === "text");
-    if (!text || text.type !== "text") return null;
-    const parsed = JSON.parse(text.text) as { valid?: unknown };
-    const valid = parsed.valid;
-    if (!Array.isArray(valid) || valid.length !== asked.length) return null;
-    asked.forEach((row, n) => {
-      out[row.i] = valid[n] === true;
-    });
-    return out;
-  } catch (error) {
-    console.warn("[الحكم] تعذّر الحكم على الإجابات — يبقى الحرفُ وحده", error instanceof Error ? error.message : error);
-    return null;
+  // القاموسُ أوّلاً — بلا كلفةٍ ولا انتظار.
+  const known = await prisma.gameWord
+    .findMany({
+      where: { OR: asked.map((row) => ({ word: row.key, category: row.category })) },
+      select: { word: true, category: true, valid: true },
+    })
+    .catch(() => [] as { word: string; category: string; valid: boolean }[]);
+  const verdict = new Map(known.map((row) => [`${row.category}|${row.word}`, row.valid]));
+  const unknown = asked.filter((row) => !verdict.has(`${row.category}|${row.key}`));
+  for (const row of asked) {
+    const hit = verdict.get(`${row.category}|${row.key}`);
+    if (hit !== undefined) out[row.i] = hit;
   }
+  if (known.length) {
+    void prisma.gameWord
+      .updateMany({ where: { OR: known.map((row) => ({ word: row.word, category: row.category })) }, data: { hits: { increment: 1 } } })
+      .catch(() => undefined);
+  }
+  if (!unknown.length) return out;
+
+  const answers = await askGemini(letter, unknown);
+  if (!answers) {
+    // بلا حكَم: المجهولُ يُحكم بالحرف، ولا يُحفظ حكمٌ لم يصدر. وإن لم يُعرف شيءٌ أصلاً فـ`null` كما كان.
+    if (!known.length) return null;
+    for (const row of unknown) out[row.i] = true;
+    return out;
+  }
+  unknown.forEach((row, n) => {
+    out[row.i] = answers[n]!;
+  });
+  // ما حكم به Gemini يُحفظ — وما صحّحه مشرفٌ لا يُكتب فوقه (`update` فارغ).
+  await Promise.all(
+    unknown.map((row, n) =>
+      prisma.gameWord
+        .upsert({
+          where: { word_category: { word: row.key, category: row.category } },
+          create: { word: row.key, category: row.category, valid: answers[n]!, source: "GEMINI" },
+          update: {},
+        })
+        .catch(() => undefined),
+    ),
+  );
+  return out;
 }

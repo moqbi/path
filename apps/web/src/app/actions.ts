@@ -3420,6 +3420,17 @@ export async function saveRateCard(formData: FormData): Promise<AdminResult> {
  * إتاحةُ لعبةٍ من اللوحة (القاعدة ٥٤١): مطفأة، أو للمشرفين، أو لهم ولمختبرين بأرقام
  * عضويّتهم، أو للجميع. والخادمُ يقرؤها نصف دقيقةٍ في الذاكرة، فيسري التغييرُ بعدها.
  */
+/**
+ * قاموسُ «إنسان حيوان جماد» (القاعدة ٥٤٩): المشرفُ يصحّح حكمَ Gemini على كلمة — يصير `ADMIN`
+ * فلا يكتب فوقه الحكَم، ويُحذف ما لا يستحقّ البقاء فيُسأل عنه من جديد في أوّل مرّة.
+ */
+export async function setGameWord(id: string, verdict: "valid" | "invalid" | "forget"): Promise<void> {
+  await requireAdmin();
+  if (verdict === "forget") await prisma.gameWord.deleteMany({ where: { id } });
+  else await prisma.gameWord.updateMany({ where: { id }, data: { valid: verdict === "valid", source: "ADMIN" } });
+  revalidatePath("/admin", "layout");
+}
+
 export async function saveGameSetting(kind: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
   await requireAdmin();
   if (kind !== "XO" && kind !== "CONNECT4" && kind !== "DOTS" && kind !== "LETTERS" && kind !== "JACKAROO")

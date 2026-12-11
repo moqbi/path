@@ -2292,3 +2292,23 @@ model GamePlayer {
   @@unique([gameId, seat])
   @@index([userId])
 }
+
+/// قاموسُ «إنسان حيوان جماد» (القاعدة ٥٤٩): كلمةٌ مطويّةٌ في خانتها وحكمُها — من الحكَم أو من اللوحة.
+/// ما عُرف يُحكم به بلا سؤالٍ ولا كلفة، والجديدُ يُسأل عنه Gemini مرّةً ثمّ يُحفظ.
+model GameWord {
+  id        String   @id @default(cuid())
+  /// الكلمةُ بعد الطيّ (`foldWord`): الهمزاتُ ألف، والتاءُ المربوطة هاء، بلا تشكيلٍ ولا «ال».
+  word      String
+  /// الخانة: إنسان، حيوان، نبات، جماد، بلاد.
+  category  String
+  valid     Boolean
+  /// من حكم: `GEMINI` أو `ADMIN` (صحّحه مشرف، فلا يكتب فوقه الحكَم).
+  source    String
+  /// كم مرّةً كُتبت — لترتيب المراجعة في اللوحة.
+  hits      Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([word, category])
+  @@index([source, updatedAt])
+}

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { saveGameSetting } from "@/app/actions";
+import { saveGameSetting, setGameWord } from "@/app/actions";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
 
@@ -82,6 +82,55 @@ export async function GamesSection() {
           );
         })}
       </div>
+      <GameWords />
     </>
+  );
+}
+
+/**
+ * قاموسُ «إنسان حيوان جماد» (القاعدة ٥٤٩): أحدثُ ما حكم به Gemini — يصحَّح بضغطة، فيصير حكمُ
+ * المشرف ولا يُكتب فوقه. والأكثرُ تكراراً أوّلاً: كلمةٌ تُكتب كثيراً خطؤها يمسّ لاعبين أكثر.
+ */
+async function GameWords() {
+  const [words, total, fromAdmin] = await Promise.all([
+    prisma.gameWord.findMany({ where: { source: "GEMINI" }, orderBy: [{ hits: "desc" }, { updatedAt: "desc" }], take: 60 }),
+    prisma.gameWord.count(),
+    prisma.gameWord.count({ where: { source: "ADMIN" } }),
+  ]);
+  const chip = (on: boolean) =>
+    `rounded-full px-3 py-1 text-[12px] font-bold ${on ? "" : "border border-line text-muted"}`;
+  return (
+    <section className="mt-6">
+      <h3 className="mb-1 text-[14px] font-bold">قاموس «إنسان حيوان جماد»</h3>
+      <p className="mb-3 text-[11.5px] leading-relaxed text-muted">
+        {ar(total)} كلمة محفوظة، منها {ar(fromAdmin)} صحّحها مشرف. ما يعرفه القاموس يُحكم به بلا سؤال، والجديد وحده يُسأل
+        عنه Gemini ويُحفظ. صحّح ما أخطأ فيه — حكمُك لا يُكتب فوقه.
+      </p>
+      {words.length === 0 ? (
+        <p className="text-[12.5px] text-muted">ما فيه كلمات من Gemini بعد.</p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          {words.map((row) => (
+            <div key={row.id} className="flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2">
+              <span dir="auto" className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{row.word}</span>
+              <span className="text-[11.5px] text-muted">{row.category} · {ar(row.hits)}×</span>
+              <form action={setGameWord.bind(null, row.id, "valid")}>
+                <button type="submit" className={chip(row.valid)} style={row.valid ? { background: "var(--color-ok, #2E7D46)", color: "#fff" } : undefined}>
+                  صح
+                </button>
+              </form>
+              <form action={setGameWord.bind(null, row.id, "invalid")}>
+                <button type="submit" className={chip(!row.valid)} style={!row.valid ? { background: "var(--color-live)", color: "#fff" } : undefined}>
+                  خطأ
+                </button>
+              </form>
+              <form action={setGameWord.bind(null, row.id, "forget")}>
+                <button type="submit" aria-label="احذف من القاموس" className="px-1 text-[12px] text-muted">×</button>
+              </form>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
