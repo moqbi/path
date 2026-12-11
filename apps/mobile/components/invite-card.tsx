@@ -34,39 +34,39 @@ export function InviteCard() {
     <View
       style={{
         marginHorizontal: 4,
-        marginTop: 14,
+        marginTop: 12,
         marginBottom: 6,
-        padding: 16,
-        borderRadius: 22,
+        padding: 14,
+        borderRadius: 20,
         backgroundColor: colors.card,
         borderWidth: 1,
         borderColor: colors.line,
-        gap: 14,
+        gap: 10,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+      {/* العنوانُ بجانب الأيقونة، والنصُّ تحتهما بعرض البطاقة كلّه — فتقصر البطاقة (بقرار المالك) */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="رمزك ورابطك"
           onPress={() => setQr(true)}
-          style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.chip, alignItems: "center", justifyContent: "center" }}
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.chip, alignItems: "center", justifyContent: "center" }}
         >
-          <UserPlusIcon size={24} color={colors.clay} />
+          <UserPlusIcon size={20} color={colors.clay} />
         </Pressable>
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text style={{ color: colors.ink, fontSize: 19, fontWeight: "800" }}>ادعُ أصحابك</Text>
-          <Text style={{ color: colors.ink2, fontSize: 14, lineHeight: 23 }}>
-            آثار أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.
-          </Text>
-        </View>
+        <Text style={{ flex: 1, color: colors.ink, fontSize: 17, fontWeight: "800" }}>ادعُ أصحابك</Text>
       </View>
+      <Text style={{ color: colors.ink2, fontSize: 14, lineHeight: 22 }}>
+        آثار أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.
+      </Text>
 
       <Pressable
         accessibilityRole="button"
         onPress={() => void Share.share({ message })}
         style={({ pressed }) => ({
-          height: 52,
-          borderRadius: 26,
+          height: 44,
+          borderRadius: 22,
+          marginTop: 2,
           backgroundColor: colors.clay,
           opacity: pressed ? 0.85 : 1,
           flexDirection: "row",
@@ -75,8 +75,8 @@ export function InviteCard() {
           gap: 10,
         })}
       >
-        <ShareIcon size={20} color={colors.onBrand} />
-        <Text style={{ color: colors.onBrand, fontSize: 16, fontWeight: "800" }}>أرسل رابطي</Text>
+        <ShareIcon size={18} color={colors.onBrand} />
+        <Text style={{ color: colors.onBrand, fontSize: 15, fontWeight: "800" }}>أرسل رابطي</Text>
       </Pressable>
 
       {s?.enabled ? (
