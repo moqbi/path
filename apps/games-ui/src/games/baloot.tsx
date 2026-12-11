@@ -18,7 +18,18 @@ export function Baloot({ game }: { game: Game }) {
   const players = [...(game.players ?? [])].sort((a, b) => a.seat - b.seat);
   const b = game.baloot as BalootView | null | undefined;
   if (game.status === "WAITING" || !b)
-    return <div className="game"><Lobby game={game} need={4} note={players.length < 4 ? `البلوت بأربعة — ${ar(players.length)} من ٤ جالسين` : undefined} /><ErrorLine /></div>;
+    // الطاولةُ تظهر من أوّل ما تُنشر (القاعدة ٥٧٤): الجوخُ بإطاره وعلامتِه، والانتظارُ تحته.
+    return (
+      <div className="game baloot">
+        <div className="wood-rim">
+          <div className={`felt-table${store.boardImg ? " has-img" : ""}`} style={store.boardImg ? { "--board-img": `url("${store.boardImg}")` } : undefined}>
+            {store.boardImg ? null : <Engrave tone="felt" size={140} className="engrave-center" />}
+          </div>
+        </div>
+        <Lobby game={game} need={4} note={players.length < 4 ? `البلوت بأربعة — ${ar(players.length)} من ٤ جالسين` : undefined} />
+        <ErrorLine />
+      </div>
+    );
 
   const me = b.seat ?? 0;
   const rel = (seat: number) => (seat - me + 4) % 4;

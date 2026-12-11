@@ -6,7 +6,7 @@ import { useStickers } from "../lib/stickers";
 import { useContentWidth } from "../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { useKeyboardInset } from "../lib/keyboard";
-import { Alert, Modal, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { Alert, Modal, Platform, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
 import { ORIENTATIONS } from "../lib/stage";
 import { PhotoFrameEditor } from "../components/photo-frame";
 import { Text, TextInput } from "../components/type";
@@ -1177,36 +1177,50 @@ function ExtrasMenu(props: {
   onSticker: () => void;
   onPlace: () => void;
 }) {
-  const one = (on: boolean, label: string, icon: React.ReactNode, onPress: () => void) => (
-    <Pressable
-      onPress={onPress}
-      accessibilityState={{ selected: on }}
-      style={{
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        height: 44,
-        paddingHorizontal: 6,
-        borderRadius: 14,
-        backgroundColor: on ? colors.clay : "rgba(255,255,255,.55)",
-      }}
-    >
-      {icon}
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: "700" }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-  const tint = (on: boolean) => (on ? colors.onBrand : colors.clay);
+  // زجاجُ «مين يشوفها؟» نفسُه (القاعدة ٥٧٤ ← `AudienceDock`): داكنٌ مغبّش، والمفتوحُ قرصٌ أفتح بحافّة،
+  // والأيقونةُ فوق اسمها، وما اختير يقول ذلك بالذهبيّ تحته.
+  const one = (on: boolean, label: string, sub: string, icon: (tint: string) => React.ReactNode, onPress: () => void) => {
+    const tint = on ? "#fff" : "rgba(255,255,255,.62)";
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        style={{
+          flex: 1,
+          minHeight: 52,
+          borderRadius: 17,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 3,
+          paddingHorizontal: 2,
+          backgroundColor: on ? "rgba(255,255,255,.16)" : "transparent",
+          borderWidth: on ? 1 : 0,
+          borderColor: "rgba(255,255,255,.22)",
+        }}
+      >
+        {icon(tint)}
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: tint, fontSize: 11.5, fontWeight: on ? "700" : "500" }}>
+          {label}
+        </Text>
+        {on ? (
+          <Text numberOfLines={1} style={{ color: "#F6B93B", fontSize: 10, fontWeight: "700" }}>
+            {sub}
+          </Text>
+        ) : null}
+      </Pressable>
+    );
+  };
   return (
-    <View style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,.7)" }}>
-      <BlurView intensity={40} tint="light" style={{ flexDirection: "row", gap: 6, padding: 6, backgroundColor: "rgba(255,255,255,.25)" }}>
-        {props.text ? one(props.poll, "تصويت", <PollIcon size={16} color={tint(props.poll)} />, props.onPoll) : null}
-        {props.text ? one(props.sticker, "ستيكر", <StickerIcon size={16} color={tint(props.sticker)} />, props.onSticker) : null}
-        {one(props.place, "أضف موقعك", <PinIcon size={16} color={tint(props.place)} />, props.onPlace)}
-      </BlurView>
+    <View style={{ marginTop: 12, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,.16)" }}>
+      {Platform.OS === "ios" ? (
+        <BlurView intensity={50} tint="systemUltraThinMaterialDark" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
+      ) : null}
+      <View style={{ flexDirection: "row", gap: 3, padding: 5, backgroundColor: Platform.OS === "ios" ? "rgba(14,26,36,.55)" : "rgba(14,26,36,.92)" }}>
+        {props.text ? one(props.poll, "تصويت", "مضاف", (c) => <PollIcon size={18} color={c} />, props.onPoll) : null}
+        {props.text ? one(props.sticker, "ستيكر", "مضاف", (c) => <StickerIcon size={18} color={c} />, props.onSticker) : null}
+        {one(props.place, "أضف موقعك", "مضاف", (c) => <PinIcon size={18} color={c} />, props.onPlace)}
+      </View>
     </View>
   );
 }

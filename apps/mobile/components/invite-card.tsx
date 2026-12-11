@@ -30,61 +30,68 @@ export function InviteCard() {
   const s = status.data;
   const done = s?.enabled ? s.qualified % s.every : 0;
 
+  // صفٌّ واحد (القاعدة ٥٧٤) — **بقرار المالك**: كانت عنواناً وفقرةً وزرّاً عريضاً. والسطرُ الثاني شرطُ
+  // برنامج الدعوات كما في اللوحة (`every` و`coins` من `/v1/invites`)، وموقوفاً سطرٌ يدعو بلا وعد.
   return (
     <View
       style={{
         marginHorizontal: 4,
         marginTop: 12,
         marginBottom: 6,
-        paddingHorizontal: 14,
-        paddingTop: 12,
-        paddingBottom: 14,
-        borderRadius: 20,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: 18,
         backgroundColor: colors.card,
         borderWidth: 1,
         borderColor: colors.line,
-        gap: 10,
+        gap: 8,
       }}
     >
-      {/* العنوانُ بجانب الأيقونة، والنصُّ تحتهما بعرض البطاقة كلّه — فتقصر البطاقة (بقرار المالك) */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="رمزك ورابطك"
           onPress={() => setQr(true)}
-          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.chip, alignItems: "center", justifyContent: "center" }}
+          style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.chip, alignItems: "center", justifyContent: "center" }}
         >
-          <UserPlusIcon size={20} color={colors.clay} />
+          <UserPlusIcon size={18} color={colors.clay} />
         </Pressable>
-        <Text style={{ flex: 1, color: colors.ink, fontSize: 17, fontWeight: "800" }}>ادعُ أصحابك</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 14.5, fontWeight: "800" }}>ادعُ أصحابك</Text>
+          <Text numberOfLines={2} style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
+            {s?.enabled
+              ? `ادعُ ${ar(s.every)} يسجّلون من رابطك وينشرون أوّل لحظة = ${ar(s.coins)} نقطة`
+              : "آثار أحلى مع أصحابك — أرسل لهم رابطك"}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void Share.share({ message })}
+          style={({ pressed }) => ({
+            height: 34,
+            paddingHorizontal: 12,
+            borderRadius: 17,
+            backgroundColor: colors.clay,
+            opacity: pressed ? 0.85 : 1,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+          })}
+        >
+          <ShareIcon size={15} color={colors.onBrand} />
+          <Text style={{ color: colors.onBrand, fontSize: 13, fontWeight: "800" }}>أرسل رابطي</Text>
+        </Pressable>
       </View>
-      <Text style={{ color: colors.ink2, fontSize: 14, lineHeight: 22, marginTop: -4 }}>
-        آثار أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.
-      </Text>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void Share.share({ message })}
-        style={({ pressed }) => ({
-          height: 44,
-          borderRadius: 22,
-          marginTop: 2,
-          backgroundColor: colors.clay,
-          opacity: pressed ? 0.85 : 1,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 10,
-        })}
-      >
-        <ShareIcon size={18} color={colors.onBrand} />
-        <Text style={{ color: colors.onBrand, fontSize: 15, fontWeight: "800" }}>أرسل رابطي</Text>
-      </Pressable>
 
       {s?.enabled ? (
-        <Text style={{ color: colors.muted, fontSize: 12.5, lineHeight: 20 }}>
-          كل {ar(s.every)} يسجّلون من رابطك وينشرون أوّل لحظة = {ar(s.coins)} نقطة لك · {ar(done)} من {ar(s.every)}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line, overflow: "hidden" }}>
+            <View style={{ width: `${Math.round((done / Math.max(s.every, 1)) * 100)}%`, height: 5, borderRadius: 3, backgroundColor: colors.clay }} />
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 11.5, fontWeight: "700" }}>
+            {ar(done)} من {ar(s.every)}
+          </Text>
+        </View>
       ) : null}
 
       {qr ? <ShareProfileSheet name={me.name} memberNo={me.memberNo} onClose={() => setQr(false)} /> : null}

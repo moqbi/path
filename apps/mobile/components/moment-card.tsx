@@ -615,7 +615,11 @@ export function MomentCard({
         ) : null}
         {moment.kind === "GAME" && moment.game ? (
           // بطاقةٌ تدعو وتقول الحال، واللعبُ على الطاولة بملء الشاشة (القاعدة ٥٤٥).
-          <GameCard momentId={moment.id} initial={moment.game} />
+          // تمتدّ يساراً تحت ركن زرّ التفاعل (القاعدة ٥٧٤): متنُ اللحظة يترك ٥٢ للزرّ، والبطاقةُ تحت سطره —
+          // بلا ذلك تُخفي وجوهُ الأربعة زرَّ الطاولة.
+          <View style={{ marginLeft: -38 }}>
+            <GameCard momentId={moment.id} initial={moment.game} />
+          </View>
         ) : null}
         {moment.sticker ? (
           // ملصقُ اللحظة (القاعدة ٥٦٧) بلا قالبٍ تحته — كالملصق في التعليق.

@@ -95,21 +95,43 @@ const TAG: Record<Recent["result"], { label: string; color: string }> = {
   DRAW: { label: "تعادل", color: "#C9D2D9" },
 };
 
-/** سطرُ الألعاب على الأرضيّة — في «أنا» وملفّ الصديق، بلا شيءٍ لمن لم يلعب. */
+/**
+ * سطرُ الألعاب على الأرضيّة — في «أنا» وملفّ الصديق، **ولمن لم يلعب أيضاً** (القاعدة ٥٧٤ — بقرار المالك):
+ * «ما لعب بعد» وتحته رموزُ الألعاب كلّها، ما لُعب منها بعدد جولاته وما لم يُلعب باهتاً.
+ */
+const ALL_KINDS: Kind[] = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO", "LUDO", "BALOOT"];
+const MINI = 34;
+function MiniGlyph({ kind, played }: { kind: Kind; played: number }) {
+  return (
+    <View style={{ alignItems: "center", gap: 3, opacity: played ? 1 : 0.38 }}>
+      <View style={{ width: MINI, height: MINI, overflow: "hidden", borderRadius: 9 }}>
+        <View style={{ position: "absolute", left: (MINI - 46) / 2, top: (MINI - 46) / 2, transform: [{ scale: MINI / 46 }] }}>
+          <Glyph kind={kind} />
+        </View>
+      </View>
+      <Text style={{ color: colors.groundInk, fontSize: 10.5, fontWeight: "700" }}>{played ? ar(played) : "—"}</Text>
+    </View>
+  );
+}
+
 export function GamesLine({ userId, name, self }: { userId: string; name: string; self: boolean }) {
   const stats = useGameStats(userId);
   const data = stats.data;
-  if (!data || !data.total.played) return null;
+  if (!data) return null;
   const t = data.together;
   const label = self ? "ألعابي" : `ألعاب ${name}`;
-  const sub = `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
+  const played = new Map(data.kinds.map((k) => [k.kind, k.played]));
+  const sub = !data.total.played
+    ? self ? "ما لعبت بعد — انشر لعبة من الزايد" : "ما لعب بعد"
+    : `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label} — ${sub}`}
       onPress={() => openGameStats(userId, name)}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14, paddingHorizontal: 4 }}
+      style={{ marginBottom: 14, paddingHorizontal: 4, gap: 10 }}
     >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Svg width={32} height={22} viewBox="0 0 32 22">
         <Path d="M9 3h14v4c0 5-3 8-7 8.5C12 15 9 12 9 7z" fill={colors.clay} />
         <Path d="M9 5H5c0 4 2 6 5 6.5M23 5h4c0 4-2 6-5 6.5" fill="none" stroke={colors.clay} strokeWidth={1.8} strokeLinecap="round" />
@@ -124,6 +146,12 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
       <Svg width={16} height={16} viewBox="0 0 24 24">
         <Path d="M15 5 8 12l7 7" stroke={colors.groundInk} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.6} />
       </Svg>
+      </View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        {ALL_KINDS.map((kind) => (
+          <MiniGlyph key={kind} kind={kind} played={played.get(kind) ?? 0} />
+        ))}
+      </View>
     </Pressable>
   );
 }

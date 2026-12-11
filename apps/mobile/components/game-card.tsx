@@ -78,6 +78,9 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
           : "تُلعب الآن";
   const button = done ? "شوف النتيجة" : waiting ? (seated ? "افتح الطاولة" : "اجلس") : mine ? "العب" : seated ? "ادخل الطاولة" : "تفرّج";
   const strong = mine || (waiting && !seated);
+  // أربعةُ مقاعد بوجوهٍ أصغر (القاعدة ٥٧٤) فيبقى زرُّ الطاولة في مكانه.
+  const crowd = MAX[game.kind] > 2;
+  const face = crowd ? 26 : 32;
 
   if (done) return <ResultCard momentId={momentId} game={game} meId={meId} seated={seated} />;
 
@@ -108,7 +111,7 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
         </View>
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: crowd ? 4 : 8 }}>
         {people.map((person) => {
           const turn = !done && game.turnId === person.id;
           const won = done && game.winnerId === person.id;
@@ -117,20 +120,21 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
               key={person.id}
               style={{ borderRadius: 20, borderWidth: 2, borderColor: won ? "#F6B93B" : turn ? "#FF7A5A" : "transparent", padding: 1 }}
             >
-              <Avatar name={person.name} mediaId={person.avatarMediaId} size={32} />
+              <Avatar name={person.name} mediaId={person.avatarMediaId} size={face} />
             </View>
           );
         })}
         {Array.from({ length: free }, (_, i) => (
-          <View key={`free-${i}`} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#4A5A66" }} />
+          <View key={`free-${i}`} style={{ width: face + 6, height: face + 6, borderRadius: (face + 6) / 2, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#4A5A66" }} />
         ))}
         <View style={{ flex: 1 }} />
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push(`/game/${momentId}` as never)}
           style={({ pressed }) => ({
+            flexShrink: 0,
             height: 40,
-            paddingHorizontal: 16,
+            paddingHorizontal: crowd ? 12 : 16,
             borderRadius: 20,
             justifyContent: "center",
             backgroundColor: strong ? "#FF7A5A" : done ? "#F6B93B" : "rgba(255,255,255,0.12)",
