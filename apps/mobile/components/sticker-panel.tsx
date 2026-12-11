@@ -7,7 +7,7 @@ import { Text } from "./type";
 import { MediaImage } from "./media-image";
 import { RtlStrip } from "./rtl-strip";
 import { useSheetScroll } from "./glass-sheet";
-import { LockIcon, SparkIcon } from "./icons";
+import { LockIcon, SparkIcon, StoreIcon } from "./icons";
 import { useStickers } from "../lib/stickers";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
@@ -173,39 +173,56 @@ export function StickerPanel({
             ) : null}
           </View>
 
-          {/* تبويبٌ لكلّ مجموعة برسم أوّل ملصقٍ فيها — من اليمين (القاعدة ٤٣٣). */}
-          {packs.length > 1 ? (
-            <RtlStrip style={{ height: TABS }} contentContainerStyle={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
-              {packs.map((one) => {
-                const on = one.id === pack.id;
-                return (
-                  <Pressable
-                    key={one.id}
-                    accessibilityLabel={`مجموعة ${one.name}`}
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setPackId(one.id)}
-                    style={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 12,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: on ? "rgba(255,122,90,.18)" : tabBg,
-                      borderWidth: on ? 1.5 : 0,
-                      borderColor: colors.clay,
-                    }}
-                  >
-                    <MediaImage mediaId={one.stickers[0].mediaId} resizeMode="contain" style={{ width: 30, height: 30, opacity: one.lock ? 0.55 : 1 }} />
-                    {one.lock ? (
-                      <View style={{ position: "absolute", bottom: 2, left: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(10,18,26,.85)", alignItems: "center", justifyContent: "center" }}>
-                        <LockIcon size={8} color="#fff" />
-                      </View>
-                    ) : null}
-                  </Pressable>
-                );
+          {/* تبويبٌ لكلّ مجموعة برسم أوّل ملصقٍ فيها — من اليمين (القاعدة ٤٣٣) — وفي طرفها سلّةُ المتجر
+              تفتحه على شريحة الملصقات (القاعدة ٥٦٢). */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <RtlStrip style={{ height: TABS, flex: 1 }} contentContainerStyle={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
+                {packs.map((one) => {
+                  const on = one.id === pack.id;
+                  return (
+                    <Pressable
+                      key={one.id}
+                      accessibilityLabel={`مجموعة ${one.name}`}
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setPackId(one.id)}
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 12,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: on ? "rgba(255,122,90,.18)" : tabBg,
+                        borderWidth: on ? 1.5 : 0,
+                        borderColor: colors.clay,
+                      }}
+                    >
+                      <MediaImage mediaId={one.stickers[0].mediaId} resizeMode="contain" style={{ width: 30, height: 30, opacity: one.lock ? 0.55 : 1 }} />
+                      {one.lock ? (
+                        <View style={{ position: "absolute", bottom: 2, left: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(10,18,26,.85)", alignItems: "center", justifyContent: "center" }}>
+                          <LockIcon size={8} color="#fff" />
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </RtlStrip>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="متجر الملصقات"
+              onPress={() => leave("/(tabs)/store?tab=kind:STICKER")}
+              style={({ pressed }) => ({
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.clay,
+                opacity: pressed ? 0.8 : 1,
               })}
-            </RtlStrip>
-          ) : null}
+            >
+              <StoreIcon size={20} color={colors.onBrand} />
+            </Pressable>
+          </View>
         </>
       )}
     </View>

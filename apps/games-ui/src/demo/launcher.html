@@ -84,6 +84,15 @@ body.playing .tabs{display:none!important}
 .rc .bt{display:flex;gap:8px}.rc .bt span{flex:1;height:40px;border-radius:20px;display:grid;place-items:center;font-size:13px;font-weight:800;background:rgba(255,255,255,.12)}
 .rc .bt span.y{background:#F6B93B;color:#0E1A24}
 .secttl{margin:22px 4px 4px;font-size:16px;font-weight:900}.secsub{margin:0 4px 6px;font-size:12.5px;color:#5c6670;line-height:1.6}
+.stk{margin:12px 4px;border-radius:22px;background:linear-gradient(160deg,#2a3440,#1b232c);padding:12px;color:#fff}
+.stk .hd{display:flex;justify-content:center;font-size:13px;font-weight:800;opacity:.9;margin-bottom:8px}
+.stk .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stk .gr span{height:68px;border-radius:14px;background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:36px}
+.stk .tb{display:flex;align-items:center;gap:8px;margin-top:10px}
+.stk .tb .st{display:flex;gap:8px;flex:1;overflow:hidden}
+.stk .tb .st span{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:24px;flex:none}
+.stk .tb .st span.on{background:rgba(255,122,90,.18);box-shadow:inset 0 0 0 1.5px #F6B93B}
+.stk .tb .shop{width:42px;height:42px;border-radius:12px;background:#F6B93B;display:grid;place-items:center;border:0;cursor:pointer;flex:none}
 .qr{position:fixed;inset:0;z-index:20;display:grid;place-items:end center;background:rgba(0,0,0,.35)}
 .qr .in{width:min(100%,560px);border-radius:28px 28px 0 0;padding:18px 16px 28px;background:#FDFCF8;text-align:center}
 .qr .code{width:180px;height:180px;margin:14px auto;background:repeating-conic-gradient(#0E1A24 0 25%,#fff 0 50%) 0 0/24px 24px;border:10px solid #fff;outline:2px solid #0E1A24;border-radius:10px}
@@ -164,6 +173,9 @@ document.getElementById("v-feed").innerHTML=`<div class="feedhead"><div class="w
   <button class="send" type="button" data-send><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1208" stroke-width="2" stroke-linecap="round"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5"/></svg>أرسل رابطي</button>
   <small>كل ١٠ يسجّلون من رابطك وينشرون أوّل لحظة = ٥٠٠ نقطة لك · ٣ من ١٠</small></div>
  ${results}
+ <h3 class="secttl">لوحة الملصقات</h3><p class="secsub">تحت الملصقات تبويبٌ لكلّ مجموعة برسم أوّل ملصقٍ فيها، وفي طرفها زرّ المتجر يفتح المتجر على شريحة الملصقات. الملصقات هنا رسوم مثال.</p>
+ <div class="stk"><div class="hd">مجموعة الوجوه</div><div class="gr">${["😀","😂","😍","😎","🤩","😴","🥳","😇"].map(e=>`<span>${e}</span>`).join("")}</div>
+ <div class="tb"><div class="st"><span class="on">😀</span><span>🐱</span><span>🌙</span><span>☕</span></div><button class="shop" type="button" data-shop aria-label="متجر الملصقات"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1208" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 01-2 1.8H8.2a2 2 0 01-2-1.8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg></button></div></div>
  <div class="mom"><div class="h"><span class="s" style="background:#FF7A5A">س</span><span><b>سارة</b><small>قبل ساعة</small></span></div><p>أحد يبي جولة لودو الليلة؟ 🎲</p></div>
  <div class="mom"><div class="h"><span class="s" style="background:#6DBF73">ن</span><span><b>نايف</b><small>أمس ٩:١٥ م</small></span></div><p>وصلت الرياض ✈️</p></div>
  <p class="sample">مثال للمشاهدة: البطاقة تحت الغلاف فوق اللحظات، و«أرسل رابطي» يفتح مشاركة الجوال، والأيقونة تفتح الرمز والرابط</p></div>`;
@@ -176,6 +188,7 @@ document.addEventListener("click",e=>{const g=e.target.closest(".gl");if(g){cons
  ${p.kinds.map(([n,pl,w,r])=>`<div class="krow"><span><b>${n}</b><br><small>${ar(pl)} جولة · ${ar(w)} فوز</small></span><span class="rk">${r}<br><small style="color:#fff;font-weight:600">بين الأصدقاء</small></span></div>`).join("")}</div>`;
  ss.hidden=false;return}
  if(e.target===ss||e.target.closest(".close")){ss.hidden=true}
+ if(e.target.closest("[data-shop]")){const t=document.createElement("div");t.className="toast";t.textContent="يفتح المتجر على شريحة الملصقات";document.body.append(t);setTimeout(()=>t.remove(),2200);return}
  if(e.target.closest("[data-send]")){const t=document.createElement("div");t.className="toast";t.textContent="تفتح مشاركة الجوال برابط ملفك";document.body.append(t);setTimeout(()=>t.remove(),2200);return}
  if(e.target.closest("[data-qr]")){const q=document.createElement("div");q.className="qr";q.innerHTML='<div class="in"><b style="font-size:18px">رمزك ورابطك</b><div class="code"></div><small style="color:#7a8693">atharmts.com/u/٣ — رسم الرمز هنا مثال</small></div>';q.addEventListener("click",ev=>{if(ev.target===q)q.remove()});document.body.append(q);return}
  const t=e.target.closest(".tabs button");if(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===t));
