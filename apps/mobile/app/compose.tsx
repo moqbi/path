@@ -1,5 +1,6 @@
 import { Spinner } from "../components/spinner";
 import { BlurView } from "expo-blur";
+import { PhotoEditor } from "../components/photo-editor";
 import { StickerImage, StickerPanel } from "../components/sticker-panel";
 import { useStickers } from "../lib/stickers";
 import { useContentWidth } from "../lib/pane";
@@ -16,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
 import { AudienceDock, AudienceFaces, audienceViewers } from "../components/audience-dock";
-import { CloseIcon, LockIcon, PinIcon, PlayIcon, PlusIcon, PollIcon, StickerIcon, WithIcon } from "../components/icons";
+import { CloseIcon, LockIcon, PencilIcon, PinIcon, PlayIcon, PlusIcon, PollIcon, StickerIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { quietFix } from "../lib/quiet-fix";
 import { uploadFile, uploadMomentVideo } from "../lib/upload";
@@ -94,6 +95,7 @@ export default function Compose() {
   const plus = useSession((state) => Boolean(state.me?.isPlus));
   // والاستطلاعُ على اللحظة بلا صورٍ ولا مقاطع — نصٌّ وحده (القاعدة ٥٤٢).
   const [items, setItems] = useState<Item[]>([]);
+  const [photoEdit, setPhotoEdit] = useState<Item | null>(null);
   // الاستطلاعُ للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده — ومعه الملصق.
   const canPoll = kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0);
   const isPlusMe = useSession((state) => Boolean(state.me?.isPlus));
@@ -604,8 +606,28 @@ export default function Compose() {
                     ratio={null}
                     onActive={setFraming}
                   />
+                  {editing.mime === "image/gif" ? null : (
+                    // محرّرُ الصور (القاعدة ٥٧٠): قصٌّ وتدويرٌ وقلبٌ وفلاترُ وتعديل — والناتجُ يحلّ محلّها.
+                    <Pressable
+                      onPress={() => setPhotoEdit(editing)}
+                      style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.night }}
+                    >
+                      <PencilIcon size={14} color={colors.chromeInk} />
+                      <Text style={{ color: colors.chromeInk, fontSize: 12.5, fontWeight: "700" }}>تعديل · قص · فلاتر</Text>
+                    </Pressable>
+                  )}
                 </View>
               ) : null}
+              <PhotoEditor
+                source={photoEdit}
+                onCancel={() => setPhotoEdit(null)}
+                onDone={(out) => {
+                  const was = photoEdit;
+                  setPhotoEdit(null);
+                  if (!was) return;
+                  setItems((now) => now.map((one) => (one.uri === was.uri ? { ...one, uri: out.uri, width: out.width, height: out.height, mime: out.mimeType } : one)));
+                }}
+              />
               {items.length ? (
                 // المختارةُ صفٌّ صغير بترتيبها: الضغطُ على أيّها يضعها فوق لتُضبط (القاعدة ٣٤٨)،
                 // والزائدُ يضيف صوراً ومقاطع حتى خمس (القاعدة ٥٤٢).

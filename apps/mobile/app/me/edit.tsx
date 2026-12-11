@@ -1,3 +1,4 @@
+import { PhotoEditor } from "../../components/photo-editor";
 import { Spinner } from "../../components/spinner";
 import { useEffect, useRef, useState } from "react";
 import { Alert, View, Pressable, ScrollView, PanResponder, KeyboardAvoidingView, Platform, Image } from "react-native";
@@ -735,6 +736,8 @@ export function AvatarEditor({
 }) {
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState<Picker.ImagePickerAsset | null>(null);
+  // المحرّرُ قبل المعاينة (القاعدة ٥٧٠): قصٌّ مربّعٌ وفلترٌ وتعديل — والمتحرّكةُ تتجاوزه.
+  const [editing, setEditing] = useState<Picker.ImagePickerAsset | null>(null);
   const setError = onError;
 
   async function pick() {
@@ -744,8 +747,11 @@ export function AvatarEditor({
 
     const result = await Picker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
     if (result.canceled || !result.assets[0]) return;
-    // لا رفعَ قبل أن يراها: الاختيارُ يفتح معاينةً فيها «اعتمدها».
-    setChosen(result.assets[0]);
+    // لا رفعَ قبل أن يراها: الاختيارُ يفتح المحرّرَ ثمّ معاينةً فيها «اعتمدها».
+    const asset = result.assets[0];
+    const animated = asset.mimeType === "image/gif" || asset.mimeType === "image/webp" || /\.gif$/i.test(asset.uri);
+    if (animated) setChosen(asset);
+    else setEditing(asset);
   }
 
   /**
@@ -804,6 +810,19 @@ export function AvatarEditor({
           )}
         </Pressable>
       </View>
+
+      <PhotoEditor
+        source={editing}
+        aspects={["square"]}
+        title="صورتك"
+        done="التالي"
+        onCancel={() => setEditing(null)}
+        onDone={(photo) => {
+          const asset = editing;
+          setEditing(null);
+          if (asset) setChosen({ ...asset, uri: photo.uri, width: photo.width, height: photo.height, mimeType: photo.mimeType });
+        }}
+      />
 
       {chosen ? (
         <Sheet title="صورتك الجديدة" onClose={() => setChosen(null)}>
