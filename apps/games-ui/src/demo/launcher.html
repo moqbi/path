@@ -72,6 +72,18 @@ body.playing .tabs{display:none!important}
 .mom{margin:12px 4px;padding:14px;border-radius:20px;background:#FDFCF8;border:1px solid rgba(14,26,36,.08)}
 .mom .h{display:flex;gap:10px;align-items:center}.mom .h .s{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900}
 .mom .h b{font-size:14px}.mom .h small{display:block;font-size:12px;color:#7a8693}.mom p{margin-top:10px;font-size:15px;line-height:1.75}
+.rc{margin-top:10px;border-radius:18px;background:#0E1A24;padding:12px;display:flex;flex-direction:column;gap:12px;color:#FDFCF8}
+.rc .t{display:flex;align-items:center;gap:10px}.rc .t b{display:block;color:#F6B93B;font-size:14.5px;font-weight:800}.rc .t b.dr{color:#FDFCF8}
+.rc .t small{display:block;color:#C9D2D9;font-size:11.5px;margin-top:2px}
+.rc .pp{display:flex;gap:8px}.rc .pp div{width:64px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.rc .pp i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;border:2px solid transparent;padding:1px;background-clip:content-box}
+.rc .pp i.g{border-color:#F6B93B}.rc .pp span{font-size:11.5px;color:#C9D2D9;font-weight:700}.rc .pp span.g{color:#F6B93B}
+.rc .rk{display:flex;align-items:center;gap:8px;font-size:13px}.rc .rk em{font-style:normal;width:16px;font-weight:900;color:#C9D2D9}.rc .rk em.g{color:#F6B93B}
+.rc .rk i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;color:#fff;border:2px solid transparent}.rc .rk i.g{border-color:#F6B93B}
+.rc .rk span{flex:1;font-weight:700}.rc .rk b{font-weight:800}
+.rc .bt{display:flex;gap:8px}.rc .bt span{flex:1;height:40px;border-radius:20px;display:grid;place-items:center;font-size:13px;font-weight:800;background:rgba(255,255,255,.12)}
+.rc .bt span.y{background:#F6B93B;color:#0E1A24}
+.secttl{margin:22px 4px 4px;font-size:16px;font-weight:900}.secsub{margin:0 4px 6px;font-size:12.5px;color:#5c6670;line-height:1.6}
 .qr{position:fixed;inset:0;z-index:20;display:grid;place-items:end center;background:rgba(0,0,0,.35)}
 .qr .in{width:min(100%,560px);border-radius:28px 28px 0 0;padding:18px 16px 28px;background:#FDFCF8;text-align:center}
 .qr .code{width:180px;height:180px;margin:14px auto;background:repeating-conic-gradient(#0E1A24 0 25%,#fff 0 50%) 0 0/24px 24px;border:10px solid #fff;outline:2px solid #0E1A24;border-radius:10px}
@@ -127,12 +139,30 @@ function prof(k){const p=P[k];const self=k==="me";
  <button class="gl" data-k="${k}" type="button"><span style="font-size:22px">🏆</span><span><b>${self?"ألعابي":"ألعاب "+p.name}</b><small>${ar(p.played)} جولة · ${ar(p.won)} فوز${p.together?` · بينكما ${ar(p.together[0])}–${ar(p.together[1])}`:""}</small></span><span class="xp">${ar(p.xp)}<br><small style="font-weight:700">نقطة خبرة</small></span></button>
  <div class="mo">لحظات ${self?"ك":p.name} تظهر هنا تحت.</div>
  <p class="sample">بيانات مثال للمشاهدة — في التطبيق تُحسب من ألعابك الحقيقية</p></div>`;}
+
+
+const TROPHY='<svg width="40" height="40" viewBox="0 0 96 96"><defs><linearGradient id="cup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".5" stop-color="#F6B93B"/><stop offset="1" stop-color="#C9861A"/></linearGradient></defs><path d="M22 18h52v10c0 17-11 30-26 32C33 58 22 45 22 28z" fill="url(#cup)"/><path d="M22 22H12c0 13 7 21 16 22M74 22h10c0 13-7 21-16 22" fill="none" stroke="url(#cup)" stroke-width="5" stroke-linecap="round"/><rect x="43" y="58" width="10" height="12" fill="#D99A23"/><path d="M32 70h32l4 10H28z" fill="url(#cup)"/><rect x="26" y="80" width="44" height="6" rx="3" fill="#B57716"/></svg>';
+const PC={"م":"#3DA5D9","س":"#FF7A5A","ن":"#6DBF73","خ":"#9B7BD8","ر":"#D86BA1"};
+const NM={"م":"أنت","س":"سارة","ن":"نايف","خ":"خالد","ر":"ريم"};
+const pp=(list,gold)=>`<div class="pp">${list.map(c=>`<div><i class="${gold.includes(c)?"g":""}" style="background-color:${PC[c]}">${c}</i><span class="${gold.includes(c)?"g":""}">${NM[c]}</span></div>`).join("")}</div>`;
+const rk=(rows)=>rows.map(([c,sc],i)=>`<div class="rk"><em class="${i===0?"g":""}">${ar(i+1)}</em><i class="${i===0?"g":""}" style="background:${PC[c]}">${c}</i><span>${NM[c]}</span><b>${ar(sc)}</b></div>`).join("");
+const RES=[
+ ["م","قبل ٥ دقائق","فزت في اكس او","٣ – ١ · ٤ جولات",pp(["م","س"],["م"]),"لعبة جديدة"],
+ ["س","قبل ٢٠ دقيقة","فاز نايف في كونكت فور","٢ – ١ · ٣ جولات",pp(["س","ن"],["ن"]),"ثأر؟ لعبة جديدة"],
+ ["ن","قبل ساعة","فاز نايف في النقاط والمربعات","٩ مربّع",rk([["ن",9],["م",5],["خ",2]]),"ثأر؟ لعبة جديدة"],
+ ["خ","قبل ساعتين","فزت في إنسان حيوان جماد","٨٥ نقطة",rk([["م",85],["ر",70],["خ",55]]),"لعبة جديدة"],
+ ["م","أمس ٩:٤٠ م","فزتم في جاكارو","كل الأحجار في البيت",pp(["م","س","ن","خ"],["م","ن"]),"لعبة جديدة"],
+ ["خ","أمس ٨:١٥ م","فاز خالد في لودو","وصّل أحجاره الأربعة",pp(["خ","م","س"],["خ"]),"ثأر؟ لعبة جديدة"],
+ ["ن","أمس ٧:٠٢ م","فاز نايف وخالد في بلوت","١٥٨ – ٩٨ في الصكّة",pp(["ن","م","خ","س"],["ن","خ"]),"ثأر؟ لعبة جديدة"],
+];
+const results=`<h3 class="secttl">نتائج الألعاب في اللحظات</h3><p class="secsub">كما تظهر اليوم في التطبيق لما يضغط اللاعب «شارك النتيجة في اللحظات»: كأس وعنوان الفوز، ثمّ الفائز بحلقة ذهبية أمام خصومه — أو الترتيب في النقاط وإنسان حيوان جماد — ثمّ «شوف اللوحة» و«لعبة جديدة». الأسماء مثال.</p>`+RES.map(([a,when,title,score,body,again])=>`<div class="mom"><div class="h"><span class="s" style="background:${PC[a]}">${a}</span><span><b>${NM[a]==="أنت"?"مهند":NM[a]}</b><small>${when}</small></span></div><div class="rc"><div class="t">${TROPHY}<span><b>${title}</b><small>${score}</small></span></div>${body}<div class="bt"><span>شوف اللوحة</span><span class="y">${again}</span></div></div></div>`).join("");
 document.getElementById("v-feed").innerHTML=`<div class="feedhead"><div class="who"><div class="av" style="background:#3DA5D9">م</div><b>مهند</b></div></div>
  <div class="ph" style="padding-top:44px">
  <div class="inv"><div class="r"><button class="ic" type="button" data-qr aria-label="رمزك ورابطك"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e0893a" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/></svg></button>
   <div><h4>ادعُ أصحابك</h4><p>باقي أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.</p></div></div>
   <button class="send" type="button" data-send><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1208" stroke-width="2" stroke-linecap="round"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5"/></svg>أرسل رابطي</button>
   <small>كل ١٠ يسجّلون من رابطك وينشرون أوّل لحظة = ٥٠٠ نقطة لك · ٣ من ١٠</small></div>
+ ${results}
  <div class="mom"><div class="h"><span class="s" style="background:#FF7A5A">س</span><span><b>سارة</b><small>قبل ساعة</small></span></div><p>أحد يبي جولة لودو الليلة؟ 🎲</p></div>
  <div class="mom"><div class="h"><span class="s" style="background:#6DBF73">ن</span><span><b>نايف</b><small>أمس ٩:١٥ م</small></span></div><p>وصلت الرياض ✈️</p></div>
  <p class="sample">مثال للمشاهدة: البطاقة تحت الغلاف فوق اللحظات، و«أرسل رابطي» يفتح مشاركة الجوال، والأيقونة تفتح الرمز والرابط</p></div>`;
