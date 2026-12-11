@@ -90,6 +90,9 @@ export type Game = {
   host: Person;
   guest: Person | null;
   players?: Player[];
+  /** من يحقّ له «ابدأ» الآن، ومتى ينتقل إلى المقعد التالي (القاعدة ٥٦٤). */
+  beginBy?: string[];
+  beginNextAt?: number;
   closedAt?: string | null;
   jack?: JackView | null;
   ludo?: LudoView | null;

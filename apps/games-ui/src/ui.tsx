@@ -71,6 +71,10 @@ export function Lobby({ game, need = 2, note, block }: { game: Game; need?: numb
   const max = MAX[game.kind];
   const seated = seatedIn(game);
   const seats = Array.from({ length: max }, (_, i) => players.find((p) => p.seat === i));
+  // البدءُ لمُنشئها، وإن غاب فلمن بعده (القاعدة ٥٦٤) — خادمٌ قبلها بلا `beginBy` يُبقيه لكلّ جالس.
+  const mayBegin = seated && (!game.beginBy || game.beginBy.includes(store.me));
+  const host = players.find((p) => p.seat === 0)?.user;
+  const ready = players.length >= need && !block;
   return (
     <div className="lobby">
       <div className="seats">
@@ -84,14 +88,16 @@ export function Lobby({ game, need = 2, note, block }: { game: Game; need?: numb
               ? `بانتظار ${ar(need - players.length)} من دائرتك`
               : "فيه مقاعد فاضية — انضم والعب"
             : seated
-              ? players.length < max
-                ? `${ar(players.length)} جاهزين — ابدأ الحين، أو انتظر حتى ${ar(max)}`
-                : `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
+              ? !mayBegin
+                ? `${ar(players.length)} جاهزين — بانتظار ${host?.name ?? "صاحب اللعبة"} يبدأ`
+                : players.length < max
+                  ? `${ar(players.length)} جاهزين — ابدأ الحين، أو انتظر حتى ${ar(max)}`
+                  : `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
               : `${ar(players.length)} في الانتظار — انضم قبل ما تبدأ`)
         }
       />
       {!seated && players.length < max && game.canPlay !== false ? <Button label="انضم والعب" tag="join" onClick={() => void act("join")} /> : null}
-      {seated && players.length >= need && !block ? (
+      {mayBegin && ready ? (
         <Button label={players.length < max ? `ابدأ بـ${ar(players.length)}` : "ابدأ"} tag="begin" onClick={() => void act("begin")} />
       ) : null}
     </div>

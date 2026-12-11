@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balootBid, balootDeal, balootLegal, balootPlay, balootProjectsOf, type BalootState } from "../src/services/game-rules";
-import { ludoMove, ludoMoves, ludoNew, ludoRoll, LUDO_HOME } from "../src/services/game-rules";
+import { ludoMove, ludoMoves, ludoNew, ludoRoll, LUDO_HOME, beginners, BEGIN_PASS_MS } from "../src/services/game-rules";
 import {
   C4_EMPTY,
   DOTS_BOXES,
@@ -270,5 +270,29 @@ describe("البلوت", () => {
     expect(s.score[0] + s.score[1]).toBeGreaterThanOrEqual(26);
     expect(s.phase).toBe("bid1");
     expect(s.dealer).toBe(1);
+  });
+});
+
+describe("من يبدأ اللعبة الجماعيّة (القاعدة ٥٦٤)", () => {
+  const at = new Date("2026-12-11T12:00:00Z");
+  const players = [
+    { seat: 0, userId: "host", createdAt: new Date(at.getTime() - 60_000) },
+    { seat: 1, userId: "b", createdAt: at },
+    { seat: 2, userId: "c", createdAt: at },
+  ];
+  it("المُنشئُ وحده في أوّل عشر دقائق من آخر انضمام", () => {
+    const r = beginners(players, at.getTime() + 5 * 60_000);
+    expect(r.ids).toEqual(["host"]);
+    expect(r.nextAt).toBe(at.getTime() + BEGIN_PASS_MS);
+  });
+  it("ينتقل إلى من بعده مقعداً مقعداً", () => {
+    expect(beginners(players, at.getTime() + BEGIN_PASS_MS + 1).ids).toEqual(["host", "b"]);
+    const all = beginners(players, at.getTime() + 3 * BEGIN_PASS_MS);
+    expect(all.ids).toEqual(["host", "b", "c"]);
+    expect(all.nextAt).toBeNull();
+  });
+  it("انضمامٌ جديد يعيد العدّ", () => {
+    const joined = [...players, { seat: 3, userId: "d", createdAt: new Date(at.getTime() + BEGIN_PASS_MS) }];
+    expect(beginners(joined, at.getTime() + BEGIN_PASS_MS + 1).ids).toEqual(["host"]);
   });
 });

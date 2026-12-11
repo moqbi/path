@@ -871,3 +871,21 @@ export function balootPlay(prev: BalootState, index: number, names: string[], ra
   next.log = summary;
   return next;
 }
+
+/**
+ * من يبدأ اللعبةَ الجماعيّة (القاعدة ٥٦٤) — **بقرار المالك**: مُنشئُها (المقعد صفر). وإن غاب
+ * انتقل الحقُّ إلى من جلس بعده: كلُّ عشر دقائق من آخر انضمامٍ يُفتح لمقعدٍ آخر بترتيب جلوسهم —
+ * فلا تعلق طاولةٌ بلاعبٍ لا يفتح التطبيق. وما يُفتح لمقعدٍ يبقى مفتوحاً له.
+ */
+export const BEGIN_PASS_MS = 10 * 60_000;
+export function beginners(players: { seat: number; userId: string; createdAt: Date }[], now = Date.now()) {
+  const seats = [...players].sort((a, b) => a.seat - b.seat);
+  if (!seats.length) return { ids: [] as string[], nextAt: null as number | null };
+  const last = Math.max(...seats.map((p) => p.createdAt.getTime()));
+  const steps = Math.max(0, Math.floor((now - last) / BEGIN_PASS_MS));
+  const open = Math.min(seats.length, steps + 1);
+  return {
+    ids: seats.slice(0, open).map((p) => p.userId),
+    nextAt: open < seats.length ? last + open * BEGIN_PASS_MS : null,
+  };
+}

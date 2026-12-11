@@ -216,6 +216,10 @@ export function GameError({ text }: { text: string | null }) {
 export function Lobby({ game, seated, busy, act, max = 4 }: { game: GameState; seated: boolean; busy: string | null; act: (path: string) => void; max?: number }) {
   const players = game.players ?? [];
   const seats = Array.from({ length: max }, (_, i) => players.find((p) => p.seat === i));
+  // البدءُ لمُنشئها، وإن غاب فلمن بعده (القاعدة ٥٦٤).
+  const meId = useSession((state) => state.me?.id) ?? "";
+  const mayBegin = seated && (!game.beginBy || game.beginBy.includes(meId));
+  const host = players.find((p) => p.seat === 0)?.user;
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -230,12 +234,14 @@ export function Lobby({ game, seated, busy, act, max = 4 }: { game: GameState; s
               ? "بانتظار من ينضمّ من دائرتك"
               : "فيه مقاعد فاضية — انضم والعب"
             : seated
-              ? `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
+              ? mayBegin
+                ? `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
+                : `${ar(players.length)} جاهزين — بانتظار ${host?.name ?? "صاحب اللعبة"} يبدأ`
               : `${ar(players.length)} في الانتظار — انضم قبل ما تبدأ`
         }
       />
       {!seated && players.length < max ? <GameAction label="انضم والعب" busy={busy === "join"} onPress={() => act("join")} /> : null}
-      {seated && players.length >= 2 ? <GameAction label="ابدأ" tone="clay" busy={busy === "begin"} onPress={() => act("begin")} /> : null}
+      {mayBegin && players.length >= 2 ? <GameAction label="ابدأ" tone="clay" busy={busy === "begin"} onPress={() => act("begin")} /> : null}
     </View>
   );
 }

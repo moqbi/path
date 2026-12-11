@@ -38,6 +38,7 @@ import {
   ludoRoll,
   type JackState,
   type LudoState,
+  beginners,
 } from "./game-rules";
 import { randomInt } from "node:crypto";
 import { judgeWords } from "../lib/word-judge";
@@ -154,9 +155,10 @@ export const GAME_SELECT = {
   guest: { select: PLAYER },
   players: {
     orderBy: { seat: "asc" },
-    select: { seat: true, score: true, answers: true, submittedAt: true, user: { select: PLAYER } },
+    select: { seat: true, score: true, answers: true, submittedAt: true, createdAt: true, user: { select: PLAYER } },
   },
 } as const;
+
 
 type GameRow = Prisma.GameGetPayload<{ select: typeof GAME_SELECT }>;
 type Sheet = { startedAt?: string; words?: string[]; points?: number[]; valid?: boolean[] | null };
@@ -193,12 +195,19 @@ export function viewGame(game: GameRow, viewerId: string) {
   });
 
   const { state: _state, players: _players, ...rest } = game;
+  const begin =
+    game.status === "WAITING" && !PAIR(game.kind)
+      ? beginners(game.players.map((p) => ({ seat: p.seat, userId: p.user.id, createdAt: p.createdAt })))
+      : null;
   const revealed = done || Boolean(mySheet.startedAt);
   const myDeadline = deadline(mySheet);
   const dotsBoxes = state.boxes ?? DOTS_BOXES;
   return {
     ...rest,
     players,
+    // من يحقّ له «ابدأ» الآن، ومتى ينتقل إلى المقعد التالي (القاعدة ٥٦٤).
+    beginBy: begin?.ids,
+    beginNextAt: begin?.nextAt ?? undefined,
     jack: game.kind === "JACKAROO" ? jackView(game, viewerId) : undefined,
     ludo: game.kind === "LUDO" ? ludoView(game, viewerId) : undefined,
     baloot: game.kind === "BALOOT" ? balootView(game, viewerId) : undefined,
@@ -437,16 +446,19 @@ function lettersRound(state: LettersState | null) {
   };
 }
 
-/** يبدأ أيُّ جالسٍ اللعبةَ الجماعيّة حين يكتمل اثنان — المضيفُ قد لا يكون في التطبيق. */
+/** يبدأ مُنشئُ اللعبة الجماعيّة حين يكتمل اثنان، وإن غاب فمن بعده بالدور (القاعدة ٥٦٤). */
 export async function beginGame(userId: string, momentId: string) {
   await seen(userId, momentId);
   const game = await prisma.game.findUnique({
     where: { momentId },
-    select: { id: true, kind: true, status: true, state: true, players: { orderBy: { seat: "asc" }, select: { userId: true, seat: true } } },
+    select: { id: true, kind: true, status: true, state: true, players: { orderBy: { seat: "asc" }, select: { userId: true, seat: true, createdAt: true } } },
   });
   if (!game) throw notFound("اللعبة غير موجودة");
   if (PAIR(game.kind)) throw badRequest("هذي اللعبة تبدأ بانضمام الخصم");
   if (!game.players.some((p) => p.userId === userId)) throw badRequest("البدءُ للجالسين");
+  if (game.status === "WAITING" && !beginners(game.players).ids.includes(userId)) {
+    throw badRequest(`${await nameOfUser(game.players[0].userId)} أنشأ اللعبة ويبدأها — وإن غاب ينتقل البدء لمن بعده`);
+  }
   if (game.status !== "WAITING") throw badRequest("بدأت اللعبة");
   if (game.players.length < 2) throw badRequest("تحتاج لاعباً ثانياً على الأقلّ");
   // جاكارو فريقان: اثنان (لكلٍّ لونان) أو أربعة.
