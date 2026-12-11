@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from "react-native-webview";
 import * as Haptics from "expo-haptics";
+import * as SecureStore from "expo-secure-store";
 import { useGame } from "./game-kit";
 import { openGamesSheet } from "./games-sheet";
 import { api, baseUrl, currentAccess } from "../lib/api";
@@ -23,15 +24,16 @@ import type { GameState } from "../lib/queries";
 type WebViewHandle = { injectJavaScript: (script: string) => void };
 const WebView = RNWebView as unknown as React.ComponentType<WebViewProps & { ref?: React.Ref<WebViewHandle> }>;
 
-/** صورُ العرض الصغيرة في هذا التشغيل: لا تُجلب مع كلّ حركة. */
+/** صورُ العرض الصغيرة وصورُ التصميم في هذا التشغيل: لا تُجلب مع كلّ حركة. */
 const faces = new Map<string, string>();
 
-async function faceOf(mediaId: string): Promise<string | null> {
-  if (faces.has(mediaId)) return faces.get(mediaId)!;
+async function faceOf(mediaId: string, width = 128): Promise<string | null> {
+  const key = `${mediaId}:${width}`;
+  if (faces.has(key)) return faces.get(key)!;
   const token = currentAccess();
   if (!token) return null;
   try {
-    const res = await fetch(`${baseUrl}/v1/media/${mediaId}?w=128`, { headers: { authorization: `Bearer ${token}` } });
+    const res = await fetch(`${baseUrl}/v1/media/${mediaId}?w=${width}`, { headers: { authorization: `Bearer ${token}` } });
     if (!res.ok) return null;
     const blob = await res.blob();
     const url = await new Promise<string>((resolve, reject) => {
@@ -40,10 +42,47 @@ async function faceOf(mediaId: string): Promise<string | null> {
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
-    faces.set(mediaId, url);
+    faces.set(key, url);
     return url;
   } catch {
     return null;
+  }
+}
+
+/** اختيارُ الصوت على هذا الجهاز (القاعدة ٥٥٩) — مفتاحٌ بحروفٍ يقبلها المخزن (القاعدة ١٧٥). */
+const SOUND_KEY = "athr.games.sound";
+type SoundPrefs = { music: boolean; sfx: boolean };
+async function readSound(): Promise<SoundPrefs | undefined> {
+  try {
+    const raw = await SecureStore.getItemAsync(SOUND_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v.music === "boolean" && typeof v.sfx === "boolean" ? { music: v.music, sfx: v.sfx } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+type Design = { table?: string; cardBack?: string; pieces?: Record<string, string> };
+/**
+ * تصميمُ اللعبة من لوحة التحكّم (القاعدة ٥٥٩): يُسأل الخادمُ عن معرّفات الصور ثمّ تُجلب بالتوكن
+ * وتُرسل `data:` — صورةُ الطاولة بعرض الشاشة والأحجارُ صغيرة. وفشلُه يترك «ليل آثار».
+ */
+async function designFor(kind: string): Promise<Design> {
+  try {
+    const ids = await api<Record<string, string>>(`/v1/games/design/${kind}`);
+    const out: Design = {};
+    await Promise.all(
+      Object.entries(ids).map(async ([slot, id]) => {
+        const url = await faceOf(id, slot === "table" ? 1080 : slot === "cardBack" ? 480 : 256);
+        if (!url) return;
+        if (slot === "table") out.table = url;
+        else if (slot === "cardBack") out.cardBack = url;
+        else if (/^piece[0-3]$/.test(slot)) (out.pieces ??= {})[slot.slice(5)] = url;
+      }),
+    );
+    return out;
+  } catch {
+    return {};
   }
 }
 
@@ -141,10 +180,18 @@ export function GameWeb({
     }
     if (msg.type === "ready") {
       ready.current = true;
-      const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
-      post({ type: "init", me: meId, top: insets.top, bottom: insets.bottom, reduce });
+      const [reduce, sound] = await Promise.all([AccessibilityInfo.isReduceMotionEnabled().catch(() => false), readSound()]);
+      post({ type: "init", me: meId, top: insets.top, bottom: insets.bottom, reduce, sound });
       sendState();
       if (celebrate) post({ type: "celebrate" });
+      // التصميمُ بعد الحال: الطاولةُ لا تنتظر صورها.
+      void designFor(game.kind).then((design) => {
+        if (design.table || design.cardBack || design.pieces)
+          post({ type: "init", me: meId, top: insets.top, bottom: insets.bottom, reduce, sound, design, pieces: design.pieces });
+      });
+    } else if (msg.type === "prefs" && msg.sound && typeof msg.sound === "object") {
+      const v = msg.sound as SoundPrefs;
+      void SecureStore.setItemAsync(SOUND_KEY, JSON.stringify({ music: Boolean(v.music), sfx: Boolean(v.sfx) })).catch(() => {});
     } else if (msg.type === "act" && typeof msg.path === "string" && /^[a-z]+$/.test(msg.path)) {
       void act(Number(msg.id), msg.path, (msg.body as object) ?? undefined);
     } else if (msg.type === "close") {

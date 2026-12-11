@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { saveGameSetting, setGameWord } from "@/app/actions";
 import { ar } from "@/lib/format";
 import { Saver } from "./saver";
+import { GAME_SLOTS } from "@athar/shared";
+import { GameAssets } from "./game-assets";
 
 const FIELD =
   "rounded-xl border border-line bg-card px-4 text-[13.5px] text-ink outline-none focus:border-clay";
@@ -13,7 +15,7 @@ const GAMES = [
   { kind: "DOTS" as const, name: "النقاط والمربعات", about: "٢–٤ لاعبين · بالدور — من يُغلق مربّعاً يأخذه ويلعب ثانية، وأيُّ جالسٍ يبدأ" },
   { kind: "LETTERS" as const, name: "إنسان حيوان جماد", about: "٢–٤ لاعبين · حرفٌ للجولة ودقيقةٌ لكلّ لاعبٍ من ساعة يكشفه — عشر للفريدة وخمس للمكرّرة، وحكَمٌ يردّ ما ليس من خانته" },
   { kind: "JACKAROO" as const, name: "جاكارو", about: "٢ أو ٤ لاعبين · فريقان بأربعة ألوان · أوراقٌ وأحجار — الأوراقُ لصاحبها وحده" },
-  { kind: "LUDO" as const, name: "لودو", about: "٢ إلى ٤ لاعبين · النردُ على الخادم · الستّة تُخرج والضرب يُرجع الحجر" },
+  { kind: "LUDO" as const, name: "لودو", about: "٢ إلى ٤ لاعبين · النردُ على الخادم · الإخراجُ بأيّ رقم والضربُ يُرجع الحجر" },
   { kind: "BALOOT" as const, name: "بلوت", about: "٤ لاعبين في فريقين · صن وحكم والمشاريع · الجولة ١٥٢ · بلا دبل" },
 ];
 
@@ -29,9 +31,10 @@ const ACCESS = [
  * ومن لا تُتاح له يرى نافذة «قريباً»، والخادمُ يرفض إنشاءه وانضمامه.
  */
 export async function GamesSection() {
-  const [rows, counts] = await Promise.all([
+  const [rows, counts, assets] = await Promise.all([
     prisma.gameSetting.findMany(),
     prisma.game.groupBy({ by: ["kind", "status"], _count: { _all: true } }),
+    prisma.gameAsset.findMany({ select: { kind: true, slot: true, mediaId: true } }),
   ]);
   return (
     <>
@@ -80,6 +83,20 @@ export async function GamesSection() {
                   احفظ
                 </button>
               </Saver>
+              {/* تصميمُ اللعبة (القاعدة ٥٥٩): صورٌ تتبدّل في الطاولة بلا نشر نسخة */}
+              <details className="admin-fold mt-3 rounded-xl border border-line p-3">
+                <summary className="cursor-pointer text-[13px] font-bold">
+                  التصميم — {ar(assets.filter((one) => one.kind === game.kind).length)} من {ar(GAME_SLOTS[game.kind].length)} صور مرفوعة
+                </summary>
+                <p className="my-2 text-[11.5px] leading-relaxed text-muted">
+                  فارغةً تُرسم الطاولة بـ«ليل آثار». والتغييرُ يصل الطاولات المفتوحة من جديد خلال دقيقة.
+                </p>
+                <GameAssets
+                  kind={game.kind}
+                  slots={GAME_SLOTS[game.kind]}
+                  current={Object.fromEntries(assets.filter((one) => one.kind === game.kind).map((one) => [one.slot, one.mediaId]))}
+                />
+              </details>
             </div>
           );
         })}

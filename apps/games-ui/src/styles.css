@@ -434,3 +434,127 @@ input { font: inherit; }
 .result-xpbox span { font-size: 12.5px; font-weight: 800; color: #4b6069; }
 .result-xpbox b { font-size: 28px; font-weight: 900; } .result-xpbox em { font-style: normal; color: #2f7d4f; }
 .result-xpbox small { font-size: 11.5px; color: #4b6069; }
+
+/*
+ * ── «ليل آثار» (القاعدة ٥٥٩) — بقرار المالك، بدل الرمل والطين ─────────────────
+ * ألوانُ التطبيق نفسها: شريطُه الداكن والكهرمانيّ والمرجانيّ، والألواحُ زجاجٌ بحدٍّ رفيع.
+ * طبقةٌ واحدةٌ فوق ما قبلها: ما يتغيّر في الشكل يُكتب هنا لا في القواعد أعلاه.
+ * وصورةُ الطاولة من لوحة التحكّم (`--table-img`) تحلّ محلّ الأرضيّة إن رُفعت.
+ */
+:root {
+  --night: #0E1A24; --ink: #F4EFE4; --ink2: #c9d3da; --muted: #8fa1ad; --line: rgba(255,255,255,.14);
+  --glass: rgba(255,255,255,.07); --glass2: rgba(255,255,255,.12); --edge: rgba(255,255,255,.14);
+  color-scheme: dark;
+}
+html, body { background: #0E1A24; color: var(--ink); }
+.table {
+  background:
+    radial-gradient(90% 45% at 50% 0%, rgba(79,182,232,.12), transparent 65%),
+    radial-gradient(70% 40% at 85% 100%, rgba(255,122,90,.12), transparent 60%),
+    radial-gradient(circle at 50% 0%, #1d3343, #0E1A24 62%);
+}
+.table.has-img { background: #0E1A24 var(--table-img) center / cover no-repeat; }
+.table.has-img::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,26,36,.55), rgba(14,26,36,.78)); pointer-events: none; }
+.dunes {
+  opacity: .5;
+  background-image: radial-gradient(1.2px 1.2px at 20% 30%, rgba(255,255,255,.55), transparent 60%), radial-gradient(1px 1px at 70% 12%, rgba(255,255,255,.45), transparent 60%),
+    radial-gradient(1px 1px at 45% 60%, rgba(255,255,255,.3), transparent 60%), radial-gradient(1.4px 1.4px at 88% 45%, rgba(246,185,59,.45), transparent 60%);
+  background-size: 260px 260px;
+}
+.table.has-img .dunes { display: none; }
+.round { background: var(--glass); border: 1.5px solid var(--edge); box-shadow: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.round:active { transform: scale(.94); }
+.round svg { stroke: var(--ink); filter: none; }
+.title b { color: var(--ink); text-shadow: none; }
+.live { color: var(--muted); }
+
+.chip { background: var(--glass); box-shadow: 0 8px 18px rgba(0,0,0,.25); }
+.chip.empty { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.2); }
+.chip-mark, .pcard-text span { color: var(--muted); }
+.vs { background: var(--glass); border: 1.5px solid var(--edge); color: var(--ink2); }
+.hint { color: var(--ink2); }
+.hint.strong { color: #1a1208; background: linear-gradient(135deg, #F6B93B, #FF7A5A); border: 0; box-shadow: 0 6px 16px rgba(255,122,90,.3); }
+
+.btn-gold { background: linear-gradient(135deg, #F6B93B, #FF7A5A); color: #1a1208; border: 0; box-shadow: 0 8px 18px rgba(255,122,90,.32); }
+.btn-gold:active { transform: scale(.97); box-shadow: 0 4px 10px rgba(255,122,90,.3); }
+.btn-silver { background: var(--glass2); color: var(--ink); border: 1.5px solid var(--edge); box-shadow: none; }
+.btn-dark { background: rgba(0,0,0,.35); color: var(--ink); border: 1.5px solid var(--edge); }
+.btn-ghost { background: var(--glass); color: var(--ink); border: 1.5px solid var(--edge); }
+.spin.big { border-color: rgba(255,255,255,.12); border-top-color: #F6B93B; }
+
+.xo-board { background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.03)); border: 1.5px solid var(--edge);
+  box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.xo-grid { stroke: rgba(246,185,59,.55); opacity: 1; }
+.c4-wrap { background: linear-gradient(160deg, #1d3343, #0f1e29); box-shadow: 0 0 0 1.5px var(--edge), 0 18px 40px rgba(0,0,0,.45); }
+.paper { background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 23px, rgba(255,255,255,.07) 23px 24px), #112230;
+  border: 1.5px solid var(--edge); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.dot { fill: #F4EFE4; }
+.edge { stroke: rgba(255,255,255,.12); }
+.edge.live { stroke: rgba(255,255,255,.28); }
+.sheet { background: #13222e; color: var(--ink); border: 1.5px solid var(--edge); }
+.sheet-top .sub { color: var(--muted); }
+.clock-bg { stroke: rgba(255,255,255,.1); }
+.line span { color: var(--ink2); }
+.line input { background: rgba(255,255,255,.06); border-color: var(--edge); color: var(--ink); }
+.result-row { background: var(--glass); border: 1px solid var(--edge); }
+.board { filter: drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
+.felt-title { fill: var(--ink2); }
+
+.card { background: linear-gradient(160deg, #FDFCF8, #f1ece0); color: #0E1A24; }
+.card.red { color: #e0453a; }
+.card.back { background: linear-gradient(135deg, #F6B93B, #FF7A5A); box-shadow: inset 0 0 0 2px #FDFCF8, 0 2px 4px rgba(0,0,0,.3); }
+.card.back.has-img { background: #0E1A24 var(--back-img) center / cover; }
+.card .note { color: var(--muted); }
+
+.pad { border: 1.5px solid var(--edge); background: var(--glass); color: var(--ink); box-shadow: 0 10px 24px rgba(0,0,0,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.pad-col small, .pad-mid small { color: var(--muted); }
+.mode { background: rgba(0,0,0,.35); color: #F6B93B; } .mode.wait { background: var(--glass2); color: var(--muted); }
+.felt-table { background: radial-gradient(70% 70% at 50% 45%, #1f4a52 0%, #163a42 55%, #0d262d 100%);
+  box-shadow: 0 0 0 8px #1a2c38, 0 0 0 9.5px rgba(246,185,59,.45), 0 24px 44px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.35); }
+.bubble.hokm { background: #0E1A24; color: #F6B93B; }
+.rounds { color: var(--ink2); }
+
+.pcard { background: var(--glass); border-width: 2px; box-shadow: 0 8px 18px rgba(0,0,0,.3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.pcard.on { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 30%, transparent), 0 0 22px color-mix(in srgb, var(--tint) 35%, transparent); }
+.cube-shadow { background: rgba(0,0,0,.5); }
+.dface { background: radial-gradient(circle at 35% 30%, #ffffff, #e9e3d4 80%); border: 2px solid #F6B93B; box-shadow: inset 0 -4px 8px rgba(0,0,0,.12); }
+.dface i { background: #0E1A24; }
+.dface i.red { background: #FF7A5A; }
+.cube-btn.ready::before { border-color: #F6B93B; }
+.cube-tip { background: linear-gradient(135deg, #F6B93B, #FF7A5A); color: #1a1208; border: 0; }
+
+.round-pill { background: var(--glass); color: var(--ink); border: 1.5px solid var(--edge); box-shadow: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sp-face { background: rgba(255,255,255,.18); box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+.sp.on .sp-face { background: #FDFCF8; }
+.sp-empty { border-color: rgba(255,255,255,.22); color: rgba(255,255,255,.35); background: rgba(255,255,255,.04); }
+.sp-badge { background: #FF7A5A; border: 2px solid #0E1A24; box-shadow: none; }
+.sp-badge.b1 { background: #F6B93B; color: #1a1208; }
+.sp-mark { background: #0E1A24; border: 1.5px solid var(--edge); }
+.sp-name { color: var(--ink); }
+.sp-note { background: var(--glass2); color: var(--ink2); }
+.bubble-say { background: #FDFCF8; color: #0E1A24; border: 0; box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+.bubble-say::before { border-bottom-color: #FDFCF8; }
+.bubble-say.side::before { border-top-color: #FDFCF8; }
+.phrase-list { background: rgba(14,26,36,.94); border: 1.5px solid var(--edge); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+.result-wrap { background: rgba(5,12,18,.62); }
+.result { background: linear-gradient(170deg, #1d3343, #0f1e29); border: 1.5px solid var(--edge); color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.result-pill { border: 3px solid #0E1A24; }
+.tone-loss .result-pill { background: #4FB6E8; } .tone-win .result-pill { background: linear-gradient(135deg, #F6B93B, #FF7A5A); color: #1a1208; }
+.tone-draw .result-pill, .tone-done .result-pill { background: #5d6f7b; }
+.result-kind, .result-xpbox span, .result-xpbox small { color: var(--muted); }
+.result-photo { background: rgba(255,255,255,.14); }
+.result-person.won .result-photo { background: linear-gradient(160deg, #F6B93B, #FF7A5A); }
+.result-xp, .result-xpbox em, .result-done { color: #5CCB8A; }
+.result-xpbox { background: var(--glass); border: 1px solid var(--edge); }
+.result-panel { background: rgba(0,0,0,.22); border: 1px solid var(--edge); }
+.result-badge { background: #F6B93B; color: #1a1208; border-color: #0E1A24; }
+.victory h2 { color: #F6B93B; }
+
+/* زرّا الصوت في الرأس (القاعدة ٥٥٩) */
+.head-tools { margin-inline-start: auto; display: flex; gap: 8px; }
+.round.tool { width: 40px; height: 40px; }
+.round.tool svg { width: 20px; height: 20px; stroke-width: 2; }
+.round.tool.off { opacity: .55; }
+.round.tool.on { border-color: rgba(246,185,59,.55); }
+.round.tool.on svg { stroke: #F6B93B; }

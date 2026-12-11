@@ -7,6 +7,7 @@ import { rateLimitUser } from "../../middleware/rate-limit";
 import * as games from "../../services/games";
 import { announceGame } from "../../services/game-live";
 import { gameStats } from "../../services/game-stats";
+import { designOf } from "../../services/game-design";
 import { notFound } from "../../lib/errors";
 
 const byId = z.object({ id: cuid });
@@ -46,6 +47,9 @@ export const gameRoutes = new Hono()
     if (!target) throw notFound();
     return c.json(await gameStats(me(c), target));
   })
+
+  // تصميمُ اللعبة من اللوحة (القاعدة ٥٥٩): معرّفاتُ صور الطاولة والأحجار وظهر الورق. قبل `/:id`.
+  .get("/design/:kind", zValidator("param", z.object({ kind: z.enum(KINDS) })), async (c) => c.json(await designOf(c.req.valid("param").kind)))
 
   .get("/:id", zValidator("param", byId), async (c) => c.json(await games.getGame(me(c), c.req.valid("param").id)))
 

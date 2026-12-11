@@ -52,6 +52,9 @@ export function XO({ game }: { game: Game }) {
           {[100, 200].map((p) => <line key={`h${p}`} x1="14" y1={p} x2="286" y2={p} className="xo-grid" />)}
           {game.board.split("").map((m, c) => {
             const [x, y] = at(c);
+            // صورتا القطعتين من لوحة التحكّم (القاعدة ٥٥٩): الأولى لـX والثانية لـO.
+            const art = m === "X" ? store.pieces["0"] : m === "O" ? store.pieces["1"] : "";
+            if (art) return <image key={`m${c}`} href={art} x={x - 34} y={y - 34} width="68" height="68" className="pop" preserveAspectRatio="xMidYMid meet" />;
             if (m === "X")
               return (
                 <g key={`m${c}`} filter="url(#glowX)">

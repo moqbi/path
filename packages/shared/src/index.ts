@@ -7,3 +7,4 @@ export * from "./book";
 export * from "./book-skin";
 export * from "./fit";
 export * from "./age";
+export * from "./game-design";

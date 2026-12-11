@@ -1473,6 +1473,7 @@ model Media {
   broadcast        Broadcast?    @relation("BroadcastMedia")
   mood             Mood?         @relation("MoodMedia")
   badge            Badge?        @relation("BadgeMedia")
+  gameAsset        GameAsset?    @relation("GameAssetMedia")
   blogCover        BlogPost?     @relation("BlogCover")
   blogImage        BlogImage?    @relation("BlogImageMedia")
 
@@ -2237,6 +2238,19 @@ model GameSetting {
   /// أرقامُ عضويّة المختبرين حين `TESTERS`.
   testers   Int[]      @default([])
   updatedAt DateTime   @updatedAt
+}
+
+/// صورةٌ من تصميم لعبة (القاعدة ٥٥٩) — صورةُ الطاولة، وأحجارُ كلّ لون، وظهرُ الورق — تُرفع من
+/// لوحة الألعاب فتتبدّل في الطاولة بلا نشر نسخة. للجميع كصورة الصنف. والخانةُ من قائمةٍ مغلقة
+/// (`GAME_SLOTS` في `services/game-design.ts`).
+model GameAsset {
+  kind      GameKind
+  slot      String
+  mediaId   String   @unique
+  media     Media    @relation("GameAssetMedia", fields: [mediaId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@id([kind, slot])
 }
 
 /// لعبةٌ في لحظة: صاحبُها المضيف، وأوّلُ من ينضمّ خصمُه.

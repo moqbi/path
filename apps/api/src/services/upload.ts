@@ -525,6 +525,7 @@ export async function sweepOrphans(): Promise<number> {
       broadcast: { is: null },
       mood: { is: null },
       badge: { is: null },
+      gameAsset: { is: null },
       blogCover: { is: null },
       blogImage: { is: null },
       siteImage: { is: null },

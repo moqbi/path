@@ -29,7 +29,7 @@ export function Baloot({ game }: { game: Game }) {
   const legal = new Set(b.legal ?? []);
   const play = (i: number) => {
     if (!legal.has(i) || store.busy) return;
-    haptic("light");
+    haptic("light", "card");
     const card = b.hand[i];
     void act("baloot", { action: "play", card: i, v: b.v }, "baloot", (g) => ({
       ...g,

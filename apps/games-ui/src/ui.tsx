@@ -4,7 +4,7 @@ import type { Game, Person } from "./types";
 void Fragment;
 
 /** ألوانُ المقاعد ثابتةٌ لا تتبع الثيم: لونُ اللاعب علامتُه على اللوحة. */
-export const SEAT_COLORS = ["#E9A21F", "#FF7A5A", "#3DA5D9", "#6DBF73"];
+export const SEAT_COLORS = ["#F6B93B", "#FF7A5A", "#4FB6E8", "#5CCB8A"];
 export const ar = (n: number | string) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 export const NAMES: Record<string, string> = {
   XO: "اكس او",
@@ -17,7 +17,7 @@ export const NAMES: Record<string, string> = {
 };
 export const MAX: Record<string, number> = { XO: 2, CONNECT4: 2, DOTS: 4, LETTERS: 4, JACKAROO: 4, LUDO: 4, BALOOT: 4 };
 
-const TINTS = ["#E9A21F", "#FF7A5A", "#3DA5D9", "#6DBF73", "#9B7BD8", "#D86BA1"];
+const TINTS = ["#F6B93B", "#FF7A5A", "#4FB6E8", "#5CCB8A", "#9B7BD8", "#D86BA1"];
 const tintOf = (name: string) => TINTS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
 
 export function Face({ person, size = 28, ring }: { person: Person; size?: number; ring?: string }) {

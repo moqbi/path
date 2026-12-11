@@ -17,7 +17,7 @@ import { SUSPEND_HOURS } from "@/lib/suspend";
 import { DISCLOSURE_PURPOSES } from "@/lib/disclosure";
 import { isPlusDays, PLUS_LABEL } from "@/lib/plus";
 import { SITE_TEXT, type SiteKey } from "@/lib/site";
-import { DISCOVER_CONSENT_VERSION, ageOn, parseBirth, SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf } from "@athar/shared";
+import { DISCOVER_CONSENT_VERSION, ageOn, parseBirth, SITE_URL, hasSite, formatFit, ALL_COUNTRIES, BOOK_SKIN_FIELDS, bookSkinOf, bookSpec, COUNTRIES, hallFlatFrom, hallSkinOf, isGameSlot } from "@athar/shared";
 import { BLOG_CATEGORY_MAX, BLOG_EXCERPT_MAX, BLOG_TITLE_MAX, blockImages, blocksSchema, slugify, type Block } from "@/lib/blog-blocks";
 
 /*
@@ -3428,6 +3428,38 @@ export async function setGameWord(id: string, verdict: "valid" | "invalid" | "fo
   await requireAdmin();
   if (verdict === "forget") await prisma.gameWord.deleteMany({ where: { id } });
   else await prisma.gameWord.updateMany({ where: { id }, data: { valid: verdict === "valid", source: "ADMIN" } });
+  revalidatePath("/admin", "layout");
+}
+
+/**
+ * صورةٌ من تصميم اللعبة (القاعدة ٥٥٩): صورةُ الطاولة أو حجرُ لونٍ أو ظهرُ الورق — تتبدّل في الطاولة
+ * خلال دقيقة بلا نشر نسخة. والخانةُ من قائمةٍ مغلقة لكلّ لعبة، والسابقةُ تذهب ببكسلاتها.
+ */
+export async function setGameAsset(kind: string, slot: string, formData: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  if (!isGameSlot(kind, slot)) throw new Error("خانة غير معروفة");
+  const { file, width, height } = picture(formData);
+  const game = kind as "XO";
+  const before = await prisma.gameAsset.findUnique({ where: { kind_slot: { kind: game, slot } }, select: { mediaId: true } });
+  const media = await storeUpload(admin.id, file, width, height);
+  await prisma.gameAsset.upsert({
+    where: { kind_slot: { kind: game, slot } },
+    create: { kind: game, slot, mediaId: media.id },
+    update: { mediaId: media.id },
+  });
+  if (before) await dropMedia([before.mediaId]).catch(() => {});
+  revalidatePath("/admin", "layout");
+}
+
+/** يُرجع الخانةَ إلى رسم «ليل آثار». */
+export async function clearGameAsset(kind: string, slot: string): Promise<void> {
+  await requireAdmin();
+  if (!isGameSlot(kind, slot)) return;
+  const game = kind as "XO";
+  const row = await prisma.gameAsset.findUnique({ where: { kind_slot: { kind: game, slot } }, select: { mediaId: true } });
+  if (!row) return;
+  await prisma.gameAsset.delete({ where: { kind_slot: { kind: game, slot } } });
+  await dropMedia([row.mediaId]).catch(() => {});
   revalidatePath("/admin", "layout");
 }
 

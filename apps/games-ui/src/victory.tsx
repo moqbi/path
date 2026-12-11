@@ -118,7 +118,7 @@ function badgeOf(game: Game, p: Person): number | null {
 
 /**
  * شاشةُ النتيجة (القاعدة ٥٥٦) في كلّ لعبة: شريطٌ في رأسها — فوز أو هزيمة أو تعادل — ثمّ اللاعبون
- * بصورهم ورقمِ كلٍّ في اللعبة، والفائزُ بإكليل غار، ثمّ النتيجة، ثمّ «إعادة المباراة» و«مشاركة النتيجة»
+ * بصورهم ورقمِ كلٍّ في اللعبة، والفائزُ بتاجٍ فوق صورته (القاعدة ٥٥٨)، ثمّ النتيجة، ثمّ «إعادة المباراة» و«مشاركة النتيجة»
  * و«رجوع». والقصاصاتُ تتساقط مرّةً للفائز. **ونقاطُ الخبرة** (القاعدة ٥٥٧): ما كسبه كلٌّ تحت اسمه، ومجموعُك. ولا مستويات: مؤجَّلة.
  */
 export function Result({ game }: { game: Game }) {
@@ -126,7 +126,7 @@ export function Result({ game }: { game: Game }) {
   const mine = winners.some((p) => p.id === store.me);
   const seated = seatedIn(game);
   const key = `${game.id}:${game.round}`;
-  if (fired !== key) haptic(mine ? "success" : "light");
+  if (fired !== key) haptic(mine ? "success" : "light", mine ? "win" : seated && winners.length ? "lose" : "pop");
   const close = () => {
     store.party = false;
     send({ type: "party-off" });

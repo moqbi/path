@@ -1,3 +1,4 @@
+import { store } from "./store";
 import { h } from "./dom";
 
 /** ورقةُ لعبٍ حقيقيّة: الرتبةُ والنوعُ في الركنين، والنوعُ كبيرٌ في الوسط، والوجوهُ بحرفها. */
@@ -39,5 +40,11 @@ export function Card({
 }
 
 export const CardBack = ({ style, small, k }: { style?: Record<string, string>; small?: boolean; k?: string }) => (
-  <div key={k} className={`card back${small ? " small" : ""}`} style={style}><span className="back-mark" /></div>
+  <div
+    key={k}
+    className={`card back${small ? " small" : ""}${store.cardBack ? " has-img" : ""}`}
+    style={store.cardBack ? { ...(style ?? {}), "--back-img": `url("${store.cardBack}")` } : style}
+  >
+    <span className="back-mark" />
+  </div>
 );

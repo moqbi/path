@@ -49,8 +49,8 @@ export function Connect4({ game }: { game: Game }) {
         <svg viewBox={`0 0 ${COLS * S + 16} ${ROWS * S + 16}`} className="c4-svg">
           <defs>
             <linearGradient id="c4f" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#2D5FA8" />
-              <stop offset="1" stop-color="#173A73" />
+              <stop offset="0" stop-color="#23465e" />
+              <stop offset="1" stop-color="#132a3a" />
             </linearGradient>
             <radialGradient id="discX" cx="38%" cy="32%" r="70%">
               <stop offset="0" stop-color="#FFE9B0" /><stop offset=".45" stop-color="#F6B93B" /><stop offset="1" stop-color="#B9821C" />
@@ -72,7 +72,11 @@ export function Connect4({ game }: { game: Game }) {
             const row = Math.floor(k / COLS);
             return (
               <g key={`d${k}`} className="c4-disc" style={{ "--fall": `${-(row + 1) * S - 20}px` }}>
-                <circle cx={8 + col * S + S / 2} cy={8 + row * S + S / 2} r={S * 0.4} fill={`url(#disc${m})`} />
+                {store.pieces[m === "X" ? "0" : "1"] ? (
+                  <image href={store.pieces[m === "X" ? "0" : "1"]} x={8 + col * S + S * 0.1} y={8 + row * S + S * 0.1} width={S * 0.8} height={S * 0.8} preserveAspectRatio="xMidYMid meet" />
+                ) : (
+                  <circle cx={8 + col * S + S / 2} cy={8 + row * S + S / 2} r={S * 0.4} fill={`url(#disc${m})`} />
+                )}
                 {winning.includes(k) ? <circle cx={8 + col * S + S / 2} cy={8 + row * S + S / 2} r={S * 0.16} fill="#fff" className="pulse" /> : null}
                 {last === k ? <circle cx={8 + col * S + S / 2} cy={8 + row * S + S / 2} r={S * 0.1} fill="rgba(255,255,255,.8)" /> : null}
               </g>

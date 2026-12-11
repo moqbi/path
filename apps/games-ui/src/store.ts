@@ -1,4 +1,5 @@
 import type { Game } from "./types";
+import { prefs as soundPrefs, setKind, setPrefs, sfx, type Sfx, type SoundPrefs } from "./sound";
 
 /**
  * الجسر بين الصفحة ومضيفها (القاعدة ٥٥٤). **الصفحةُ لا تحمل توكناً ولا تكلّم الخادم**: المضيفُ
@@ -11,10 +12,17 @@ export type ToHost =
   | { type: "close" }
   | { type: "new"; kind: string }
   | { type: "haptic"; style: "light" | "medium" | "success" | "warning" }
-  | { type: "party-off" };
+  | { type: "party-off" }
+  | { type: "prefs"; sound: SoundPrefs };
 
 export type FromHost =
-  | { type: "init"; me: string; top?: number; bottom?: number; reduce?: boolean; pieces?: Record<string, string> }
+  | {
+      type: "init"; me: string; top?: number; bottom?: number; reduce?: boolean; pieces?: Record<string, string>;
+      /** تصميمُ اللعبة من لوحة التحكّم (القاعدة ٥٥٩): صورةُ الطاولة وظهرُ الورق — `data:` يجلبها المضيف. */
+      design?: { table?: string; cardBack?: string };
+      /** ما اختاره صاحبُ الجهاز للصوت آخرَ مرّة، يحفظه المضيف. */
+      sound?: SoundPrefs;
+    }
   | { type: "state"; game: Game; live?: boolean; avatars?: Record<string, string> }
   | { type: "celebrate" }
   | { type: "result"; id: number; ok: boolean; error?: string };
@@ -38,6 +46,11 @@ export const store = {
   /** حالُ الواجهة لكلّ لعبة (الورقةُ المختارة…) — تُمسح مع كلّ نسخةٍ جديدةٍ من اللوحة. */
   ui: {} as Record<string, any>,
   uiKey: "",
+  /** صورةُ الطاولة وظهرُ الورق من اللوحة — فارغين يُرسم «ليل آثار». */
+  tableImg: "",
+  cardBack: "",
+  turnSeen: "" as string | null,
+  soundSet: false,
 };
 
 let paint: () => void = () => {};
@@ -65,7 +78,21 @@ export function send(msg: ToHost) {
   else if (w.parent !== w) w.parent.postMessage(msg, "*");
 }
 
-export const haptic = (style: "light" | "medium" | "success" | "warning" = "light") => send({ type: "haptic", style });
+const TOUCH: Record<string, Sfx> = { light: "tap", medium: "place", success: "win", warning: "error" };
+/** لمسةُ الجهاز ومعها صوتُها — والصوتُ وحده يُطفأ من الرأس. */
+export const haptic = (style: "light" | "medium" | "success" | "warning" = "light", sound?: Sfx) => {
+  send({ type: "haptic", style });
+  sfx(sound ?? TOUCH[style]);
+};
+export { sfx };
+
+/** يحفظ المضيفُ اختيارَ الصوت لهذا الجهاز. */
+export function saveSound(next: Partial<SoundPrefs>) {
+  setPrefs(next);
+  send({ type: "prefs", sound: { ...soundNow() } });
+  rerender();
+}
+export const soundNow = () => ({ music: soundPrefs.music, sfx: soundPrefs.sfx });
 
 const pending = new Map<number, (ok: boolean) => void>();
 let seq = 0;
@@ -94,8 +121,22 @@ export function receive(msg: FromHost) {
     store.bottom = msg.bottom ?? store.bottom;
     if (msg.reduce !== undefined) store.reduce = msg.reduce;
     if (msg.pieces) store.pieces = msg.pieces;
+    if (msg.design) {
+      store.tableImg = msg.design.table ?? "";
+      store.cardBack = msg.design.cardBack ?? "";
+    }
+    // من طلب «قلّل الحركة» يبدأ صامتاً (القاعدة ٣٦) — وما اختاره بيده يسبق ذلك. مرّةً: «init» ثانٍ يحمل التصميم لا يُعيد الصوت.
+    if (!store.soundSet) {
+      store.soundSet = true;
+      setPrefs(msg.sound ?? (store.reduce ? { music: false, sfx: false } : { music: true, sfx: true }));
+    }
   } else if (msg.type === "state") {
     store.game = msg.game;
+    setKind(msg.game.kind);
+    // دورُك: نغمةٌ قصيرة حين يصير الدورُ لك — لا مع كلّ حالٍ تصل.
+    const mine = msg.game.status === "PLAYING" && msg.game.turnId === store.me;
+    if (mine && store.turnSeen !== store.me && store.turnSeen !== "") sfx("turn");
+    store.turnSeen = mine ? store.me : msg.game.turnId;
     store.live = Boolean(msg.live);
     store.saysAt = Date.now();
     const soonest = Math.min(...(msg.game.says ?? []).map((x) => x.left));

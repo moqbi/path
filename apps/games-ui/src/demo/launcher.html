@@ -26,11 +26,12 @@ body{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Ara
 .txt{flex:1}.txt b{display:block;font-size:19px}.txt span{font-size:13px;color:rgba(255,255,255,.68)}
 .go{flex:none;height:44px;padding:0 20px;border-radius:22px;background:#e9b44c;color:#2c2416;font-weight:900;display:grid;place-items:center}
 .new{font-size:10.5px;font-weight:900;background:#ff7a5a;color:#fff;border-radius:8px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
-#stage{position:fixed;inset:0;display:none;background:#e7c48c}
+#stage{position:fixed;inset:0;display:none;background:#0E1A24}
 #stage.on{display:block}
 #stage iframe{width:100%;height:100%;border:0;display:block}
-#win{position:fixed;top:14px;left:14px;z-index:5;height:40px;padding:0 14px;border-radius:20px;border:2px solid #1f140c;background:#fff3d6;color:#3b2412;font:inherit;font-weight:900;font-size:13px;cursor:pointer;display:none}
-#stage.on~#win{display:block}
+#win,#design{position:fixed;bottom:16px;right:14px;z-index:5;height:40px;padding:0 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.18);background:rgba(14,26,36,.85);color:#F4EFE4;font:inherit;font-weight:800;font-size:13px;cursor:pointer;display:none;backdrop-filter:blur(10px)}
+#design{bottom:64px}
+#stage.on~#win,#stage.on~#design{display:block}
 
 .tabs{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:4px;max-width:calc(100% - 12px);overflow-x:auto;white-space:nowrap;padding:4px;border-radius:22px;background:rgba(20,22,26,.7);backdrop-filter:blur(12px)}
 .tabs button{flex:none;border:0;background:none;color:#fff;font:inherit;font-weight:800;font-size:13.5px;height:36px;padding:0 14px;border-radius:18px;cursor:pointer}
@@ -91,6 +92,7 @@ body{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Ara
 </div>
 <div id="stage"><iframe id="frame" title="اللعبة"></iframe></div>
 <button id="win" type="button">🏆 جرّب شاشة الفوز</button>
+<button id="design" type="button">🎨 جرّب صوراً من لوحة التحكم</button>
 <script>
 {
 const G=[
@@ -147,5 +149,6 @@ document.addEventListener("click",e=>{const g=e.target.closest(".gl");if(g){cons
 });
 }
 document.getElementById("win").addEventListener("click",()=>frame.contentWindow&&frame.contentWindow.postMessage({demo:"win"},"*"));
+document.getElementById("design").addEventListener("click",()=>frame.contentWindow&&frame.contentWindow.postMessage({demo:"design"},"*"));
 }
 </script></body></html>

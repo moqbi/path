@@ -1,11 +1,11 @@
 import { h } from "../dom";
-import { act, haptic, rerender, store } from "../store";
+import { act, haptic, rerender, sfx, store } from "../store";
 import { Bubble, End, ErrorLine, Face, Hint, Lobby, SEAT_COLORS, ar } from "../ui";
 import type { Game, LudoView, Player } from "../types";
 
 /**
- * لودو (القاعدة ٥٥٦): طاولةٌ من بلاطِ طينٍ على رملٍ، والأحواشُ سجّادٌ بإطاره وأهدابه وفي وسطه
- * حفرٌ للأحجار، والبيوتُ بلاطٌ ملوّنٌ بمعيّنٍ، والوسطُ نجمةٌ بأربع بتلات. بطاقةُ كلّ لاعبٍ عند ركنه
+ * لودو (القاعدة ٥٥٩): «ليل آثار» — لوحٌ زجاجيّ داكن، والأحواشُ ألواحٌ بلون أصحابها وفي وسطها
+ * حفرٌ للأحجار، والبيوتُ بلاطٌ ملوّنٌ بمعيّنٍ، والوسطُ أربعةُ مثلّثاتٍ ونجمة. بطاقةُ كلّ لاعبٍ عند ركنه
  * بصورته وما وصّل من أحجاره، والنردُ مكعّبٌ يتدحرج عند صاحب الدور حتى يقف على ما ردّه الخادم.
  * والأحجارُ تقفز خانةً خانة. **وصورُ الأحجار تُبدَّل** (`store.pieces`) بلا لمس الطاولة.
  * **النردُ على الخادم**: الصفحةُ ترسل «ارمِ» وتنتظر الرقم.
@@ -60,8 +60,8 @@ function spot(color: number, p: number, i: number): [number, number] {
 // ── البلاط والسجّاد ─────────────────────────────────────────────────────
 const Tile = ({ x, y, fill, k }: { x: number; y: number; fill?: string; k: string }) => (
   <g key={k}>
-    <rect x={px(x) + 1.2} y={px(y) + 1.2} width={C - 2.4} height={C - 2.4} rx="3.5" fill={fill ?? "url(#clay)"} stroke="#9b6235" stroke-width=".8" />
-    <path d={`M${px(x) + 3} ${px(y) + 3.2}h${C - 6}`} stroke="rgba(255,240,215,.45)" stroke-width="1.2" stroke-linecap="round" />
+    <rect x={px(x) + 1.2} y={px(y) + 1.2} width={C - 2.4} height={C - 2.4} rx="4" fill={fill ?? "url(#tile)"} stroke="rgba(255,255,255,.1)" stroke-width=".8" />
+    <path d={`M${px(x) + 3.5} ${px(y) + 3.2}h${C - 7}`} stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-linecap="round" />
   </g>
 );
 const Diamond = ({ x, y, fill, k }: { x: number; y: number; fill: string; k: string }) => {
@@ -74,9 +74,9 @@ function Rosette({ x, y, k }: { x: number; y: number; k: string }) {
     <g key={k}>
       {Array.from({ length: 8 }, (_, n) => {
         const a = (n * Math.PI) / 4;
-        return <ellipse key={`p${n}`} cx={cx + Math.cos(a) * 4.6} cy={cy + Math.sin(a) * 4.6} rx="3.2" ry="1.7" transform={`rotate(${(n * 45)} ${cx + Math.cos(a) * 4.6} ${cy + Math.sin(a) * 4.6})`} fill="#7a4a24" opacity=".55" />;
+        return <ellipse key={`p${n}`} cx={cx + Math.cos(a) * 4.6} cy={cy + Math.sin(a) * 4.6} rx="3.2" ry="1.7" transform={`rotate(${(n * 45)} ${cx + Math.cos(a) * 4.6} ${cy + Math.sin(a) * 4.6})`} fill="#F6B93B" opacity=".45" />;
       })}
-      <circle cx={cx} cy={cy} r="2.4" fill="#f2c46a" />
+      <circle cx={cx} cy={cy} r="2.4" fill="#F6B93B" />
     </g>
   );
 }
@@ -84,23 +84,16 @@ function Rosette({ x, y, k }: { x: number; y: number; k: string }) {
 function Rug({ c }: { c: number }) {
   const [bx, by] = YARD[c];
   const x = px(bx) + 4, y = px(by) + 4, w = px(6) - 8;
-  const base = tint(c), dark = shade(base, -0.35), light = shade(base, 0.45);
-  const fringe = Array.from({ length: 18 }, (_, n) => x + 6 + n * ((w - 12) / 17));
+  const base = tint(c);
   return (
     <g key={`rug${c}`}>
-      {fringe.map((fx) => <line key={`ft${fx}`} x1={fx} y1={y - 3} x2={fx} y2={y + 2} stroke={light} stroke-width="1.2" />)}
-      {fringe.map((fx) => <line key={`fb${fx}`} x1={fx} y1={y + w - 2} x2={fx} y2={y + w + 3} stroke={light} stroke-width="1.2" />)}
-      <rect x={x} y={y} width={w} height={w} rx="4" fill={base} />
-      <rect x={x + 4} y={y + 4} width={w - 8} height={w - 8} rx="3" fill={`url(#weave${c})`} />
-      <rect x={x + 4} y={y + 4} width={w - 8} height={w - 8} rx="3" fill="none" stroke={dark} stroke-width="1.6" />
-      <rect x={x + 11} y={y + 11} width={w - 22} height={w - 22} rx="3" fill={base} stroke={light} stroke-width="1.4" />
-      <rect x={x + 14} y={y + 14} width={w - 28} height={w - 28} rx="2" fill="none" stroke={dark} stroke-width=".9" stroke-dasharray="3 2.5" />
-      {/* لوحُ الطين في الوسط وحفرُه الأربع */}
-      <rect x={px(bx + 1.2)} y={px(by + 1.2)} width={px(3.6)} height={px(3.6)} rx="9" fill="url(#clay)" stroke="#9b6235" stroke-width="1.2" />
-      <rect x={px(bx + 1.2)} y={px(by + 1.2)} width={px(3.6)} height={px(3.6)} rx="9" fill="none" stroke="rgba(255,240,215,.35)" stroke-width="1" transform={`translate(0 -1)`} />
+      {/* حوشٌ زجاجيّ بلون صاحبه، وفي وسطه لوحٌ داكن بحفرٍ أربع */}
+      <rect x={x} y={y} width={w} height={w} rx="14" fill={base} opacity=".92" />
+      <rect x={x} y={y} width={w} height={w} rx="14" fill="url(#sheen)" />
+      <rect x={px(bx + 1)} y={px(by + 1)} width={px(4)} height={px(4)} rx="12" fill="#0f1e29" stroke="rgba(255,255,255,.12)" stroke-width="1" />
       {[0, 1, 2, 3].map((i) => {
         const [hx, hy] = spot(c, -1, i);
-        return <circle key={`h${i}`} cx={px(hx)} cy={px(hy)} r={C * 0.62} fill="url(#hole)" />;
+        return <circle key={`h${i}`} cx={px(hx)} cy={px(hy)} r={C * 0.6} fill="url(#hole)" stroke={base} stroke-opacity=".45" stroke-width="1.2" />;
       })}
     </g>
   );
@@ -117,15 +110,15 @@ function Center() {
   ];
   return (
     <g>
-      <rect x={px(6)} y={px(6)} width={px(3)} height={px(3)} fill="#c88b58" />
+      <rect x={px(6)} y={px(6)} width={px(3)} height={px(3)} fill="#0f1e29" />
       {halves.map(([c, a, b]) => (
         <g key={`ct${c}`}>
-          <path d={k(a)} fill={shade(tint(c), 0.12)} stroke="#6b3f1d" stroke-width=".8" />
-          <path d={k(b)} fill={shade(tint(c), -0.22)} stroke="#6b3f1d" stroke-width=".8" />
+          <path d={k(a)} fill={shade(tint(c), 0.12)} stroke="#0f1e29" stroke-width="1" />
+          <path d={k(b)} fill={shade(tint(c), -0.22)} stroke="#0f1e29" stroke-width="1" />
         </g>
       ))}
-      <circle cx={px(m)} cy={px(m)} r="7" fill="#f6d27a" stroke="#6b3f1d" stroke-width="1.2" />
-      <circle cx={px(m)} cy={px(m)} r="3" fill="#b9821c" />
+      <circle cx={px(m)} cy={px(m)} r="7.5" fill="#0E1A24" stroke="#F6B93B" stroke-width="1.6" />
+      <circle cx={px(m)} cy={px(m)} r="2.8" fill="#F6B93B" />
     </g>
   );
 }
@@ -136,7 +129,7 @@ function Pawn({ c, r }: { c: number; r: number }) {
   if (art) return <image href={art} x={-r * 1.3} y={-r * 1.5} width={r * 2.6} height={r * 2.6} preserveAspectRatio="xMidYMid meet" />;
   return (
     <g>
-      <ellipse cy={r * 0.42} rx={r * 1.02} ry={r * 0.52} fill="rgba(60,30,10,.35)" />
+      <ellipse cy={r * 0.42} rx={r * 1.02} ry={r * 0.52} fill="rgba(0,0,0,.45)" />
       <circle r={r} fill={`url(#pawn${c})`} stroke={shade(tint(c), -0.45)} stroke-width="1.3" />
       <circle r={r * 0.62} fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.1" />
       <circle cy={-r * 0.12} r={r * 0.42} fill={`url(#knob${c})`} stroke={shade(tint(c), -0.4)} stroke-width=".9" />
@@ -175,6 +168,7 @@ function spinDie(c: number) {
     d.raf = requestAnimationFrame(tick);
   };
   d.raf = requestAnimationFrame(tick);
+  sfx("roll");
   rerender();
 }
 /** يقف المكعّبُ مستوياً على وجهه بعد دورةٍ أو دورتين — والدورانُ ثلثا ثانيةٍ على الأقلّ — ثمّ يسكن تماماً. */
@@ -189,6 +183,7 @@ function landDie(c: number, value: number) {
     d.rx = up(d.rx, fx);
     d.ry = up(d.ry, fy);
     paintDie(d, store.reduce ? "none" : "transform .95s cubic-bezier(.15,.85,.25,1.08)");
+    setTimeout(() => sfx("land"), store.reduce ? 0 : 520);
     // يُعاد الرسم ليسقط صنفُ «يتدحرج» — كان يبقى فيبقى المكعّبُ يقفز بلا نهاية.
     rerender();
   };
@@ -260,13 +255,15 @@ function track(ludo: LudoView) {
       const path: [number, number][] = [];
       if (from === -1) path.push(spot(c, 0, i));
       else for (let p = from + 1; p <= to; p++) path.push(spot(c, Math.min(p, 56), i));
+      // ضربةٌ: صوتُها بعد أن يصل الحجر.
+      if (ludo.log.includes("ضرب")) setTimeout(() => sfx("capture"), path.length * 150 + 60);
       if (path.length > 1) {
         hop = { key: lastKey, c, i, path, k: 0 };
         clearInterval(hopTimer);
         hopTimer = window.setInterval(() => {
           if (!hop) return clearInterval(hopTimer);
           hop.k++;
-          haptic("light");
+          haptic("light", "hop");
           if (hop.k >= hop.path.length) {
             hop = null;
             clearInterval(hopTimer);
@@ -354,15 +351,11 @@ export function Ludo({ game }: { game: Game }) {
         <div className="board-wrap ludo-wrap">
           <svg viewBox={`-6 -6 ${side + 12} ${side + 12}`} className="board ludo">
             <defs>
-              <linearGradient id="clay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6b585" /><stop offset="1" stop-color="#cf9461" /></linearGradient>
-              <radialGradient id="hole" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#7a4523" /><stop offset=".75" stop-color="#9a5e33" /><stop offset="1" stop-color="#b9784a" /></radialGradient>
+              <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22394a" /><stop offset="1" stop-color="#182b39" /></linearGradient>
+              <radialGradient id="hole" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#050b10" /><stop offset="1" stop-color="#16293a" /></radialGradient>
+              <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28" /><stop offset=".5" stop-color="#fff" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".18" /></linearGradient>
               {[0, 1, 2, 3].map((c) => (
                 <g key={`d${c}`}>
-                  <pattern id={`weave${c}`} width="10" height="10" patternUnits="userSpaceOnUse">
-                    <rect width="10" height="10" fill={shade(tint(c), -0.1)} />
-                    <path d="M5 1L9 5L5 9L1 5Z" fill={shade(tint(c), 0.38)} />
-                    <circle cx="5" cy="5" r="1.1" fill={shade(tint(c), -0.4)} />
-                  </pattern>
                   <radialGradient id={`pawn${c}`} cx="38%" cy="30%" r="75%">
                     <stop offset="0" stop-color={shade(tint(c), 0.6)} /><stop offset=".45" stop-color={tint(c)} /><stop offset="1" stop-color={shade(tint(c), -0.35)} />
                   </radialGradient>
@@ -372,15 +365,15 @@ export function Ludo({ game }: { game: Game }) {
                 </g>
               ))}
             </defs>
-            <rect x="-6" y="-6" width={side + 12} height={side + 12} rx="16" fill="#b97a47" />
-            <rect x="-2" y="-2" width={side + 4} height={side + 4} rx="13" fill="#c88b58" stroke="#8a5530" stroke-width="1.5" />
+            <rect x="-6" y="-6" width={side + 12} height={side + 12} rx="18" fill="#0b1620" stroke="rgba(246,185,59,.45)" stroke-width="1.5" />
+            <rect x="-2" y="-2" width={side + 4} height={side + 4} rx="15" fill="#112230" stroke="rgba(255,255,255,.08)" stroke-width="1" />
             {PATH.map(([x, y], k) => {
               const st = START.indexOf(k);
               return <Tile key={`t${k}`} k={`t${k}`} x={x} y={y} fill={st >= 0 ? tint(st) : undefined} />;
             })}
             {LANE.map((lane, c) => lane.map(([x, y], k) => <Tile key={`l${c}${k}`} k={`l${c}${k}`} x={x} y={y} fill={tint(c)} />))}
             {LANE.map((lane, c) => lane.map(([x, y], k) => <Diamond key={`ld${c}${k}`} k={`ld${c}${k}`} x={x} y={y} fill={shade(tint(c), 0.5)} />))}
-            {START.map((k, c) => <Diamond key={`sd${c}`} k={`sd${c}`} x={PATH[k][0]} y={PATH[k][1]} fill="rgba(255,255,255,.85)" />)}
+            {START.map((k, c) => <Diamond key={`sd${c}`} k={`sd${c}`} x={PATH[k][0]} y={PATH[k][1]} fill="rgba(255,255,255,.9)" />)}
             {STARS.map((k) => <Rosette key={`r${k}`} k={`r${k}`} x={PATH[k][0]} y={PATH[k][1]} />)}
             {[0, 1, 2, 3].map((c) => <Rug key={`rg${c}`} c={c} />)}
             <Center />
