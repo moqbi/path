@@ -1,19 +1,16 @@
 import { Spinner } from "./spinner";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Linking, Platform, Pressable, Share, View } from "react-native";
+import { Animated, Easing, Linking, Platform, Pressable, View } from "react-native";
 import * as Location from "../lib/location";
 import { useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { create } from "zustand";
-import { SITE_URL, hasSite } from "@athar/shared";
 import { Text, TextInput } from "./type";
 import { GlassSheet, SheetScrollView } from "./glass-sheet";
 import { TourPortal } from "./tour";
 import { Avatar } from "./avatar";
 import { NameTag } from "./name-tag";
-import { Qr } from "./share-profile";
-import { InviteProgress } from "./invite-progress";
-import { BackIcon, PinIcon, SearchIcon, ShareIcon, UserPlusIcon } from "./icons";
+import { BackIcon, PinIcon, SearchIcon, UserPlusIcon } from "./icons";
 import { api } from "../lib/api";
 import { ar } from "../lib/format";
 import { useSession } from "../lib/session";
@@ -22,7 +19,7 @@ import { useAddFriend, type FoundPerson } from "../lib/add-friend";
 import { colors } from "../theme/tokens";
 import { Spot } from "./spot";
 
-type Mode = "home" | "near" | "qr";
+type Mode = "home" | "near";
 
 const useAddSheet = create<{ mode: Mode | null }>(() => ({ mode: null }));
 
@@ -50,7 +47,7 @@ const glassRow = { backgroundColor: "rgba(255,255,255,.08)", borderRadius: 16 } 
 /**
  * «إضافة صديق» نافذةٌ زجاجيّة بهيئة نافذة التفاعل (القاعدة ٢٤٧) — **بقرار المالك**،
  * لا صفحة: البحثُ في رأسها ونتائجُه تحته، ثمّ بابان — «من حولك» برادارٍ تنبض
- * هالاتُه حول صورتك، و«الرمز والرابط». وتُركَّب في الجذر (القاعدة ١٣٧).
+ * هالاتُه حول صورتك. والرمزُ والرابط صارا بطاقةَ «ادعُ أصحابك» تحت الغلاف (القاعدة ٥٥٥). وتُركَّب في الجذر (القاعدة ١٣٧).
  */
 export function AddSheet() {
   const mode = useAddSheet((s) => s.mode);
@@ -74,13 +71,11 @@ function Body({ mode, close }: { mode: Mode; close: () => void }) {
     />
   );
 
-  const title = mode === "near" ? "من حولك" : mode === "qr" ? "رمزك ورابطك" : "إضافة صديق";
+  const title = mode === "near" ? "من حولك" : "إضافة صديق";
   const subtitle =
     mode === "near"
       ? "افتحوها معاً وأنتم قريبين"
-      : mode === "qr"
-        ? "لمن يقف أمامك يمسحه، ولمن تراسله الرابط"
-        : "بالمعرّف أو الاسم الكامل، أو من حولك";
+      : "بالمعرّف أو الاسم الكامل، أو من حولك";
 
   return (
     <GlassSheet
@@ -96,7 +91,6 @@ function Body({ mode, close }: { mode: Mode; close: () => void }) {
     >
       {mode === "home" ? <Home go={go} row={row} /> : null}
       {mode === "near" ? <Near row={row} /> : null}
-      {mode === "qr" ? <QrPane /> : null}
       {error ? <Text style={{ color: "#FF9C84", fontSize: 12.5, textAlign: "center", paddingBottom: 12 }}>{error}</Text> : null}
     </GlassSheet>
   );
@@ -232,7 +226,6 @@ function Home({ go, row }: { go: (mode: Mode) => void; row: (p: FoundPerson) => 
       ) : null}
 
       <Door label="من حولك" hint="لمن يقف جنبك الحين" icon={<PinIcon size={19} color="#fff" />} to="near" />
-      <Door label="الرمز والرابط" hint="رمز QR ورابط ملفك للمشاركة" icon={<ShareIcon size={18} color="#fff" />} to="qr" />
     </SheetScrollView>
   );
 }
@@ -567,37 +560,3 @@ function Signal({ label, state }: { label: string; state: SignalState }) {
   );
 }
 
-function QrPane() {
-  const me = useSession((s) => s.me);
-  if (!me) return null;
-  const url = hasSite() ? `${SITE_URL}/u/${me.memberNo}` : null;
-  const message = url
-    ? `ملف ${me.name} في آثار · عضوية رقم ${ar(me.memberNo)}\n${url}`
-    : `ملف ${me.name} في آثار · عضوية رقم ${ar(me.memberNo)}`;
-  return (
-    <SheetScrollView name="add-qr" contentContainerStyle={{ padding: 16, paddingTop: 12, alignItems: "stretch" }}>
-      {url ? (
-        <View style={{ alignSelf: "center", alignItems: "center", backgroundColor: "#fff", borderRadius: 24, padding: 16 }}>
-          <Qr value={url} size={200} />
-          <Text style={{ color: colors.night, fontSize: 16, fontWeight: "800", marginTop: 8 }}>{me.name}</Text>
-          <Text style={{ color: "#6b7680", fontSize: 12 }}>عضوية رقم {ar(me.memberNo)}</Text>
-        </View>
-      ) : null}
-      {url ? (
-        <Text selectable style={{ color: "rgba(255,255,255,.75)", fontSize: 12.5, textAlign: "center", marginTop: 12, writingDirection: "ltr" }}>
-          {url}
-        </Text>
-      ) : null}
-      <Pressable
-        onPress={() => void Share.share({ message })}
-        style={{ marginTop: 14, height: 50, borderRadius: 25, backgroundColor: colors.clay, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}
-      >
-        <ShareIcon size={18} color={colors.onBrand} />
-        <Text style={{ color: colors.onBrand, fontSize: 15, fontWeight: "800" }}>
-          {url ? "شارك الرابط" : "شارك رقم عضويتك"}
-        </Text>
-      </Pressable>
-      <InviteProgress />
-    </SheetScrollView>
-  );
-}

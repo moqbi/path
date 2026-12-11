@@ -19,7 +19,7 @@ import type { GamePerson, GameState } from "../lib/queries";
  *
  * والحالُ من `useGame` نفسه — يتحدّث بالخطّ الحيّ والسؤال كما على الطاولة.
  */
-const MAX: Record<GameState["kind"], number> = { XO: 2, CONNECT4: 2, DOTS: 4, LETTERS: 4, JACKAROO: 4, LUDO: 4 };
+const MAX: Record<GameState["kind"], number> = { XO: 2, CONNECT4: 2, DOTS: 4, LETTERS: 4, JACKAROO: 4, LUDO: 4, BALOOT: 4 };
 
 function seatsOf(game: GameState): GamePerson[] {
   if (game.kind === "XO" || game.kind === "CONNECT4") return [game.host, ...(game.guest ? [game.guest] : [])];
@@ -30,6 +30,7 @@ function seatsOf(game: GameState): GamePerson[] {
 export function myTurnIn(game: GameState, meId: string): boolean {
   if (game.status !== "PLAYING") return false;
   if (game.kind === "JACKAROO") return Boolean(game.jack?.moves || game.jack?.burn);
+  if (game.kind === "BALOOT") return Boolean(game.baloot?.legal || game.baloot?.options);
   if (game.kind === "LETTERS") {
     const mine = game.players?.find((p) => p.user.id === meId);
     return Boolean(mine && !mine.submitted);
@@ -46,13 +47,13 @@ export function resultLine(game: GameState, meId: string): string {
     if (!winner) return `تعادل · ${score}`;
     return winner.id === meId ? `فزت · ${score}` : `فاز ${winner.name} · ${score}`;
   }
-  if (game.kind === "JACKAROO" && winner) {
+  if ((game.kind === "JACKAROO" || game.kind === "BALOOT") && winner) {
     const team = game.players?.find((p) => p.user.id === winner.id)?.team;
     const mates = (game.players ?? []).filter((p) => p.team === team).map((p) => (p.user.id === meId ? "أنت" : p.user.name));
     return `فاز فريق ${mates.join(" و")}`;
   }
   if (!winner) return "تعادل";
-  const top = game.kind === "LUDO" ? undefined : game.players?.find((p) => p.user.id === winner.id)?.score;
+  const top = game.kind === "LUDO" || game.kind === "BALOOT" ? undefined : game.players?.find((p) => p.user.id === winner.id)?.score;
   return `${winner.id === meId ? "فزت" : `فاز ${winner.name}`}${top ? ` · ${ar(top)} ${game.kind === "DOTS" ? "مربّع" : "نقطة"}` : ""}`;
 }
 

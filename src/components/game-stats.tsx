@@ -7,7 +7,7 @@ import { ar } from "@/lib/format";
  * بأسماء من يعرفهم القارئ يقرّره الخادم. ولا شيءَ لمن لم يلعب أو إن تعذّر.
  */
 
-type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO";
+type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALOOT";
 type Stats = {
   total: { played: number; won: number; lost: number; draw: number };
   together: { played: number; mine: number; theirs: number } | null;
@@ -31,6 +31,7 @@ const NAMES: Record<Kind, string> = {
   LETTERS: "إنسان حيوان جماد",
   JACKAROO: "جاكارو",
   LUDO: "لودو",
+  BALOOT: "بلوت",
 };
 const ORDINAL = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
 const DUEL = (kind: Kind) => kind === "XO" || kind === "CONNECT4";

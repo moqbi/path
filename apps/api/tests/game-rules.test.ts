@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { balootBid, balootDeal, balootLegal, balootPlay, balootProjectsOf, type BalootState } from "../src/services/game-rules";
 import { ludoMove, ludoMoves, ludoNew, ludoRoll, LUDO_HOME } from "../src/services/game-rules";
 import {
   C4_EMPTY,
@@ -185,5 +186,88 @@ describe("لودو", () => {
     const lost = ludoRoll(t, 6, names);
     expect(lost.turn).toBe(1);
     expect(lost.roll).toBeNull();
+  });
+});
+
+
+const seeded = (seed: number) => () => {
+  seed = (seed * 9301 + 49297) % 233280;
+  return seed / 233280;
+};
+const N = ["أ", "ب", "ج", "د"];
+
+describe("البلوت", () => {
+  it("يوزّع خمساً لكلٍّ وورقةً مكشوفة", () => {
+    const s = balootDeal(0, [0, 0], [], seeded(1));
+    expect(s.hands.every((h) => h.length === 5)).toBe(true);
+    expect(s.face).toBeTruthy();
+    expect(s.deck.length).toBe(11);
+    expect(s.bidTurn).toBe(1);
+  });
+
+  it("الصن يغلب الحكم، ومن اشترى يكمل ثماني", () => {
+    let s = balootDeal(0, [0, 0], [], seeded(2)) as BalootState;
+    const face = s.face!;
+    s = balootBid(s, "hokm", face.slice(-1), N)!;
+    expect(s.hokmBy).toBe(1);
+    expect(balootBid(s, "hokm", face.slice(-1), N)).toBeNull();
+    s = balootBid(s, "sun", undefined, N)!;
+    expect(s.mode).toBe("sun");
+    expect(s.buyer).toBe(2);
+    expect(s.hands[2]).toContain(face);
+    expect(s.hands.every((h) => h.length === 8)).toBe(true);
+    expect(s.turn).toBe(1);
+  });
+
+  it("أربعُ «بس» في الدورين توزيعٌ جديد", () => {
+    let s = balootDeal(0, [10, 4], [], seeded(3));
+    for (let k = 0; k < 4; k++) s = balootBid(s, "pass", undefined, N)!;
+    expect(s.phase).toBe("bid2");
+    for (let k = 0; k < 4; k++) s = balootBid(s, "pass", undefined, N)!;
+    expect(s.phase).toBe("bid1");
+    expect(s.dealer).toBe(1);
+    expect(s.score).toEqual([10, 4]);
+  });
+
+  it("يلزم النوع، وفي الحكم الدق والتعلية", () => {
+    const s = balootDeal(0, [0, 0], [], seeded(4));
+    Object.assign(s, {
+      phase: "play",
+      mode: "hokm",
+      trump: "H",
+      buyer: 1,
+      turn: 2,
+      hands: [[], [], ["7S", "9H", "QH", "AD"], []],
+      trick: [{ seat: 0, card: "AS" }, { seat: 1, card: "10H" }],
+    });
+    // معه سبيت: يلزمه السبيت.
+    expect(balootLegal(s)).toEqual([0]);
+    s.hands[2] = ["9H", "QH", "AD"];
+    // ما معه سبيت، والخصم داق بالعشرة: يعلّي بالتسعة وحدها.
+    expect(balootLegal(s)).toEqual([0]);
+    // الأكلُ مع خويك: ما يلزمه يدق.
+    s.trick = [{ seat: 0, card: "AS" }, { seat: 1, card: "7S" }];
+    expect(balootLegal(s)).toEqual([0, 1, 2]);
+  });
+
+  it("المشاريع: سرا وخمسين ومية وأربعمية وبلوت", () => {
+    expect(balootProjectsOf(["7S", "8S", "9S", "AH"], 0, "sun", null).map((p) => p.name)).toEqual(["سرا"]);
+    expect(balootProjectsOf(["JS", "QS", "KS", "AS"], 0, "sun", null).map((p) => p.name)).toEqual(["خمسين"]);
+    expect(balootProjectsOf(["AS", "AH", "AD", "AC"], 0, "sun", null)[0]).toMatchObject({ name: "أربعمية", value: 200 });
+    expect(balootProjectsOf(["AS", "AH", "AD", "AC"], 0, "hokm", "S")[0]).toMatchObject({ name: "مية", value: 100 });
+    expect(balootProjectsOf(["KH", "QH", "7S"], 0, "hokm", "H").map((p) => p.name)).toEqual(["بلوت"]);
+  });
+
+  it("جولةٌ كاملة تُحسب ويُوزَّع بعدها", () => {
+    const random = seeded(7);
+    let s = balootDeal(0, [0, 0], [], random);
+    s = balootBid(s, "sun", undefined, N, random)!;
+    for (let t = 0; t < 32; t++) s = balootPlay(s, balootLegal(s)[0], N, random)!;
+    expect(s.rounds).toHaveLength(1);
+    const r = s.rounds[0];
+    expect(r.mode).toBe("sun");
+    expect(s.score[0] + s.score[1]).toBeGreaterThanOrEqual(26);
+    expect(s.phase).toBe("bid1");
+    expect(s.dealer).toBe(1);
   });
 });

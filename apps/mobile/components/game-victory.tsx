@@ -32,6 +32,7 @@ export const GAME_NAMES: Record<GameState["kind"], string> = {
   LETTERS: "إنسان حيوان جماد",
   JACKAROO: "جاكارو",
   LUDO: "لودو",
+  BALOOT: "بلوت",
 };
 
 function seats(game: GameState): GamePerson[] {
@@ -43,7 +44,7 @@ function seats(game: GameState): GamePerson[] {
 /** الفائزون: واحدٌ، أو فريقُه في جاكارو، أو لا أحد في التعادل. */
 export function winnersOf(game: GameState): GamePerson[] {
   if (!game.winnerId) return [];
-  if (game.kind === "JACKAROO") {
+  if (game.kind === "JACKAROO" || game.kind === "BALOOT") {
     const team = game.players?.find((p) => p.user.id === game.winnerId)?.team;
     const mates = (game.players ?? []).filter((p) => p.team === team).map((p) => p.user);
     if (mates.length) return mates;
@@ -66,6 +67,7 @@ export function scoreLine(game: GameState): string {
   }
   if (game.kind === "JACKAROO") return "كل الأحجار في البيت";
   if (game.kind === "LUDO") return "وصّل أحجاره الأربعة";
+  if (game.kind === "BALOOT" && game.baloot) return `${ar(Math.max(...game.baloot.score))} – ${ar(Math.min(...game.baloot.score))} في الصكّة`;
   const top = ranksOf(game)[0];
   return top ? `${ar(top.score)} ${game.kind === "DOTS" ? "مربّع" : "نقطة"}` : "";
 }

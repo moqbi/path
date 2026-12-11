@@ -3433,9 +3433,9 @@ export async function setGameWord(id: string, verdict: "valid" | "invalid" | "fo
 
 export async function saveGameSetting(kind: string, _prev: AdminResult, formData: FormData): Promise<AdminResult> {
   await requireAdmin();
-  if (kind !== "XO" && kind !== "CONNECT4" && kind !== "DOTS" && kind !== "LETTERS" && kind !== "JACKAROO" && kind !== "LUDO")
+  if (kind !== "XO" && kind !== "CONNECT4" && kind !== "DOTS" && kind !== "LETTERS" && kind !== "JACKAROO" && kind !== "LUDO" && kind !== "BALOOT")
     return { error: "لعبة غير معروفة" };
-  const game = kind as "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO";
+  const game = kind as "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALOOT";
   const access = String(formData.get("access") ?? "");
   if (!["OFF", "STAFF", "TESTERS", "ALL"].includes(access)) return { error: "اختر من يلعب" };
   const raw = String(formData.get("testers") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));

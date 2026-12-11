@@ -20,7 +20,7 @@ const close = () => useSheet.setState({ open: false });
 
 const DICE = require("../assets/composer/games.png");
 
-type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO";
+type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALOOT";
 type Access = { open: boolean; games: { kind: Kind; name: string; players: number; min?: number; max?: number }[] };
 
 /** سطرُ كلّ لعبةٍ في القائمة — كم لاعباً وكيف تُلعب. */
@@ -31,6 +31,7 @@ const ABOUT: Record<Kind, string> = {
   LETTERS: "٢–٤ لاعبين · حرفٌ ودقيقة لكلٍّ",
   JACKAROO: "٢ أو ٤ لاعبين · فريقان · أوراقٌ وأحجار",
   LUDO: "٢–٤ لاعبين · نردٌ وأربعةُ أحجار لكلّ لون",
+  BALOOT: "٤ لاعبين في فريقين · صن وحكم والمشاريع · الصكّة ١٥٢",
 };
 
 export function GamesSheet() {
@@ -140,6 +141,7 @@ export function Glyph({ kind }: { kind: Kind }) {
   if (kind === "LETTERS") return <LettersGlyph />;
   if (kind === "JACKAROO") return <JackGlyph />;
   if (kind === "LUDO") return <LudoGlyph />;
+  if (kind === "BALOOT") return <BalootGlyph />;
   return <XoGlyph />;
 }
 
@@ -215,6 +217,31 @@ function JackGlyph() {
 }
 
 /** لوحةُ لودو مصغّرة: أربعةُ أركانٍ ملوّنة ونردٌ في وسطها. */
+/** ورقتان على جوخٍ أخضر — رمزُ البلوت. */
+function BalootGlyph() {
+  return (
+    <View style={{ ...TILE, backgroundColor: "#1A5A43", alignItems: "center", justifyContent: "center" }}>
+      {["A♥", "J♠"].map((c, i) => (
+        <View
+          key={c}
+          style={{
+            position: "absolute",
+            width: 20,
+            height: 28,
+            borderRadius: 4,
+            backgroundColor: "#FFFDF6",
+            alignItems: "center",
+            justifyContent: "center",
+            transform: [{ translateX: i ? 5 : -5 }, { rotate: i ? "12deg" : "-12deg" }],
+          }}
+        >
+          <Text style={{ color: i ? "#1B2733" : "#C8322A", fontSize: 9, fontWeight: "900" }}>{c}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function LudoGlyph() {
   const tints = ["#E9A21F", "#FF7A5A", "#3DA5D9", "#6DBF73"];
   return (

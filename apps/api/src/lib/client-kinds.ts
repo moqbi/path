@@ -23,6 +23,7 @@ const SINCE: Record<string, number> = {
   GAME_JACK: 6,
   // لودو (القاعدة ٥٥٢): نسخةُ الدرجة ٦ لا ترسم لوحتَها.
   GAME_LUDO: 7,
+  GAME_BALOOT: 8,
 };
 
 /**
@@ -36,6 +37,7 @@ export function knownWhere(hide: string[]) {
   if (hide.includes("GAME_MORE")) parts.push({ NOT: { game: { is: { kind: { not: "XO" } } } } });
   if (hide.includes("GAME_JACK")) parts.push({ NOT: { game: { is: { kind: "JACKAROO" } } } });
   if (hide.includes("GAME_LUDO")) parts.push({ NOT: { game: { is: { kind: "LUDO" } } } });
+  if (hide.includes("GAME_BALOOT")) parts.push({ NOT: { game: { is: { kind: "BALOOT" } } } });
   return parts.length ? { AND: parts } : {};
 }
 

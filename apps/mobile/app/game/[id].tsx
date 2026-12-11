@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ import { GameLetters } from "../../components/game-letters";
 import { GameJackaroo } from "../../components/game-jackaroo";
 import { GameLudo } from "../../components/game-ludo";
 import { GAME_NAMES, GameVictory } from "../../components/game-victory";
+import { GameWeb } from "../../components/game-web";
 import { api } from "../../lib/api";
 import { useLiveGames } from "../../lib/live";
 import { useEdgePad } from "../../lib/pane";
@@ -69,6 +70,10 @@ export default function GameTable() {
       setParty(true);
     }
   }, [game, meId]);
+
+  // الطاولةُ صفحةُ HTML في WebView (القاعدة ٥٥٤) — والطاولاتُ الأصليّة تحتها لمعاينة الويب وحدها.
+  if (game && Platform.OS !== "web")
+    return <GameWeb momentId={momentId} initial={game} live={live} celebrate={party} onParty={setParty} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0B1620" }}>

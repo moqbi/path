@@ -10,7 +10,7 @@ import { gameStats } from "../../services/game-stats";
 import { notFound } from "../../lib/errors";
 
 const byId = z.object({ id: cuid });
-const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO", "LUDO"] as const;
+const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO", "LUDO", "BALOOT"] as const;
 
 function knownGames(c: Context): (typeof KINDS)[number][] {
   const raw = (c.req.header("x-game-kinds") ?? "XO").split(",").map((one) => one.trim());
@@ -118,4 +118,20 @@ export const gameRoutes = new Hono()
       const { action, token, v } = c.req.valid("json");
       return c.json(await games.ludoAction(me(c), c.req.valid("param").id, action, token, v));
     },
+  )
+
+  // البلوت: كلامُ الشراء أو ورقة (القاعدة ٥٥٣).
+  .post(
+    "/:id/baloot",
+    requireActive,
+    rateLimitUser(1500, 3600),
+    zValidator("param", byId),
+    zValidator(
+      "json",
+      z.discriminatedUnion("action", [
+        z.object({ action: z.literal("bid"), bid: z.enum(["pass", "hokm", "sun"]), suit: z.enum(["S", "H", "D", "C"]).optional(), v: z.string().max(12) }),
+        z.object({ action: z.literal("play"), card: z.number().int().min(0).max(7), v: z.string().max(12) }),
+      ]),
+    ),
+    async (c) => c.json(await games.balootAction(me(c), c.req.valid("param").id, c.req.valid("json"))),
   );

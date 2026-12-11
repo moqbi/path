@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useRef } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from "react-native-webview";
+import * as Haptics from "expo-haptics";
+import { useGame } from "./game-kit";
+import { openGamesSheet } from "./games-sheet";
+import { api, baseUrl, currentAccess } from "../lib/api";
+import { GAMES_HTML } from "../lib/games-html";
+import type { GameState } from "../lib/queries";
+
+/**
+ * الطاولةُ في WebView (القاعدة ٥٥٤): صفحةُ `apps/games-ui` مدموجةٌ في التطبيق نصّاً، فتصل بتحديث
+ * OTA ولا تطلب شيئاً من الشبكة. **الصفحةُ لا تحمل توكناً ولا تكلّم الخادم**: الحالُ تصل من هنا
+ * كما ردّها الخادم — بالخطّ الحيّ (`useGame` ← `lib/live`) وسؤالِه الاحتياطيّ — والصفحةُ ترسل
+ * «افعل» فينادي التطبيقُ الخادمَ بجلسته ثمّ يرسل الحالَ الجديدة. والصورُ تُجلب هنا بالتوكن
+ * وتُرسل `data:` — فلا رابطَ يحمل جلسةً داخل الصفحة.
+ */
+
+// أنواعُ المكتبة تعرّف المكوّنَ صنفاً بأنواع React قديمة فلا يقبل خصائصه هنا؛ الشكلُ هو هو.
+type WebViewHandle = { injectJavaScript: (script: string) => void };
+const WebView = RNWebView as unknown as React.ComponentType<WebViewProps & { ref?: React.Ref<WebViewHandle> }>;
+
+/** صورُ العرض الصغيرة في هذا التشغيل: لا تُجلب مع كلّ حركة. */
+const faces = new Map<string, string>();
+
+async function faceOf(mediaId: string): Promise<string | null> {
+  if (faces.has(mediaId)) return faces.get(mediaId)!;
+  const token = currentAccess();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${baseUrl}/v1/media/${mediaId}?w=128`, { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    faces.set(mediaId, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function people(game: GameState) {
+  const all = [game.host, game.guest, ...(game.players ?? []).map((p) => p.user)];
+  return all.filter((p): p is NonNullable<typeof p> => Boolean(p?.avatarMediaId));
+}
+
+export function GameWeb({
+  momentId,
+  initial,
+  live,
+  celebrate,
+  onParty,
+}: {
+  momentId: string;
+  initial: GameState;
+  live: boolean;
+  celebrate: boolean;
+  onParty: (on: boolean) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const client = useQueryClient();
+  const { game, meId } = useGame(momentId, initial);
+  const web = useRef<WebViewHandle>(null);
+  const ready = useRef(false);
+  const avatars = useRef<Record<string, string>>({});
+
+  const post = useCallback((msg: object) => {
+    if (!ready.current) return;
+    // `athar` تستقبل في الصفحة؛ النصُّ JSON فلا يُحقن فيها شيءٌ يُنفَّذ.
+    web.current?.injectJavaScript(`window.athar && window.athar(${JSON.stringify(msg)}); true;`);
+  }, []);
+
+  const sendState = useCallback(() => post({ type: "state", game, live, avatars: avatars.current }), [post, game, live]);
+
+  useEffect(() => {
+    sendState();
+  }, [sendState]);
+
+  // الصورُ تصل بعد الحال: الطاولةُ لا تنتظرها، والحرفُ الأوّل مكانها حتى تصل.
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(
+      people(game).map(async (p) => {
+        if (avatars.current[p.id]) return;
+        const url = await faceOf(p.avatarMediaId!);
+        if (url) avatars.current[p.id] = url;
+      }),
+    ).then(() => alive && sendState());
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.host.id, game.guest?.id, game.players?.length]);
+
+  useEffect(() => {
+    if (celebrate) post({ type: "celebrate" });
+  }, [celebrate, post]);
+
+  async function act(id: number, path: string, body?: object) {
+    try {
+      const next = await api<GameState>(`/v1/games/${momentId}/${path}`, {
+        method: "POST",
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      client.setQueryData(["game", momentId], (was: GameState | undefined) => ({ ...next, canPlay: was?.canPlay }));
+      post({ type: "result", id, ok: true });
+    } catch (problem) {
+      const message = problem instanceof Error ? problem.message : "تعذّر";
+      if (message.includes("قريباً")) openGamesSheet();
+      post({ type: "result", id, ok: false, error: message });
+      void client.invalidateQueries({ queryKey: ["game", momentId] });
+    }
+  }
+
+  async function again(kind: string) {
+    try {
+      const { momentId: next } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind }) });
+      void client.invalidateQueries({ queryKey: ["feed"] });
+      router.replace(`/game/${next}` as never);
+    } catch (problem) {
+      const message = problem instanceof Error ? problem.message : "تعذّر";
+      if (message.includes("قريباً")) openGamesSheet();
+      post({ type: "result", id: -1, ok: false, error: message });
+    }
+  }
+
+  async function onMessage(event: WebViewMessageEvent) {
+    let msg: { type: string; [k: string]: unknown };
+    try {
+      msg = JSON.parse(event.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (msg.type === "ready") {
+      ready.current = true;
+      const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
+      post({ type: "init", me: meId, top: insets.top, bottom: insets.bottom, reduce });
+      sendState();
+      if (celebrate) post({ type: "celebrate" });
+    } else if (msg.type === "act" && typeof msg.path === "string" && /^[a-z]+$/.test(msg.path)) {
+      void act(Number(msg.id), msg.path, (msg.body as object) ?? undefined);
+    } else if (msg.type === "close") {
+      if (router.canGoBack()) router.back();
+      else router.replace("/");
+    } else if (msg.type === "new" && typeof msg.kind === "string") {
+      void again(msg.kind);
+    } else if (msg.type === "party-off") {
+      onParty(false);
+    } else if (msg.type === "haptic") {
+      const style = msg.style;
+      if (style === "success") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      else if (style === "warning") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      else void Haptics.impactAsync(style === "medium" ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: "#0B1620" }}>
+      <WebView
+        ref={web}
+        source={{ html: GAMES_HTML }}
+        originWhitelist={["about:blank"]}
+        onMessage={(e) => void onMessage(e)}
+        // الصفحةُ لا تفتح شيئاً خارجها: كلُّ تنقّلٍ غيرُ الصفحة نفسها يُردّ.
+        onShouldStartLoadWithRequest={(req) => req.url === "about:blank" || req.url.startsWith("data:")}
+        javaScriptEnabled
+        scrollEnabled={false}
+        bounces={false}
+        overScrollMode="never"
+        allowsInlineMediaPlayback={false}
+        mediaPlaybackRequiresUserAction
+        setSupportMultipleWindows={false}
+        allowFileAccess={false}
+        allowsLinkPreview={false}
+        textInteractionEnabled
+        keyboardDisplayRequiresUserAction={false}
+        hideKeyboardAccessoryView
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
+        style={{ flex: 1, backgroundColor: "#0B1620" }}
+      />
+    </View>
+  );
+}

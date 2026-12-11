@@ -801,4 +801,5 @@ const GAME_LINE: Record<string, string> = {
   LETTERS: "يجمع دائرته في إنسان حيوان جماد",
   JACKAROO: "يجمع دائرته في جاكارو",
   LUDO: "يجمع دائرته في لودو",
+  BALOOT: "يجمع دائرته على البلوت",
 };

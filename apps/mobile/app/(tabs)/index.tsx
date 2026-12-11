@@ -5,6 +5,7 @@ import { BackChevron } from "../../components/screen-header";
 import { MemoriesCard } from "../../components/memories-card";
 import { TabBackdrop } from "../../components/tab-backdrop";
 import { WelcomeCard } from "../../components/welcome-card";
+import { InviteCard } from "../../components/invite-card";
 import { WeeklyCard } from "../../components/weekly-card";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -904,6 +905,7 @@ function LensHead({
   if (view !== "together") {
     return (
       <>
+        <InviteCard />
         <WelcomeCard />
         <WeeklyCard />
         <MemoriesCard />

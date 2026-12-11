@@ -49,6 +49,33 @@ export type JackMove = {
   swap?: { s: number; i: number };
   label: string;
 };
+export type BalootView = {
+  v: string;
+  seat: number | null;
+  phase: "bid1" | "bid2" | "play";
+  dealer: number;
+  face: string | null;
+  bidTurn: number;
+  bids: (string | null)[];
+  hokmBy: number | null;
+  mode: "sun" | "hokm" | null;
+  trump: string | null;
+  buyer: number | null;
+  turn: number;
+  trick: { seat: number; card: string }[];
+  lastTrick: { seat: number; card: string }[] | null;
+  lastWinner: number | null;
+  tricks: [number, number];
+  projects: { seat: number; name: string; value: number; belote: boolean }[];
+  score: [number, number];
+  rounds: { mode: "sun" | "hokm"; buyer: number; points: [number, number]; raw: [number, number]; note: string }[];
+  over: number | null;
+  log: string;
+  counts: number[];
+  hand: string[];
+  legal: number[] | null;
+  options: { bid: "pass" | "hokm" | "sun"; suit?: string }[] | null;
+};
 export type LudoView = {
   v: string;
   colors: number[];
@@ -79,7 +106,7 @@ export type JackView = {
 
 export type GameState = {
   id: string;
-  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO";
+  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALOOT";
   board: string;
   status: "WAITING" | "PLAYING" | "DONE";
   turnId: string | null;
@@ -112,6 +139,8 @@ export type GameState = {
   jack?: JackView | null;
   /** لودو (القاعدة ٥٥٢): المواضعُ والنردُ للجميع، والأحجارُ التي تتحرّك لمن عليه الدور ورمى. */
   ludo?: LudoView | null;
+  /** البلوت (القاعدة ٥٥٣): الأوراقُ لصاحبها، والمسموحُ وما يُقال لمن عليه الدور. */
+  baloot?: BalootView | null;
   /** النقاط: مالكُ كلّ مربّع (رقمُ مقعده أو «.») وعددُ مربّعات كلّ مقعد. */
   boxes?: string;
   boxCounts?: number[];
