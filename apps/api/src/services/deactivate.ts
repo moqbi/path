@@ -1,5 +1,5 @@
 import { prisma } from "@athar/db";
-import { appUrl } from "@athar/shared";
+import { appUrl, DISCOVER_CONSENT_VERSION } from "@athar/shared";
 import { forbidden, notFound } from "../lib/errors";
 import { dropMedia } from "./media";
 import { letterHtml, sendMail } from "./mail";
@@ -20,7 +20,7 @@ export async function deactivateAccount(userId: string, input: { password?: stri
   const { verifyPassword, logoutAll } = await import("./auth");
   const row = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, name: true, passwordHash: true, role: true },
+    select: { email: true, name: true, passwordHash: true, role: true, discoverOn: true },
   });
   if (!row) throw notFound("لا يوجد هذا الحساب");
   if (row.role === "ADMIN") throw forbidden("حساب المالك لا يوقَف");
@@ -34,11 +34,26 @@ export async function deactivateAccount(userId: string, input: { password?: stri
 
   const now = new Date();
   const deleteAfter = new Date(now.getTime() + DEACTIVATE_DAYS * 86_400_000);
-  await prisma.user.update({
-    where: { id: userId },
-    // وظهورُه في «اكتشف العالم» يُطفأ — موافقتُه باقيةٌ في السجلّ، ويعيدها بيده.
-    data: { deactivatedAt: now, deleteAfter, deactivateWarnedAt: null, discoverOn: false },
-  });
+  // وظهورُه في «اكتشف العالم» يُطفأ — وكلُّ سحبٍ صفٌّ في السجلّ (القاعدة ٥٠١)، ويعيده بيده.
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { deactivatedAt: now, deleteAfter, deactivateWarnedAt: null, discoverOn: false },
+    }),
+    ...(row.discoverOn
+      ? [
+          prisma.discoverConsent.create({
+            data: {
+              userId,
+              action: "REVOKED",
+              version: DISCOVER_CONSENT_VERSION,
+              text: "سقطت بإيقاف الحساب",
+              via: "deactivate",
+            },
+          }),
+        ]
+      : []),
+  ]);
   // يُخرَج من كلّ جهاز: الإيقافُ يعني ألّا يبقى داخلاً — والدخولُ من جديد هو الرجوع.
   await logoutAll(userId);
   return { ok: true, deleteAfter };

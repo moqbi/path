@@ -236,6 +236,8 @@ export const profileRoutes = new Hono()
    */
   .post(
     "/deactivate",
+    // خمسُ محاولاتٍ في ربع ساعة: الإيقافُ يسأل كلمةَ المرور، وبابٌ بلا حدٍّ يُخمَّن به.
+    rateLimitUser(5, 900),
     zValidator("json", z.object({ password: z.string().min(1).max(200) })),
     async (c) => c.json(await deactivateAccount(me(c), c.req.valid("json"))),
   );

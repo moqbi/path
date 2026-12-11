@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { apiAs, BridgeError } from "@/lib/api-bridge";
+import { hit } from "@/lib/rate-limit";
 
 /**
  * مقطعُ اللحظة من الويب (القاعدة ٥٤٧): كالتطبيق — يُرفع ثمّ يقصّه الخادمُ ويضغطه ويصنع غلافه.
@@ -16,13 +17,19 @@ const VIDEO = new Set(["video/mp4", "video/quicktime", "video/webm"]);
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "سجّل الدخول" }, { status: 401 });
+  // الملفُّ يُقرأ كلُّه في الذاكرة (حتى ١٠٠ ميغا)، فبابٌ بلا حدٍّ يُثقل عمليّةَ الويب كلّها.
+  if (!hit(`moment-video:${user.id}`, 10, 10 * 60_000)) {
+    return NextResponse.json({ error: "محاولات كثيرة — جرّب بعد دقائق" }, { status: 429 });
+  }
 
   const mime = (request.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   if (!VIDEO.has(mime)) return NextResponse.json({ error: "صيغة الفيديو غير مدعومة" }, { status: 400 });
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BYTES) return NextResponse.json({ error: "الفيديو كبير — اختر مقطعاً أقصر" }, { status: 413 });
 
-  const bytes = new Uint8Array(await request.arrayBuffer());
+  // يُقرأ قطعةً قطعة بسقفه: طلبٌ مجزّأ بلا طولٍ صادق كان يُقرأ كلُّه قبل أن يُفحص.
+  const bytes = await readCapped(request, MAX_BYTES);
+  if (!bytes) return NextResponse.json({ error: "الفيديو كبير — اختر مقطعاً أقصر" }, { status: 413 });
   if (!bytes.length) return NextResponse.json({ error: "الملف فارغ" }, { status: 400 });
   if (bytes.length > MAX_BYTES) return NextResponse.json({ error: "الفيديو كبير — اختر مقطعاً أقصر" }, { status: 413 });
 
@@ -47,4 +54,28 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json({ error: error instanceof BridgeError ? error.message : "تعذّر رفع الفيديو" }, { status: 400 });
   }
+}
+
+async function readCapped(request: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.byteLength;
+  }
+  return out;
 }
