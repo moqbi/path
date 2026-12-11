@@ -91,7 +91,9 @@ export default function PrivacyPage() {
             <li>
               <strong>Your rights:</strong> delete your account at any time in the app or at{" "}
               <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link> (immediate
-              and permanent); edit your profile in the app; request a copy of your data via{" "}
+              and permanent), or deactivate it for up to two months — hidden from everyone and restored when you
+              sign in again, then deleted permanently if you don&apos;t; edit your profile in the app; request a copy of
+              your data via{" "}
               <Link href="/contact" className="underline">atharmts.com/contact</Link>.
             </li>
             <li>
@@ -293,7 +295,12 @@ export default function PrivacyPage() {
             </li>
             <li>
               المفضلة وكتمُ لحظة: ما حفظته من لحظات، وما كتمتَ تنبيهاته، يُحفظ لك وحدك ولا يراه أحد —
-              ولا صاحبُ اللحظة.
+              ولا صاحبُ اللحظة. ويرى الجميعُ عددَ من حفظ اللحظة، بلا أسماء.
+            </li>
+            <li>
+              إيقاف الحساب: إن أوقفت حسابك يختفي عن الجميع وتبقى بياناتك كما هي شهرين، ويرجع كل شيء
+              بدخولك من جديد. وإن لم ترجع خلالها يُحذف حسابك نهائياً بكل ما فيه، ويصلك بريدٌ قبلها
+              بأسبوع إن كان لحسابك بريد.
             </li>
             <li>
               البلاغات: يبقى صفُّ البلاغ سجلّاً بعد حذف المحتوى المُبلَّغ عنه،

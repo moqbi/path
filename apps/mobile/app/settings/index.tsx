@@ -174,6 +174,7 @@ export default function Settings() {
           <Link title="الأجهزة وسجل الدخول" onPress={() => router.push("/settings/security" as never)} />
 
           {/* حذف الحساب هنا يُبحث عنه، لا في أسفل الملف. */}
+          <DeactivateAccount />
           <DeleteAccount />
         </Section>
 
@@ -691,6 +692,95 @@ function ChangeEmail({
             <Text style={{ color: colors.onBrand, fontSize: 14, fontWeight: "700" }}>
               {change.isPending ? "نحفظ…" : current ? "احفظ البريد" : "اربط البريد"}
             </Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * إيقافُ الحساب شهرين (القاعدة ٥٤٨) — **بقرار المالك**: يُخفى عن الجميع ويُخرَج من كلّ جهاز،
+ * ويرجع كما كان بالدخول من جديد، وإن لم يرجع في شهرين يُحذف نهائياً. مطويٌّ كالحذف، والتأكيدُ
+ * كلمةُ المرور، أو البريدُ أو الاسمُ لمن لا كلمةَ له.
+ */
+function DeactivateAccount() {
+  const router = useRouter();
+  const me = useSession((state) => state.me);
+  const signOut = useSession((state) => state.signOut);
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const hasPassword = me?.hasPassword !== false;
+  const answer = me?.email ?? me?.name ?? "";
+
+  async function pause() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/v1/me/deactivate", { method: "POST", body: JSON.stringify({ password }) });
+      const moved = await signOut();
+      router.replace((moved ? "/" : "/login") as never);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "تعذّر الإيقاف");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, marginBottom: 12, overflow: "hidden" }}>
+      <Pressable
+        onPress={() => setOpen((was) => !was)}
+        style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}
+      >
+        <Text style={{ color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>إيقاف الحساب</Text>
+        <Text style={{ color: colors.muted, fontSize: 11.5 }}>شهرين</Text>
+      </Pressable>
+
+      {open ? (
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.line, padding: 16, gap: 12 }}>
+          <Text style={{ color: colors.muted, fontSize: 12.5, lineHeight: 21, textAlign: "right" }}>
+            يختفي حسابك عن الجميع وتخرج من كل أجهزتك: لا يراك أحد في دائرته ولا تُرى لحظاتك.
+            ادخل من جديد متى شئت ويرجع كل شي كما كان. وإن ما رجعت خلال شهرين يُحذف نهائياً،
+            ويصلك بريد قبلها بأسبوع.{" "}
+            {hasPassword ? "اكتب كلمة مرورك للتأكيد." : me?.email ? "اكتب بريدك للتأكيد:" : "اكتب اسمك للتأكيد:"}
+          </Text>
+          {!hasPassword && answer ? (
+            <Text selectable style={{ color: colors.ink, fontSize: 13, fontWeight: "600", textAlign: "right" }}>
+              {answer}
+            </Text>
+          ) : null}
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder={hasPassword ? "كلمة المرور" : me?.email ? "البريد" : "الاسم"}
+            placeholderTextColor={colors.faint}
+            secureTextEntry={hasPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType={!hasPassword && me?.email ? "email-address" : "default"}
+            style={SETTING_FIELD}
+          />
+          {error ? (
+            <Text accessibilityRole="alert" style={{ color: colors.live, fontSize: 12, textAlign: "right" }}>
+              {error}
+            </Text>
+          ) : null}
+          <Pressable
+            onPress={() => void pause()}
+            disabled={busy || !password.trim()}
+            style={{
+              height: 48,
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.ink,
+              opacity: busy || !password.trim() ? 0.6 : 1,
+            }}
+          >
+            <Text style={{ color: colors.card, fontSize: 14, fontWeight: "700" }}>{busy ? "نوقف…" : "أوقف حسابي"}</Text>
           </Pressable>
         </View>
       ) : null}

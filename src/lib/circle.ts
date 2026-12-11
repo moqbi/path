@@ -15,7 +15,11 @@ export async function circleIds(userId: string): Promise<string[]> {
   const rows = await prisma.friendship.findMany({
     where: {
       status: "ACCEPTED",
-      OR: [{ requesterId: userId }, { addresseeId: userId, follow: false }],
+      // الموقوفُ حسابُه مخفيٌّ عن دائرته حتى يرجع (القاعدة ٥٤٨) — كالخادم.
+      OR: [
+        { requesterId: userId, addressee: { deactivatedAt: null } },
+        { addresseeId: userId, follow: false, requester: { deactivatedAt: null } },
+      ],
     },
     select: { requesterId: true, addresseeId: true },
   });

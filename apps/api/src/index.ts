@@ -34,6 +34,7 @@ import { pushCoinGrants } from "./services/coin-grants";
 import { announceInvites, rewardInvites } from "./services/invites";
 import { announcePacks, announceStore } from "./services/store-news";
 import { expireListings, expireRentals } from "./services/store";
+import { sweepDeactivated } from "./services/deactivate";
 import { sweepAccess } from "./services/access";
 import { sweepLogins } from "./services/logins";
 import { securityRoutes } from "./routes/v1/security";
@@ -161,6 +162,8 @@ setInterval(
     void sweepHuaweiSubs().catch((error) => console.error("✗ اشتراكات هواوي", error));
     // وما اشتُري بمدّةٍ وانتهت يُنزع ممّن يلبسه.
     void expireRentals().catch((error) => console.error("✗ انتهاء المدد", error));
+    // إيقافُ الحساب (القاعدة ٥٤٨): بريدُ الأسبوع الأخير، ثمّ الحذفُ في موعده.
+    void sweepDeactivated().catch((error) => console.error("✗ كنس الموقوفين", error));
     // وما انتهت مدّةُ عرضه في المتجر يُخفى (`hideAt`).
     void expireListings().catch((error) => console.error("✗ مدّة العرض", error));
     // وجديدُ المتجر: ما رُفع من اللوحة يُقرع به جرسٌ مرّةً واحدة.

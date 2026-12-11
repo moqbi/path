@@ -89,6 +89,12 @@ export type LoginMethod = "PASSWORD" | "GOOGLE" | "APPLE" | "SNAP" | "TIKTOK" | 
  * وبلاه (تغييرُ الكلمة) تُعاد الجلسةُ بعائلتها نفسها.
  */
 export async function createSession(userId: string, method: LoginMethod | null = "PASSWORD"): Promise<void> {
+  // الدخولُ يُرجع الحسابَ الموقوف كما كان (القاعدة ٥٤٨) — كباب الخادم.
+  if (method) {
+    await prisma.user
+      .updateMany({ where: { id: userId, deactivatedAt: { not: null } }, data: { deactivatedAt: null, deleteAfter: null, deactivateWarnedAt: null } })
+      .catch(() => undefined);
+  }
   const row = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
 
   let fam: string | null = null;

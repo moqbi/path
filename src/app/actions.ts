@@ -249,6 +249,23 @@ export async function signOut(): Promise<void> {
  * كلمة المرور: جهازٌ مفتوح في يد غير صاحبه لا يجب أن يمحو عمر حساب
  * بضغطتين.
  */
+/**
+ * إيقافُ الحساب شهرين (القاعدة ٥٤٨) — بباب الخادم نفسه (`/v1/me/deactivate`): هو يتحقّق ويُخفي
+ * ويُخرج من كلّ جهاز ويكنس الحذفَ في موعده. والويبُ يُغلق جلستَه بعده.
+ */
+export async function deactivateMyAccount(_prev: string | null, formData: FormData): Promise<string | null> {
+  const user = await requireUser();
+  const password = String(formData.get("password") ?? "").slice(0, 200);
+  if (!password.trim()) return "التأكيد مطلوب";
+  try {
+    await apiAs(user.id, "/v1/me/deactivate", { method: "POST", body: { password } });
+  } catch (problem) {
+    return problem instanceof Error ? problem.message : "تعذّر الإيقاف";
+  }
+  await destroySession();
+  redirect("/login");
+}
+
 export async function deleteAccount(
   _prev: string | null,
   formData: FormData,

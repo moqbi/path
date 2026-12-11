@@ -85,7 +85,8 @@ export default async function FriendProfilePage({
   if (blocked.includes(id)) notFound();
 
   const person = await prisma.user.findUnique({
-    where: { id },
+    // الحسابُ الموقوف «غير موجود» لغير صاحبه (القاعدة ٥٤٨).
+    where: id === viewer.id ? { id } : { id, deactivatedAt: null },
     select: {
       id: true,
       memberNo: true,

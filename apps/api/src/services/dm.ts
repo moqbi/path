@@ -59,6 +59,8 @@ const MESSAGE = {
  */
 export async function open(userId: string, otherId: string) {
   if (userId === otherId) throw badRequest("لا يمكنك محادثة نفسك");
+  // الحسابُ الموقوف لا يُراسَل حتى يرجع (القاعدة ٥٤٨).
+  if (await prisma.user.count({ where: { id: otherId, deactivatedAt: { not: null } } })) throw notFound("لا يوجد هذا الحساب");
 
   const circle = await circleIds(userId);
   if (!circle.includes(otherId)) {

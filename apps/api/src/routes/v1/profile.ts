@@ -24,6 +24,7 @@ import * as push from "../../services/push";
 import * as oauth from "../../services/oauth";
 import { checkHandle } from "../../services/handle";
 import { rateLimitUser } from "../../middleware/rate-limit";
+import { deactivateAccount } from "../../services/deactivate";
 
 /**
  * حسابي.
@@ -227,4 +228,14 @@ export const profileRoutes = new Hono()
         .refine((body) => body.password || body.apple, { message: "التأكيد مطلوب" }),
     ),
     async (c) => c.json(await profile.deleteAccount(me(c), c.req.valid("json"))),
+  )
+
+  /**
+   * إيقافُ الحساب شهرين (القاعدة ٥٤٨): يُخفى ويُخرَج من كلّ جهاز، ويرجع بالدخول، ويُحذف إن لم يرجع.
+   * والتأكيدُ كلمةُ المرور، أو البريدُ أو الاسمُ لمن لا كلمةَ له.
+   */
+  .post(
+    "/deactivate",
+    zValidator("json", z.object({ password: z.string().min(1).max(200) })),
+    async (c) => c.json(await deactivateAccount(me(c), c.req.valid("json"))),
   );

@@ -31,7 +31,8 @@ async function findPerson(raw: string) {
   if (!Number.isInteger(number) || number < 1 || number > 2_147_483_647) return null;
 
   return prisma.user.findUnique({
-    where: { memberNo: number },
+    // الحسابُ الموقوف «غير موجود» (القاعدة ٥٤٨).
+    where: { memberNo: number, deactivatedAt: null },
     select: {
       id: true,
       memberNo: true,

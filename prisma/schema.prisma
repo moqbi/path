@@ -113,6 +113,11 @@ enum Audience {
 
 model User {
   id           String    @id @default(cuid())
+  /// إيقافُ صاحبِه لحسابه (القاعدة ٥٤٨): مخفيٌّ عن الجميع حتى يدخل من جديد، وبعد `deleteAfter` يُحذف نهائياً.
+  deactivatedAt     DateTime?
+  deleteAfter       DateTime?
+  /// تنبيهُ «يُحذف حسابك بعد أسبوع» أُرسل — مرّةً لكلّ إيقاف.
+  deactivateWarnedAt DateTime?
   /// رقم العضوية: تسلسل من ١ فصاعداً، لا يُعاد استعماله ولا يتغيّر.
   /// المتسلسلة في القاعدة لا في التطبيق، وإلا تصادم مسجّلان في اللحظة نفسها.
   memberNo     Int       @unique @default(autoincrement())
@@ -411,6 +416,7 @@ model User {
   gameSeats      GamePlayer[]
 
   @@index([invitedById])
+  @@index([deleteAfter])
 }
 
 /// قصة: صورة تُعرض لأصدقائك يوماً ثم تذهب.

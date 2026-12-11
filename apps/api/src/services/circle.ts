@@ -164,6 +164,8 @@ export async function userProfile(viewerId: string, id: string) {
     },
   });
   if (!person) throw notFound("لا يوجد هذا الحساب");
+  // الحسابُ الموقوف «غير موجود» لغير صاحبه (القاعدة ٥٤٨).
+  if (id !== viewerId && (await prisma.user.count({ where: { id, deactivatedAt: { not: null } } }))) throw notFound("لا يوجد هذا الحساب");
 
   const [ids, blocked] = await Promise.all([circleIds(viewerId), blockedWith(viewerId)]);
   if (blocked.includes(id)) throw notFound("لا يوجد هذا الحساب");
@@ -306,9 +308,9 @@ export async function requestFriend(userId: string, targetId: string, source?: "
 
   const target = await prisma.user.findUnique({
     where: { id: targetId },
-    select: { id: true, isOpen: true },
+    select: { id: true, isOpen: true, deactivatedAt: true },
   });
-  if (!target) throw notFound("لا يوجد هذا الحساب");
+  if (!target || target.deactivatedAt) throw notFound("لا يوجد هذا الحساب");
 
   // متابعةُ الحساب المفتوح لا تأخذ خانةً (القاعدة ٢٦٣)، فلا يُسأل السقف.
   if (!target.isOpen) await assertRoomForBoth(userId, targetId);

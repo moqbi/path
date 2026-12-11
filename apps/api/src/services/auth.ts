@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { prisma } from "@athar/db";
 import { consume, sendReset, sendVerify } from "./email-tokens";
 import { letterHtml, sendMail } from "./mail";
+import { reactivateOnLogin } from "./deactivate";
 import { exchangeTikTok, readIdentity, upsertIdentity } from "./oauth";
 import { MIN_AGE, TOKEN, UNVERIFIED_MINUTES, ageOn, appUrl, parseBirth } from "@athar/shared";
 import { hashToken, newFamily, readRefresh, signAccess, signRefresh } from "../lib/tokens";
@@ -94,6 +95,8 @@ async function openSession(
 ) {
   const { family, ...tokens } = await issue(user, client);
   if (client) void recordLogin(user.id, client, method, family);
+  // الدخولُ يُرجع الحسابَ الموقوف كما كان (القاعدة ٥٤٨).
+  await reactivateOnLogin(user.id).catch(() => false);
   return tokens;
 }
 
