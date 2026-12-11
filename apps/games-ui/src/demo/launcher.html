@@ -28,6 +28,9 @@ body{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Ara
 .new{font-size:10.5px;font-weight:900;background:#ff7a5a;color:#fff;border-radius:8px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
 #stage{position:fixed;inset:0;display:none;background:#0E1A24}
 #stage.on{display:block}
+/* اللعبةُ مفتوحة: شريطُ تبويبات المشاهدة يختفي — كان يغطّي رأسَ اللعبة وزرّي الصوت */
+body.playing .tabs{display:none!important}
+#stage{z-index:4}
 #stage iframe{width:100%;height:100%;border:0;display:block}
 #win,#design{position:fixed;bottom:16px;right:14px;z-index:5;height:40px;padding:0 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.18);background:rgba(14,26,36,.85);color:#F4EFE4;font:inherit;font-weight:800;font-size:13px;cursor:pointer;display:none;backdrop-filter:blur(10px)}
 #design{bottom:64px}
@@ -106,8 +109,8 @@ const G=[
 ];
 const list=document.getElementById("list"),stage=document.getElementById("stage"),frame=document.getElementById("frame");
 list.innerHTML=G.map(([f,n,d,isNew,ico])=>`<button class="row" type="button" data-f="${f}"><span class="ico">${ico}</span><span class="txt"><b>${n}${isNew?'<span class="new">جديد</span>':''}</b><span>${d}</span></span><span class="go">العب</span></button>`).join("");
-list.addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;frame.src=b.dataset.f+".html";stage.classList.add("on")});
-addEventListener("message",e=>{if(e.data&&e.data.demo==="close"){stage.classList.remove("on");frame.src="about:blank"}});
+list.addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;frame.src=b.dataset.f+".html";stage.classList.add("on");document.body.classList.add("playing");document.querySelector(".tabs").style.display="none"});
+addEventListener("message",e=>{if(e.data&&e.data.demo==="close"){stage.classList.remove("on");document.body.classList.remove("playing");document.querySelector(".tabs").style.display="";frame.src="about:blank"}});
 {
 const P={
  me:{name:"مهند",tint:"#3DA5D9",no:"٣",handle:"@mohannad",city:"الرياض",since:"لك معانا ٤ أشهر",bio:"أحب الألعاب الجماعية والقهوة 🎲",stats:"<b>٤٢</b><span>لحظة</span><b>٣١</b><span>صديق</span>",
