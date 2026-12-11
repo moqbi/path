@@ -10,7 +10,7 @@ import { gameStats } from "../../services/game-stats";
 import { notFound } from "../../lib/errors";
 
 const byId = z.object({ id: cuid });
-const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO"] as const;
+const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO", "LUDO"] as const;
 
 function knownGames(c: Context): (typeof KINDS)[number][] {
   const raw = (c.req.header("x-game-kinds") ?? "XO").split(",").map((one) => one.trim());
@@ -101,5 +101,21 @@ export const gameRoutes = new Hono()
     async (c) => {
       const { card, move, v } = c.req.valid("json");
       return c.json(await games.jackMove(me(c), c.req.valid("param").id, card, move, v));
+    },
+  )
+
+  // لودو: رميةٌ على الخادم أو حركةُ حجر (القاعدة ٥٥٢).
+  .post(
+    "/:id/ludo",
+    requireActive,
+    rateLimitUser(1500, 3600),
+    zValidator("param", byId),
+    zValidator(
+      "json",
+      z.object({ action: z.enum(["roll", "move"]), token: z.number().int().min(0).max(3).optional(), v: z.string().max(12) }),
+    ),
+    async (c) => {
+      const { action, token, v } = c.req.valid("json");
+      return c.json(await games.ludoAction(me(c), c.req.valid("param").id, action, token, v));
     },
   );

@@ -22,8 +22,14 @@ import {
   jackOwner,
   jackPlay,
   jackTeam,
+  ludoMove,
+  ludoMoves,
+  ludoNew,
+  ludoRoll,
   type JackState,
+  type LudoState,
 } from "./game-rules";
+import { randomInt } from "node:crypto";
 import { judgeWords } from "../lib/word-judge";
 
 /**
@@ -50,6 +56,7 @@ export const GAMES: { kind: GameKind; name: string; min: number; max: number }[]
   { kind: "DOTS", name: "النقاط والمربعات", min: 2, max: 4 },
   { kind: "LETTERS", name: "إنسان حيوان جماد", min: 2, max: 4 },
   { kind: "JACKAROO", name: "جاكارو", min: 2, max: 4 },
+  { kind: "LUDO", name: "لودو", min: 2, max: 4 },
 ];
 const META = new Map(GAMES.map((game) => [game.kind, game]));
 const PAIR = (kind: GameKind) => kind === "XO" || kind === "CONNECT4";
@@ -182,6 +189,7 @@ export function viewGame(game: GameRow, viewerId: string) {
     ...rest,
     players,
     jack: game.kind === "JACKAROO" ? jackView(game, viewerId) : undefined,
+    ludo: game.kind === "LUDO" ? ludoView(game, viewerId) : undefined,
     boxes: game.kind === "DOTS" ? dotsBoxes : undefined,
     boxCounts: game.kind === "DOTS" ? boxCounts(dotsBoxes, Math.max(players.length, 1)) : undefined,
     letter: letters && revealed && game.status !== "WAITING" ? (state.letter ?? null) : null,
@@ -224,6 +232,30 @@ function jackView(game: GameRow, viewerId: string) {
   };
 }
 
+/**
+ * ما يراه القارئ من لودو (القاعدة ٥٥٢): المواضعُ والنرد للجميع، ومن عليه الدور ورمى تصله
+ * الأحجارُ التي تتحرّك ومواضعُها بعدها — فلا يحمل الجوّالُ القواعد. `seats` لاعبُ كلّ لون.
+ */
+function ludoView(game: GameRow, viewerId: string) {
+  const state = game.state as LudoState | null;
+  if (!state?.pos) return null;
+  const seats = [...game.players].sort((a, b) => a.seat - b.seat);
+  const myTurn = game.status === "PLAYING" && state.over === null && seats[state.turn]?.user.id === viewerId;
+  return {
+    v: game.board,
+    colors: state.colors,
+    pos: state.pos,
+    turn: state.turn,
+    roll: state.roll,
+    die: state.die,
+    log: state.log,
+    last: state.last,
+    over: state.over,
+    canRoll: myTurn && state.roll === null,
+    moves: myTurn && state.roll !== null ? ludoMoves(state, state.roll) : null,
+  };
+}
+
 async function stateOf(momentId: string, viewerId: string) {
   const game = await prisma.game.findUnique({ where: { momentId }, select: GAME_SELECT });
   if (!game) throw notFound("اللعبة غير موجودة");
@@ -258,7 +290,7 @@ export async function startGame(userId: string, kind: GameKind) {
   const waiting = await prisma.game.count({ where: { hostId: userId, status: "WAITING" } });
   if (waiting >= 2) throw badRequest("عندك لعبتان تنتظران لاعباً — انتظر من ينضمّ أوّلاً");
   const board =
-    kind === "CONNECT4" ? C4_EMPTY : kind === "DOTS" ? DOTS_EMPTY : kind === "LETTERS" ? "" : kind === "JACKAROO" ? "0" : ".........";
+    kind === "CONNECT4" ? C4_EMPTY : kind === "DOTS" ? DOTS_EMPTY : kind === "LETTERS" ? "" : kind === "JACKAROO" || kind === "LUDO" ? "0" : ".........";
   const moment = await prisma.moment.create({
     data: {
       authorId: userId,
@@ -352,14 +384,16 @@ export async function beginGame(userId: string, momentId: string) {
       ? { status: "PLAYING" as const, turnId: first.userId, starterId: first.userId }
       : game.kind === "JACKAROO"
         ? { status: "PLAYING" as const, turnId: first.userId, starterId: first.userId, board: "1", state: jackNew() }
-        : lettersRound(game.state as LettersState | null);
+        : game.kind === "LUDO"
+          ? { status: "PLAYING" as const, turnId: first.userId, starterId: first.userId, board: "1", state: ludoNew(game.players.length) }
+          : lettersRound(game.state as LettersState | null);
   const wrote = await prisma.game.updateMany({ where: { id: game.id, status: "WAITING" }, data });
   if (!wrote.count) throw conflict("بدأها غيرك");
   const name = await nameOfUser(userId);
   for (const p of game.players) {
     if (p.userId === userId) continue;
     const body =
-      game.kind === "DOTS" || game.kind === "JACKAROO"
+      game.kind === "DOTS" || game.kind === "JACKAROO" || game.kind === "LUDO"
         ? p.userId === first.userId
           ? "دورك تبدأ"
           : `${name} بدأ اللعبة`
@@ -378,6 +412,7 @@ export async function playMove(userId: string, momentId: string, cell: number) {
   if (game.status !== "PLAYING") throw badRequest("اللعبة ما بدأت أو انتهت");
   if (game.kind === "LETTERS") throw badRequest("هذي اللعبة بالإجابات لا بالحركات");
   if (game.kind === "JACKAROO") throw badRequest("جاكارو بالأوراق — حدّث التطبيق");
+  if (game.kind === "LUDO") throw badRequest("لودو بالنرد — حدّث التطبيق");
   if (game.turnId !== userId) throw badRequest("مو دورك");
   if (game.kind === "DOTS") return dotsMove(userId, momentId, game, cell);
 
@@ -597,7 +632,7 @@ export async function rematch(userId: string, momentId: string) {
   if (game.status !== "DONE") throw badRequest("الجولة ما انتهت");
   // بعد «إنهاء ونشر النتيجة» لا جولةَ ثانية — اللعبُ من جديد لعبةٌ جديدة (القاعدة ٥٤٤).
   if (game.closedAt) throw badRequest("انتهت اللعبة — انشر لعبة جديدة");
-  if (game.kind === "JACKAROO") throw badRequest("انشر لعبة جديدة");
+  if (game.kind === "JACKAROO" || game.kind === "LUDO") throw badRequest("انشر لعبة جديدة");
   const name = await nameOfUser(userId);
 
   if (PAIR(game.kind)) {
@@ -712,6 +747,63 @@ export async function jackMove(userId: string, momentId: string, card: number, m
     for (const id of new Set(users)) if (id !== userId) bell(id, "JACKAROO", winners.includes(id) ? "فزتم!" : "انتهت", next.log, momentId);
   } else if (nextTurn && nextTurn !== userId) {
     bell(nextTurn, "JACKAROO", "دورك", next.log, momentId);
+  }
+  return stateOf(momentId, userId);
+}
+
+// ── لودو ───────────────────────────────────────────────────────────────
+
+/**
+ * لودو (القاعدة ٥٥٢): من عليه الدور يرمي (`roll`) — **والنردُ على الخادم** (`randomInt`)
+ * لا يرسله الجوّال — ثمّ يحرّك حجراً (`move`) من الأحجار التي ردّها الخادم. `v` نسخةُ
+ * اللوحة التي رآها: فعلان معاً على نسخةٍ واحدة يُكتب أحدُهما ويُردّ الآخر.
+ */
+export async function ludoAction(userId: string, momentId: string, action: "roll" | "move", token: number | undefined, v: string) {
+  await seen(userId, momentId);
+  const game = await prisma.game.findUnique({ where: { momentId }, select: GAME_SELECT });
+  if (!game || game.kind !== "LUDO") throw notFound("اللعبة غير موجودة");
+  if (game.status !== "PLAYING") throw badRequest("اللعبة ما بدأت أو انتهت");
+  const state = game.state as LudoState | null;
+  if (!state?.pos) throw badRequest("اللعبة ما بدأت");
+  if (game.board !== v) throw conflict("تغيّرت اللوحة — حدّث وحاول");
+  const seats = [...game.players].sort((a, b) => a.seat - b.seat);
+  if (seats[state.turn]?.user.id !== userId) throw badRequest("مو دورك");
+  const names = seats.map((p) => p.user.name);
+
+  let next: LudoState | null;
+  if (action === "roll") {
+    if (state.roll !== null) throw badRequest("رميت — حرّك حجراً");
+    next = ludoRoll(state, randomInt(1, 7), names);
+  } else {
+    if (state.roll === null) throw badRequest("ارمِ النرد أوّلاً");
+    if (token === undefined || !Number.isInteger(token)) throw badRequest("اختر حجراً");
+    next = ludoMove(state, token, names);
+    if (!next) throw badRequest("هذا الحجر ما يتحرّك بهذي الرمية");
+  }
+  const over = next.over;
+  const winner = over === null ? null : seats[over]?.user.id ?? null;
+  const turnUser = over === null ? seats[next.turn]?.user.id ?? null : null;
+
+  const wrote = await prisma.$transaction(async (tx) => {
+    const res = await tx.game.updateMany({
+      where: { id: game.id, board: v, status: "PLAYING" },
+      data: {
+        board: String(Number(v) + 1),
+        state: next as unknown as Prisma.InputJsonValue,
+        turnId: turnUser,
+        ...(over === null ? {} : { status: "DONE" as const, winnerId: winner }),
+      },
+    });
+    if (res.count && winner) await tx.gamePlayer.updateMany({ where: { gameId: game.id, userId: winner }, data: { score: { increment: 1 } } });
+    return res.count;
+  });
+  if (!wrote) throw conflict("تغيّرت اللوحة — حدّث وحاول");
+
+  if (over !== null) {
+    for (const p of seats) if (p.user.id !== userId) bell(p.user.id, "LUDO", p.user.id === winner ? "فزت!" : "انتهت", next.log, momentId);
+  } else if (turnUser && turnUser !== userId && turnUser !== game.turnId) {
+    // الجرسُ حين ينتقل الدورُ إلى غيره وحده — لا مع كلّ رمية.
+    bell(turnUser, "LUDO", "دورك", next.log, momentId);
   }
   return stateOf(momentId, userId);
 }

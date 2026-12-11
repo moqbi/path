@@ -49,6 +49,19 @@ export type JackMove = {
   swap?: { s: number; i: number };
   label: string;
 };
+export type LudoView = {
+  v: string;
+  colors: number[];
+  pos: number[][];
+  turn: number;
+  roll: number | null;
+  die: number;
+  log: string;
+  last: { c: number; i: number; from: number; to: number } | null;
+  over: number | null;
+  canRoll: boolean;
+  moves: { i: number; to: number }[] | null;
+};
 export type JackView = {
   v: string;
   marbles: JackMarble[][];
@@ -66,7 +79,7 @@ export type JackView = {
 
 export type GameState = {
   id: string;
-  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
+  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO";
   board: string;
   status: "WAITING" | "PLAYING" | "DONE";
   turnId: string | null;
@@ -97,6 +110,8 @@ export type GameState = {
   closedAt?: string | null;
   /** جاكارو (القاعدة ٥٤٤): الأحجارُ للجميع، والأوراقُ لصاحبها، والحركاتُ لمن عليه الدور. */
   jack?: JackView | null;
+  /** لودو (القاعدة ٥٥٢): المواضعُ والنردُ للجميع، والأحجارُ التي تتحرّك لمن عليه الدور ورمى. */
+  ludo?: LudoView | null;
   /** النقاط: مالكُ كلّ مربّع (رقمُ مقعده أو «.») وعددُ مربّعات كلّ مقعد. */
   boxes?: string;
   boxCounts?: number[];

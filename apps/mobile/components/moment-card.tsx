@@ -784,6 +784,7 @@ const GAME_LINE: Record<string, string> = {
   DOTS: "يجمع دائرته في النقاط والمربعات",
   LETTERS: "يجمع دائرته في إنسان حيوان جماد",
   JACKAROO: "يجمع دائرته في جاكارو",
+  LUDO: "يجمع دائرته في لودو",
 };
 const QUESTION_ART = require("../assets/composer/question.png");
 

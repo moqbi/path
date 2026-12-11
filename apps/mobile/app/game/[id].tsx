@@ -14,6 +14,7 @@ import { GameConnect4 } from "../../components/game-connect4";
 import { GameDots } from "../../components/game-dots";
 import { GameLetters } from "../../components/game-letters";
 import { GameJackaroo } from "../../components/game-jackaroo";
+import { GameLudo } from "../../components/game-ludo";
 import { GAME_NAMES, GameVictory } from "../../components/game-victory";
 import { api } from "../../lib/api";
 import { useLiveGames } from "../../lib/live";
@@ -164,6 +165,8 @@ export default function GameTable() {
                 <GameLetters momentId={momentId} initial={game} />
               ) : game.kind === "JACKAROO" ? (
                 <GameJackaroo momentId={momentId} initial={game} />
+              ) : game.kind === "LUDO" ? (
+                <GameLudo momentId={momentId} initial={game} />
               ) : (
                 <GameXO momentId={momentId} initial={game} />
               )}

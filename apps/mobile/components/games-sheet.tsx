@@ -20,7 +20,7 @@ const close = () => useSheet.setState({ open: false });
 
 const DICE = require("../assets/composer/games.png");
 
-type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
+type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO";
 type Access = { open: boolean; games: { kind: Kind; name: string; players: number; min?: number; max?: number }[] };
 
 /** سطرُ كلّ لعبةٍ في القائمة — كم لاعباً وكيف تُلعب. */
@@ -30,6 +30,7 @@ const ABOUT: Record<Kind, string> = {
   DOTS: "٢–٤ لاعبين · بالدور · من يُغلق المربّع يأخذه",
   LETTERS: "٢–٤ لاعبين · حرفٌ ودقيقة لكلٍّ",
   JACKAROO: "٢ أو ٤ لاعبين · فريقان · أوراقٌ وأحجار",
+  LUDO: "٢–٤ لاعبين · نردٌ وأربعةُ أحجار لكلّ لون",
 };
 
 export function GamesSheet() {
@@ -138,6 +139,7 @@ export function Glyph({ kind }: { kind: Kind }) {
   if (kind === "DOTS") return <DotsGlyph />;
   if (kind === "LETTERS") return <LettersGlyph />;
   if (kind === "JACKAROO") return <JackGlyph />;
+  if (kind === "LUDO") return <LudoGlyph />;
   return <XoGlyph />;
 }
 
@@ -208,6 +210,35 @@ function JackGlyph() {
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/** لوحةُ لودو مصغّرة: أربعةُ أركانٍ ملوّنة ونردٌ في وسطها. */
+function LudoGlyph() {
+  const tints = ["#E9A21F", "#FF7A5A", "#3DA5D9", "#6DBF73"];
+  return (
+    <View style={{ ...TILE, alignItems: "center", justifyContent: "center" }}>
+      {tints.map((tint, i) => (
+        <View
+          key={tint}
+          style={{
+            position: "absolute",
+            width: 13,
+            height: 13,
+            borderRadius: 3,
+            backgroundColor: tint,
+            top: i < 2 ? 5 : undefined,
+            bottom: i >= 2 ? 5 : undefined,
+            left: i === 0 || i === 3 ? 5 : undefined,
+            right: i === 1 || i === 2 ? 5 : undefined,
+          }}
+        />
+      ))}
+      <View style={{ width: 15, height: 15, borderRadius: 4, backgroundColor: "#FFFDF6", alignItems: "center", justifyContent: "center", gap: 2, flexDirection: "row" }}>
+        <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: "#1B2733" }} />
+        <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: "#1B2733" }} />
+      </View>
     </View>
   );
 }

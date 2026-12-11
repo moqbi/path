@@ -30,7 +30,7 @@ type Row = {
 type Tally = { played: number; won: number; lost: number; draw: number; points: number; best: number };
 const empty = (): Tally => ({ played: 0, won: 0, lost: 0, draw: 0, points: 0, best: 0 });
 
-const KINDS: GameKind[] = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO"];
+const KINDS: GameKind[] = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO", "LUDO"];
 const DUEL = (kind: GameKind) => kind === "XO" || kind === "CONNECT4";
 
 function seated(row: Row, uid: string) {

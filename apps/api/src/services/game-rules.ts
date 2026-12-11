@@ -381,3 +381,147 @@ export function jackPlay(prev: JackState, card: number, move: JackMove | null, n
   }
   return state;
 }
+
+// ── لودو (القاعدة ٥٥٢) ────────────────────────────────────────────────
+
+/**
+ * لودو الكلاسيكيّة: ٥٢ خانة حول صليب، ولكلّ لونٍ أربعةُ أحجارٍ وبدايةٌ على بعد ١٣ من سابقه.
+ * موضعُ الحجر نسبةٌ من بداية لونه: `-1` في الحوش، و٠–٥٠ على المسار، و٥١–٥٥ عمودُ البيت،
+ * و٥٦ وصل. الستّةُ تُخرج وتعطي رميةً أخرى — وثلاثُ ستّاتٍ متتالية تُضيّع الدور — والضربُ
+ * يُرجع حجرَ الخصم إلى حوشه ويعطي رميةً أخرى، ومثلُه الوصول. والوصولُ بالعدّ تماماً.
+ * والخاناتُ الآمنة: بداياتُ الألوان ونجومُها (٨ بعد كلّ بداية) — لا ضربَ فيها.
+ */
+export const LUDO_TRACK = 52;
+export const LUDO_HOME = 56;
+const LUDO_START = [0, 13, 26, 39];
+export const LUDO_SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+const num = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+
+export type LudoState = {
+  /** لونُ كلّ مقعدٍ بترتيب المقاعد: باثنين لونان متقابلان. */
+  colors: number[];
+  /** مواضعُ أحجار كلّ لون (٤ ألوان دائماً — ما لا لاعبَ له يبقى في حوشه). */
+  pos: number[][];
+  /** رقمُ المقعد الذي عليه الدور. */
+  turn: number;
+  /** الرميةُ التي تنتظر حركة، أو `null` قبل الرمي. */
+  roll: number | null;
+  /** آخرُ ما ظهر على النرد — يبقى ظاهراً بعد الحركة. */
+  die: number;
+  sixes: number;
+  log: string;
+  last: { c: number; i: number; from: number; to: number } | null;
+  /** المقعدُ الفائز. */
+  over: number | null;
+};
+
+export const ludoColors = (seats: number) => (seats === 2 ? [0, 2] : seats === 3 ? [0, 1, 2] : [0, 1, 2, 3]);
+
+export function ludoNew(seats: number): LudoState {
+  return {
+    colors: ludoColors(seats),
+    pos: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]),
+    turn: 0,
+    roll: null,
+    die: 0,
+    sixes: 0,
+    log: "",
+    last: null,
+    over: null,
+  };
+}
+
+/** الخانةُ المطلقة على المسار لموضعٍ نسبيّ، أو `null` لما ليس على المسار. */
+export const ludoCell = (color: number, p: number) => (p >= 0 && p <= 50 ? (LUDO_START[color] + p) % LUDO_TRACK : null);
+
+/** ما تجيزه الرميةُ لأحجار اللون: رقمُ الحجر وموضعُه بعدها. */
+export function ludoMoves(state: LudoState, roll: number): { i: number; to: number }[] {
+  const color = state.colors[state.turn];
+  const out: { i: number; to: number }[] = [];
+  state.pos[color].forEach((p, i) => {
+    if (p === -1) {
+      if (roll === 6) out.push({ i, to: 0 });
+      return;
+    }
+    if (p >= LUDO_HOME) return;
+    const to = p + roll;
+    if (to <= LUDO_HOME) out.push({ i, to });
+  });
+  return out;
+}
+
+function nextTurn(state: LudoState) {
+  state.turn = (state.turn + 1) % state.colors.length;
+  state.sixes = 0;
+}
+
+/**
+ * يرمي من عليه الدور: `value` من الخادم. بلا حركة — أو بثالث ستّة — يمضي الدور،
+ * وإلا تنتظر الرميةُ حركته.
+ */
+export function ludoRoll(prev: LudoState, value: number, names: string[]): LudoState {
+  const state: LudoState = JSON.parse(JSON.stringify(prev));
+  const who = names[state.turn] ?? "";
+  state.die = value;
+  state.last = null;
+  if (value === 6) state.sixes += 1;
+  if (value === 6 && state.sixes >= 3) {
+    state.log = `${who} رمى ستّة ثالثة — ضاع الدور`;
+    state.roll = null;
+    nextTurn(state);
+    return state;
+  }
+  if (!ludoMoves(state, value).length) {
+    state.log = `${who} رمى ${num(value)} — ما فيه حركة`;
+    state.roll = null;
+    if (value === 6) state.log = `${who} رمى ٦ — ما فيه حركة، ويرمي مرة ثانية`;
+    else nextTurn(state);
+    return state;
+  }
+  state.roll = value;
+  state.log = `${who} رمى ${num(value)}`;
+  return state;
+}
+
+/** يحرّك حجرَه `i` بالرمية المنتظرة. يُرجع حالاً جديدة — والأصلُ لا يُمسّ. */
+export function ludoMove(prev: LudoState, i: number, names: string[]): LudoState | null {
+  if (prev.roll === null) return null;
+  const move = ludoMoves(prev, prev.roll).find((m) => m.i === i);
+  if (!move) return null;
+  const state: LudoState = JSON.parse(JSON.stringify(prev));
+  const color = state.colors[state.turn];
+  const who = names[state.turn] ?? "";
+  const from = state.pos[color][i];
+  state.pos[color][i] = move.to;
+  state.last = { c: color, i, from, to: move.to };
+  const roll = state.roll!;
+  state.roll = null;
+
+  let bonus = roll === 6;
+  let note = from === -1 ? " وأخرج حجراً" : "";
+  const cell = ludoCell(color, move.to);
+  if (cell !== null && !LUDO_SAFE.has(cell)) {
+    for (const other of state.colors) {
+      if (other === color) continue;
+      state.pos[other].forEach((p, j) => {
+        if (ludoCell(other, p) === cell) {
+          state.pos[other][j] = -1;
+          bonus = true;
+          note = " وضرب حجراً";
+        }
+      });
+    }
+  }
+  if (move.to === LUDO_HOME) {
+    bonus = true;
+    note = " ووصّل حجراً";
+  }
+  state.log = `${who} لعب ${num(roll)}${note}`;
+  if (state.pos[color].every((p) => p === LUDO_HOME)) {
+    state.over = state.turn;
+    state.log = `${who} وصّل أحجاره الأربعة`;
+    return state;
+  }
+  if (!bonus) nextTurn(state);
+  return state;
+}

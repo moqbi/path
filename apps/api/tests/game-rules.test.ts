@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ludoMove, ludoMoves, ludoNew, ludoRoll, LUDO_HOME } from "../src/services/game-rules";
 import {
   C4_EMPTY,
   DOTS_BOXES,
@@ -134,5 +135,55 @@ describe("جاكارو", () => {
     state.marbles[2] = [0, 1, 2, 3].map((k) => ({ at: "lane" as const, t: 0, k }));
     const next = jackPlay(state, 0, jackMoves(state, "2S")[0], ["أ", "ب", "ج", "د"]);
     expect(next.over).toBe(0);
+  });
+});
+
+
+describe("لودو", () => {
+  const names = ["أ", "ب", "ج", "د"];
+  it("باثنين لونان متقابلان، والستّةُ تُخرج", () => {
+    const s = ludoNew(2);
+    expect(s.colors).toEqual([0, 2]);
+    expect(ludoMoves(s, 5)).toEqual([]);
+    expect(ludoMoves(s, 6).length).toBe(4);
+  });
+  it("بلا حركة يمضي الدور، والستّةُ تعطي رميةً أخرى", () => {
+    const s = ludoNew(2);
+    const a = ludoRoll(s, 3, names);
+    expect(a.turn).toBe(1);
+    const b = ludoRoll(s, 6, names);
+    expect(b.roll).toBe(6);
+    const c = ludoMove(b, 0, names)!;
+    expect(c.pos[0][0]).toBe(0);
+    expect(c.turn).toBe(0);
+  });
+  it("الضربُ يُرجع حجرَ الخصم ويعطي رمية، والخانةُ الآمنة لا ضربَ فيها", () => {
+    const s = ludoNew(2);
+    // لونُ ٠ على ٤٩ نسبيّاً = خانة ٤٩، ولونُ ٢ على ٢٣ نسبيّاً = (٢٦+٢٣)%٥٢ = ٤٩.
+    s.pos[0][0] = 46;
+    s.pos[2][0] = 23;
+    const r = ludoRoll(s, 3, names);
+    const m = ludoMove(r, 0, names)!;
+    expect(m.pos[2][0]).toBe(-1);
+    expect(m.turn).toBe(0);
+    // خانةُ ٣٤ نجمة: لا ضرب.
+    const t = ludoNew(2);
+    t.pos[0][0] = 31;
+    t.pos[2][0] = 8;
+    const u = ludoMove(ludoRoll(t, 3, names), 0, names)!;
+    expect(u.pos[2][0]).toBe(8);
+  });
+  it("الوصولُ بالعدّ تماماً، وثلاثُ ستّاتٍ تُضيّع الدور، والأربعةُ تفوز", () => {
+    const s = ludoNew(2);
+    s.pos[0] = [LUDO_HOME, LUDO_HOME, LUDO_HOME, 53];
+    expect(ludoMoves(s, 4)).toEqual([]);
+    const win = ludoMove(ludoRoll(s, 3, names), 3, names)!;
+    expect(win.over).toBe(0);
+    const t = ludoNew(2);
+    t.pos[0][0] = 10;
+    t.sixes = 2;
+    const lost = ludoRoll(t, 6, names);
+    expect(lost.turn).toBe(1);
+    expect(lost.roll).toBeNull();
   });
 });

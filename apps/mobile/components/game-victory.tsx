@@ -31,6 +31,7 @@ export const GAME_NAMES: Record<GameState["kind"], string> = {
   DOTS: "النقاط والمربعات",
   LETTERS: "إنسان حيوان جماد",
   JACKAROO: "جاكارو",
+  LUDO: "لودو",
 };
 
 function seats(game: GameState): GamePerson[] {
@@ -64,6 +65,7 @@ export function scoreLine(game: GameState): string {
     return `${ar(game.hostWins)} – ${ar(game.guestWins)}${rounds > 1 ? ` · ${ar(rounds)} جولات` : ""}`;
   }
   if (game.kind === "JACKAROO") return "كل الأحجار في البيت";
+  if (game.kind === "LUDO") return "وصّل أحجاره الأربعة";
   const top = ranksOf(game)[0];
   return top ? `${ar(top.score)} ${game.kind === "DOTS" ? "مربّع" : "نقطة"}` : "";
 }

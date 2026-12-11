@@ -19,7 +19,7 @@ import type { GamePerson, GameState } from "../lib/queries";
  *
  * والحالُ من `useGame` نفسه — يتحدّث بالخطّ الحيّ والسؤال كما على الطاولة.
  */
-const MAX: Record<GameState["kind"], number> = { XO: 2, CONNECT4: 2, DOTS: 4, LETTERS: 4, JACKAROO: 4 };
+const MAX: Record<GameState["kind"], number> = { XO: 2, CONNECT4: 2, DOTS: 4, LETTERS: 4, JACKAROO: 4, LUDO: 4 };
 
 function seatsOf(game: GameState): GamePerson[] {
   if (game.kind === "XO" || game.kind === "CONNECT4") return [game.host, ...(game.guest ? [game.guest] : [])];
@@ -52,7 +52,7 @@ export function resultLine(game: GameState, meId: string): string {
     return `فاز فريق ${mates.join(" و")}`;
   }
   if (!winner) return "تعادل";
-  const top = game.players?.find((p) => p.user.id === winner.id)?.score;
+  const top = game.kind === "LUDO" ? undefined : game.players?.find((p) => p.user.id === winner.id)?.score;
   return `${winner.id === meId ? "فزت" : `فاز ${winner.name}`}${top ? ` · ${ar(top)} ${game.kind === "DOTS" ? "مربّع" : "نقطة"}` : ""}`;
 }
 
