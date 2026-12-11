@@ -1,5 +1,7 @@
 "use server";
 
+import { apiAs } from "@/lib/api-bridge";
+
 import { MOMENT_PHOTOS_MAX } from "@/lib/photo";
 import { clear, clientIp, hit, TOO_MANY } from "@/lib/rate-limit";
 import { recordCity } from "@/lib/city";
@@ -484,6 +486,45 @@ export async function postSimple(formData: FormData): Promise<void> {
       const stored = await storeUpload(user.id, file, widths[at] ?? 0, heights[at] ?? 0);
       more.push(stored.id);
     }
+  }
+
+  /*
+    مقطعُ اللحظة من الويب (القاعدة ٥٤٧): رُفع واعتُمد بباب الخادم (`/api/moment-video`)، فاللحظةُ
+    كلُّها تُنشر من الخادم نفسه — هو يصنع غلافَ المقطع ويقصّ الصورَ بإطارها ويحكم بحدودها —
+    والصورُ قبله بترتيبها. ويرجع الويبُ إلى خطّه بعدها.
+  */
+  const video = String(formData.get("video") ?? "");
+  if (kind === "PHOTO" && /^[a-z0-9]{20,40}$/.test(video)) {
+    const seen = await readAudience(formData, user);
+    const lat = Number(formData.get("lat"));
+    const lng = Number(formData.get("lng"));
+    const place = String(formData.get("place") ?? "").trim();
+    const items = [
+      ...(mediaId ? [{ photo: mediaId, x: percent(formData.get("photoX")) ?? 50, y: percent(formData.get("photoY")) ?? 50 }] : []),
+      ...more.map((id) => ({ photo: id })),
+      { video },
+    ].slice(0, MOMENT_PHOTOS_MAX);
+    try {
+      await apiAs(user.id, "/v1/moments", {
+        method: "POST",
+        body: {
+          kind: "PHOTO",
+          ...(text ? { text } : {}),
+          items,
+          square: true,
+          portrait: true,
+          audience: seen.audience,
+          ...(seen.audienceGroupId ? { audienceGroupId: seen.audienceGroupId } : {}),
+          ...(seen.viewers.length ? { viewers: seen.viewers } : {}),
+          ...(Number.isFinite(lat) && Number.isFinite(lng) && formData.get("lat") ? { lat, lng, ...(place ? { place } : {}) } : {}),
+          with: formData.getAll("with").map(String).slice(0, 20),
+        },
+      });
+    } catch (problem) {
+      throw new Error(problem instanceof Error ? problem.message : "تعذّر النشر");
+    }
+    revalidatePath("/");
+    redirect("/");
   }
 
   // لحظةُ صورةٍ بلا صورة خاطرةٌ بنصّها — لا تدرّجٌ عشوائيّ فارغ فوقه (كالخادم).
