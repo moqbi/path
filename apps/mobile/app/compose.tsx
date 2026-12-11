@@ -6,7 +6,8 @@ import { useStickers } from "../lib/stickers";
 import { useContentWidth } from "../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { useKeyboardInset } from "../lib/keyboard";
-import { Alert, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { Alert, Modal, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { ORIENTATIONS } from "../lib/stage";
 import { PhotoFrameEditor } from "../components/photo-frame";
 import { Text, TextInput } from "../components/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
 import { AudienceDock, AudienceFaces, audienceViewers } from "../components/audience-dock";
-import { CloseIcon, LockIcon, PencilIcon, PinIcon, PlayIcon, PlusIcon, PollIcon, StickerIcon, WithIcon } from "../components/icons";
+import { CloseIcon, LockIcon, PencilIcon, PinIcon, PlayIcon, PlusIcon, PollIcon, SparkIcon, StickerIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { quietFix } from "../lib/quiet-fix";
 import { uploadFile, uploadMomentVideo } from "../lib/upload";
@@ -101,6 +102,8 @@ export default function Compose() {
   const isPlusMe = useSession((state) => Boolean(state.me?.isPlus));
   const [sticker, setSticker] = useState<{ id: string; mediaId: string } | null>(null);
   const [stickerOpen, setStickerOpen] = useState(false);
+  // الستيكرُ في اللحظة لمشتركي آثار+ (القاعدة ٥٧٣): غيرُ المشترك تُفتح له نافذةٌ تقول ذلك.
+  const [plusOnly, setPlusOnly] = useState(false);
   const stickerPacks = useStickers(stickerOpen || sticker !== null);
   const [poll, setPoll] = useState<string[] | null>(null);
   const [pollDays, setPollDays] = useState<number>(POLL_DAYS_DEFAULT);
@@ -784,7 +787,7 @@ export default function Compose() {
               sticker={sticker !== null || stickerOpen}
               place={wantPlace}
               onPoll={() => setPoll(poll ? null : ["", ""])}
-              onSticker={() => (sticker ? setSticker(null) : setStickerOpen((was) => !was))}
+              onSticker={() => (sticker ? setSticker(null) : !isPlusMe ? setPlusOnly(true) : setStickerOpen((was) => !was))}
               onPlace={() => (wantPlace ? clearPlace() : setWantPlace(true))}
             />
           )}
@@ -1012,6 +1015,14 @@ export default function Compose() {
         }}
         onLibrary={() => void pickImage()}
       />
+      <StickerPlusOnly
+        open={plusOnly}
+        onClose={() => setPlusOnly(false)}
+        onSubscribe={() => {
+          setPlusOnly(false);
+          router.push("/subscribe" as never);
+        }}
+      />
       </View>
       </View>
     </View>
@@ -1190,9 +1201,42 @@ function ExtrasMenu(props: {
     <View style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,.7)" }}>
       <BlurView intensity={40} tint="light" style={{ flexDirection: "row", gap: 6, padding: 6, backgroundColor: "rgba(255,255,255,.25)" }}>
         {props.text ? one(props.poll, "تصويت", <PollIcon size={16} color={tint(props.poll)} />, props.onPoll) : null}
-        {props.text ? one(props.sticker, "ملصق", <StickerIcon size={16} color={tint(props.sticker)} />, props.onSticker) : null}
+        {props.text ? one(props.sticker, "ستيكر", <StickerIcon size={16} color={tint(props.sticker)} />, props.onSticker) : null}
         {one(props.place, "أضف موقعك", <PinIcon size={16} color={tint(props.place)} />, props.onPlace)}
       </BlurView>
     </View>
+  );
+}
+
+/**
+ * الستيكرُ في اللحظة لمشتركي آثار+ (القاعدة ٥٧٣) — **بقرار المالك**: غيرُ المشترك يضغط «ستيكر» فتُفتح نافذةٌ
+ * تقول لمن هو، وبابُ الاشتراك. والخادمُ يردّه بالنصّ نفسه، فالنافذةُ دعوةٌ لا حارس.
+ */
+function StickerPlusOnly({ open, onClose, onSubscribe }: { open: boolean; onClose: () => void; onSubscribe: () => void }) {
+  return (
+    <Modal visible={open} transparent animationType="fade" supportedOrientations={ORIENTATIONS} onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,12,18,.6)", alignItems: "center", justifyContent: "center", padding: 22 }}>
+        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 400, borderRadius: 26, backgroundColor: "#FBF8F2", padding: 22, alignItems: "center" }}>
+          <View style={{ width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center", backgroundColor: "#FCEFD2", borderWidth: 2, borderColor: "#F3DDA6" }}>
+            <StickerIcon size={28} color="#C98A12" />
+          </View>
+          <Text style={{ color: "#0E1A24", fontSize: 19, fontWeight: "800", marginTop: 12, textAlign: "center" }}>حصرياً لمشتركي آثار+</Text>
+          <Text style={{ color: "#5C6670", fontSize: 14, textAlign: "center", lineHeight: 23, marginTop: 8 }}>
+            الستيكر على لحظاتك ميزةٌ لمشتركي آثار+. اشترك وأضف ستيكر على لحظاتك وتعليقاتك ومحادثاتك.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onSubscribe}
+            style={{ alignSelf: "stretch", flexDirection: "row", gap: 8, marginTop: 16, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: "#1E2328" }}
+          >
+            <SparkIcon size={16} color="#F6B93B" />
+            <Text style={{ color: "#F6B93B", fontSize: 15.5, fontWeight: "800" }}>زيارة صفحة الاشتراك</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onClose} style={{ alignSelf: "stretch", marginTop: 10, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#C9A15A" }}>
+            <Text style={{ color: "#0E1A24", fontSize: 15.5, fontWeight: "800" }}>ليس الآن</Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }

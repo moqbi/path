@@ -197,13 +197,15 @@ export async function createMoment(userId: string, input: MomentInput) {
   }
   await guard([text, input.place, ...poll].filter(Boolean).join("\n"));
   /*
-    الملصقُ على اللحظة النصّيّة (القاعدة ٥٦٧) بشروطه في التعليق: آثار+ أو مجموعةٌ مملوكة. وبلا
-    نصٍّ تُكتب «ملصق» كالتعليق (القاعدة ٢٩١): نسخةٌ قديمة ترسم الخاطرةَ نصّاً لا قالباً فارغاً.
+    الستيكرُ على اللحظة النصّيّة (القاعدتان ٥٦٧ و٥٧٣) لمشتركي آثار+ وحدهم — **بقرار المالك**، وأضيقُ من
+    التعليق: مجموعةٌ مملوكة بالنقاط لا تكفي هنا. ثمّ شروطُ الملصق نفسه. وبلا نصٍّ تُكتب «ملصق» كالتعليق
+    (القاعدة ٢٩١): نسخةٌ قديمة ترسم الخاطرةَ نصّاً لا قالباً فارغاً.
   */
   let stickerId: string | null = null;
   if (input.stickerId) {
     const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
     if (!textOnly) throw badRequest("الملصق على اللحظة النصية");
+    if (!me.isPlus) throw forbidden("الستيكر في اللحظات لمشتركي آثار+");
     stickerId = await assertSticker(userId, input.stickerId);
   }
   if (input.kind === "PLACE" && (input.lat === undefined || input.lng === undefined)) {
