@@ -432,7 +432,9 @@ export default function Compose() {
           square: anyPhoto ? true : undefined,
           portrait: anyPhoto ? true : undefined,
           musicUrl: kind === "MUSIC" ? musicUrl.trim() : undefined,
-          poll: poll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
+          // الاستطلاعُ والملصقُ على اللحظة النصّيّة وحدها: صورةٌ أُضيفت بعدهما تُخفيهما ولا تُرسلهما —
+          // كان الاستطلاعُ المخفيّ يُرسل فيردّه الخادم «الاستطلاع على اللحظة النصية».
+          poll: poll && canPoll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
           stickerId: sticker && canPoll ? sticker.id : undefined,
           pollDays: poll ? pollDays : undefined,
           with: withIds.length ? withIds : undefined,
