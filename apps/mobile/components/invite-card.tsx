@@ -56,7 +56,7 @@ export function InviteCard() {
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text style={{ color: colors.ink, fontSize: 19, fontWeight: "800" }}>ادعُ أصحابك</Text>
           <Text style={{ color: colors.ink2, fontSize: 14, lineHeight: 23 }}>
-            باقي أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.
+            آثار أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.
           </Text>
         </View>
       </View>
