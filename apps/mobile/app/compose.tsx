@@ -1,4 +1,7 @@
 import { Spinner } from "../components/spinner";
+import { BlurView } from "expo-blur";
+import { StickerImage, StickerPanel } from "../components/sticker-panel";
+import { useStickers } from "../lib/stickers";
 import { useContentWidth } from "../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { useKeyboardInset } from "../lib/keyboard";
@@ -13,7 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
 import { AudienceDock, AudienceFaces, audienceViewers } from "../components/audience-dock";
-import { CloseIcon, LockIcon, PinIcon, PlayIcon, PlusIcon, WithIcon } from "../components/icons";
+import { CloseIcon, LockIcon, PinIcon, PlayIcon, PlusIcon, PollIcon, StickerIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { quietFix } from "../lib/quiet-fix";
 import { uploadFile, uploadMomentVideo } from "../lib/upload";
@@ -91,7 +94,12 @@ export default function Compose() {
   const plus = useSession((state) => Boolean(state.me?.isPlus));
   // والاستطلاعُ على اللحظة بلا صورٍ ولا مقاطع — نصٌّ وحده (القاعدة ٥٤٢).
   const [items, setItems] = useState<Item[]>([]);
-  const canPoll = useSession((state) => Boolean(state.me?.canGroups)) && (kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0));
+  // الاستطلاعُ للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده — ومعه الملصق.
+  const canPoll = kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0);
+  const isPlusMe = useSession((state) => Boolean(state.me?.isPlus));
+  const [sticker, setSticker] = useState<{ id: string; mediaId: string } | null>(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const stickerPacks = useStickers(stickerOpen || sticker !== null);
   const [poll, setPoll] = useState<string[] | null>(null);
   const [pollDays, setPollDays] = useState<number>(POLL_DAYS_DEFAULT);
   const pollReady = !poll || poll.filter((option) => option.trim()).length >= 2;
@@ -382,10 +390,10 @@ export default function Compose() {
     (kind === "MUSIC"
       ? musicUrl.trim().length > 6
       : kind === "THOUGHT"
-        ? text.trim().length > 0 && pollReady
+        ? (text.trim().length > 0 || (sticker !== null && !poll)) && pollReady
         : kind === "PLACE"
           ? !!fix
-          : items.length > 0 || (text.trim().length > 0 && pollReady)) &&
+          : items.length > 0 || ((text.trim().length > 0 || (sticker !== null && !poll)) && pollReady)) &&
     (audience !== "EXCEPT" || except !== null);
 
   async function publish() {
@@ -423,6 +431,7 @@ export default function Compose() {
           portrait: anyPhoto ? true : undefined,
           musicUrl: kind === "MUSIC" ? musicUrl.trim() : undefined,
           poll: poll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
+          stickerId: sticker && canPoll ? sticker.id : undefined,
           pollDays: poll ? pollDays : undefined,
           with: withIds.length ? withIds : undefined,
           audience: audience === "CIRCLE" || audience === "PICKED" || audience === "EXCEPT" ? audience : "GROUP",
@@ -462,7 +471,7 @@ export default function Compose() {
   /*
     الإغلاقُ يسأل إن كان فيها ما يضيع (القاعدة ٤٩٩): كلامٌ أو صورةٌ أو مقطعٌ أو رابطٌ أو استطلاع.
   */
-  const typed = !!(text.trim() || musicUrl.trim() || items.length || poll);
+  const typed = !!(text.trim() || musicUrl.trim() || items.length || poll || sticker);
   function close() {
     if (busy) return;
     const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -736,7 +745,41 @@ export default function Compose() {
           )}
 
           {canPoll ? (
-            <PollEditor poll={poll} onChange={setPoll} days={pollDays} onDays={setPollDays} />
+            <>
+              {/* استطلاعٌ وملصق جنباً إلى جنب في قائمةٍ زجاجيّة (القاعدة ٥٦٧). */}
+              <ExtrasMenu
+                poll={poll !== null}
+                sticker={sticker !== null || stickerOpen}
+                onPoll={() => setPoll(poll ? null : ["", ""])}
+                onSticker={() => (sticker ? setSticker(null) : setStickerOpen((was) => !was))}
+              />
+              {sticker ? (
+                <View style={{ alignSelf: "flex-start", marginTop: 10 }}>
+                  <StickerImage mediaId={sticker.mediaId} size={96} />
+                  <Pressable
+                    accessibilityLabel="احذف الملصق"
+                    onPress={() => setSticker(null)}
+                    hitSlop={8}
+                    style={{ position: "absolute", top: -6, left: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.night, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <CloseIcon size={12} color="#fff" />
+                  </Pressable>
+                </View>
+              ) : stickerOpen ? (
+                <View style={{ marginTop: 10 }}>
+                  <StickerPanel
+                    tone="light"
+                    isPlus={isPlusMe}
+                    onPick={(id) => {
+                      const found = stickerPacks.data?.packs.flatMap((pack) => pack.stickers).find((one) => one.id === id);
+                      if (found) setSticker(found);
+                      setStickerOpen(false);
+                    }}
+                  />
+                </View>
+              ) : null}
+              {poll ? <PollEditor poll={poll} onChange={setPoll} days={pollDays} onDays={setPollDays} /> : null}
+            </>
           ) : null}
 
           {/* الموقع: إجباريٌّ في لحظة المكان، اختياريٌّ في اللحظة والصورة. */}
@@ -1015,17 +1058,7 @@ function PollEditor({
   days: number;
   onDays: (days: number) => void;
 }) {
-  if (!poll) {
-    return (
-      <Pressable
-        onPress={() => onChange(["", ""])}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card }}
-      >
-        <PlusIcon size={15} color={colors.ink2} />
-        <Text style={{ color: colors.ink2, fontSize: 13, fontWeight: "600" }}>أضف استطلاعاً</Text>
-      </Pressable>
-    );
-  }
+  if (!poll) return null;
 
   const set = (index: number, value: string) =>
     onChange(poll.map((option, at) => (at === index ? value.slice(0, POLL_OPTION_MAX) : option)));
@@ -1090,6 +1123,40 @@ function PollEditor({
           <Text style={{ color: colors.clayInk, fontSize: 12.5, fontWeight: "700" }}>خيار</Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * «استطلاع» و«ملصق» جنباً إلى جنب في قائمةٍ زجاجيّة (القاعدة ٥٦٧) — **بقرار المالك**: كان
+ * زرَّ «أضف استطلاعاً» وحده وللمشرف. والمفتوحُ منهما بلون اللمسة، وضغطُه ثانيةً يُزيله.
+ */
+function ExtrasMenu({ poll, sticker, onPoll, onSticker }: { poll: boolean; sticker: boolean; onPoll: () => void; onSticker: () => void }) {
+  const one = (on: boolean, label: string, icon: React.ReactNode, onPress: () => void) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityState={{ selected: on }}
+      style={{
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        height: 44,
+        borderRadius: 14,
+        backgroundColor: on ? colors.clay : "rgba(255,255,255,.55)",
+      }}
+    >
+      {icon}
+      <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13.5, fontWeight: "700" }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,.7)" }}>
+      <BlurView intensity={40} tint="light" style={{ flexDirection: "row", gap: 6, padding: 6, backgroundColor: "rgba(255,255,255,.25)" }}>
+        {one(poll, "استطلاع", <PollIcon size={17} color={poll ? colors.onBrand : colors.clay} />, onPoll)}
+        {one(sticker, "ملصق", <StickerIcon size={17} color={sticker ? colors.onBrand : colors.clay} />, onSticker)}
+      </BlurView>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { StickerImage } from "./sticker-panel";
 import { TagSpans } from "./tag-text";
 import { PulseRing } from "./pulse-ring";
 import { mentionPeople } from "../lib/mentions";
@@ -616,7 +617,13 @@ export function MomentCard({
           // بطاقةٌ تدعو وتقول الحال، واللعبُ على الطاولة بملء الشاشة (القاعدة ٥٤٥).
           <GameCard momentId={moment.id} initial={moment.game} />
         ) : null}
-        {memoryEvent || moment.kind === "MOOD" ? null : moment.recapYear && moment.text ? (
+        {moment.sticker ? (
+          // ملصقُ اللحظة (القاعدة ٥٦٧) بلا قالبٍ تحته — كالملصق في التعليق.
+          <View style={{ marginBottom: 8, alignSelf: "flex-start" }}>
+            <StickerImage mediaId={moment.sticker.mediaId} size={120} />
+          </View>
+        ) : null}
+        {memoryEvent || moment.kind === "MOOD" || (moment.sticker && moment.text === "ملصق") ? null : moment.recapYear && moment.text ? (
           <RecapBlock text={moment.text} />
         ) : moment.text ? (
           DEV_FEATURES ? (

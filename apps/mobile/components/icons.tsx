@@ -127,6 +127,13 @@ export const TagIcon = ({ size = 20, color = "currentColor" }: Props) => (
   </Svg>
 );
 
+/** الاستطلاع: ثلاثةُ أشرطةٍ بأطوالٍ مختلفة (القاعدة ٥٦٧). */
+export const PollIcon = ({ size = 20, color = "currentColor" }: Props) => (
+  <Svg {...stroke(size, color)}>
+    <Path d="M5 6.5h9M5 12h14M5 17.5h6" />
+  </Svg>
+);
+
 /** النقاط: قرصٌ بحرفٍ في وسطه — عملة المتجر. */
 export const CoinIcon = ({ size = 20, color = "currentColor" }: Props) => (
   <Svg {...stroke(size, color)}>
