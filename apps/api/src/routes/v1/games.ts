@@ -6,6 +6,8 @@ import { requireActive, requireAuth, me } from "../../middleware/auth";
 import { rateLimitUser } from "../../middleware/rate-limit";
 import * as games from "../../services/games";
 import { announceGame } from "../../services/game-live";
+import { gameStats } from "../../services/game-stats";
+import { notFound } from "../../lib/errors";
 
 const byId = z.object({ id: cuid });
 const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO"] as const;
@@ -36,6 +38,14 @@ export const gameRoutes = new Hono()
   .post("/", requireActive, rateLimitUser(30, 3600), zValidator("json", z.object({ kind: z.enum(KINDS) })), async (c) =>
     c.json(await games.startGame(me(c), c.req.valid("json").kind), 201),
   )
+
+  // إحصاءاتُ الألعاب (القاعدة ٥٥١) — لصاحبها ولأصدقائه، و`me` للقارئ نفسه. قبل `/:id`.
+  .get("/stats/:userId", async (c) => {
+    const raw = c.req.param("userId");
+    const target = raw === "me" ? me(c) : cuid.safeParse(raw).success ? raw : null;
+    if (!target) throw notFound();
+    return c.json(await gameStats(me(c), target));
+  })
 
   .get("/:id", zValidator("param", byId), async (c) => c.json(await games.getGame(me(c), c.req.valid("param").id)))
 

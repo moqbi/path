@@ -14,6 +14,7 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ProfileHead } from "../../components/profile-head";
 import { MyInterests } from "../../components/interests-sheet";
+import { GamesLine } from "../../components/game-stats-sheet";
 import { Spot } from "../../components/spot";
 import { COVER_HEIGHT, CoverLayer, StretchCover, useStretch } from "../../components/cover";
 import { useTabTop } from "../../lib/tab-top";
@@ -363,6 +364,8 @@ export function Me() {
                 {/* «اهتماماتي» في موضع سطر ملفّ الصديق (القاعدة ٣٨٢). */}
                 <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
                   <MyInterests count={me.interests?.length ?? 0} />
+                  {/* إحصاءاتُ الألعاب (القاعدة ٥٥١) — لا تُرسم لمن لم يلعب. */}
+                  <GamesLine userId={me.id} name={me.name} self />
                 </View>
               </>
             ) : (

@@ -14,6 +14,7 @@ import { EditProfileSheet } from "./edit-sheet";
 import { ProfileCover } from "./cover";
 import { ProfileShell } from "./shell";
 import { StatLine } from "./stat-line";
+import { GameStats } from "@/components/game-stats";
 import { MarqueeName } from "@/components/marquee-name";
 import { Accessories } from "./accessories";
 import { coverStyle, NameTag } from "@/components/ui";
@@ -231,6 +232,8 @@ export default async function ProfilePage({
 
             {/* سطرٌ واحد كالجوّال (القاعدة ٢٩٣) — بقرار المالك. */}
             <StatLine moments={moments.length} friends={ids.length} sent={sentGifts + stickerSent} got={gotGifts + stickerGot} />
+            {/* إحصاءاتُ الألعاب (القاعدة ٥٥١). */}
+            <GameStats viewerId={user.id} userId={user.id} name={user.name} />
           </>
         }
         actions={

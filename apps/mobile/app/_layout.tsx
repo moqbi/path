@@ -38,6 +38,7 @@ import { GamesSheet } from "../components/games-sheet";
 import { AddSheet, openAddSheet } from "../components/add-sheet";
 import { SearchSheet } from "../components/search-sheet";
 import { InterestsSheet } from "../components/interests-sheet";
+import { GameStatsSheet } from "../components/game-stats-sheet";
 import { BadgeSheet } from "../components/badge-sheet";
 import { FacesSheet } from "../components/faces";
 import { CommentReactSheet } from "../components/comment-react-sheet";
@@ -459,6 +460,7 @@ function Gate() {
     <AddSheet />
     <SearchSheet />
     <InterestsSheet />
+    <GameStatsSheet />
     <BadgeSheet />
     <FacesSheet />
     <CommentReactSheet />

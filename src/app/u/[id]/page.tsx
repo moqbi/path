@@ -4,6 +4,7 @@ import { withFaces } from "@/lib/faces";
 import { LinkedText } from "@/components/linked-text";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
+import { GameStats } from "@/components/game-stats";
 import { prisma } from "@/lib/db";
 import { circleIds, mutualCount } from "@/lib/circle";
 import { blockedWith, visibleWhere } from "@/lib/visibility";
@@ -308,6 +309,13 @@ export default async function FriendProfilePage({
             </>
           )}
         </ProfileHead>
+
+        {/* ألعابُه هو (القاعدة ٥٥١) — للصديق وحده، والخادمُ يقرّر. */}
+        {friend ? (
+          <div className="px-5">
+            <GameStats viewerId={viewer.id} userId={person.id} name={person.name} />
+          </div>
+        ) : null}
 
         <div className="px-5">
           {shown.length === 0 ? (
