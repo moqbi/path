@@ -8,6 +8,7 @@ import { guard } from "../lib/moderation";
 import { blockedWith, canInteract, canReachMoment, canSeeMoment, circleIds, moderatorReach } from "./visibility";
 import { answersFor, COMMENT_EXTRA } from "./feed";
 import { dropMedia, posterFor, squareMomentPhoto } from "./media";
+import { pushBatched } from "./push-batch";
 import { push } from "./push";
 import { canRunGroups } from "./groups";
 import { assertSticker, STICKER_TEXT } from "./stickers";
@@ -573,14 +574,21 @@ export async function react(
     const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const face = input.kind === "CUSTOM" ? (emoji ?? "") : (REACTION_EMOJI[input.kind] ?? "");
     const gist = await momentGist(momentId);
-    void push({
-      userId: moment.authorId,
-      kind: "REACTION",
-      title: `${who?.name ?? "صديقك"} تفاعل مع لحظتك ${face}`.trim(),
-      body: gist.text ? `على ${gist.text}` : "اضغط لتراها",
-      path: `/m/${momentId}`,
-      image: gist.image ?? moment.mediaId,
-    });
+    // مجمّعة (القاعدة ٥٦٥): الأوّلُ في الحال، وما بعده في خمس دقائق تنبيهٌ واحد.
+    pushBatched(
+      `r:${moment.authorId}:${momentId}`,
+      {
+        userId: moment.authorId,
+        kind: "REACTION",
+        title: `${who?.name ?? "صديقك"} تفاعل مع لحظتك ${face}`.trim(),
+        body: gist.text ? `على ${gist.text}` : "اضغط لتراها",
+        path: `/m/${momentId}`,
+        image: gist.image ?? moment.mediaId,
+      },
+      who?.name ?? "صديقك",
+      face,
+      "تفاعلوا مع لحظتك",
+    );
   }
 
   return { reacted: true };
@@ -1007,13 +1015,19 @@ export async function reactComment(userId: string, commentId: string, input: { k
       void prisma.user
         .findUnique({ where: { id: userId }, select: { name: true } })
         .then((who) =>
-          push({
-            userId: comment.userId,
-            kind: "REACTION",
-            title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
-            body: comment.body.slice(0, 120),
-            path: `/m/${comment.momentId}`,
-          }),
+          pushBatched(
+            `cr:${comment.userId}:${commentId}`,
+            {
+              userId: comment.userId,
+              kind: "REACTION",
+              title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
+              body: comment.body.slice(0, 120),
+              path: `/m/${comment.momentId}`,
+            },
+            who?.name ?? "صديقك",
+            face,
+            "تفاعلوا مع تعليقك",
+          ),
         )
         .catch(() => undefined);
     }

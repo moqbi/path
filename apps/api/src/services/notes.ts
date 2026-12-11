@@ -1,3 +1,4 @@
+import { pushBatched } from "./push-batch";
 import { prisma } from "@athar/db";
 import { guard } from "../lib/moderation";
 import { badRequest, notFound } from "../lib/errors";
@@ -192,13 +193,20 @@ export async function react(userId: string, noteId: string, kind: "SMILE" | "LAU
   });
   if (kind && !before?.reactedAt) {
     const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
-    void push({
-      userId: note.authorId,
-      kind: "REACTION",
-      title: "تفاعل جديد على نوتك",
-      body: `${who?.name ?? "صديق"} تفاعل مع نوتك`,
-      path: "/circle",
-    });
+    pushBatched(
+      `nr:${note.authorId}:${noteId}`,
+      {
+        userId: note.authorId,
+        kind: "REACTION",
+        title: "تفاعل جديد على نوتك",
+        body: `${who?.name ?? "صديق"} تفاعل مع نوتك`,
+        path: "/circle",
+      },
+      who?.name ?? "صديق",
+      "",
+      "تفاعلوا مع نوتك",
+      "اضغط لتراها",
+    );
   }
   return { reaction: kind };
 }

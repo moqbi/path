@@ -1,5 +1,5 @@
 import { Spinner } from "../components/spinner";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { usePullLogo } from "../components/logo-refresh";
 import { useBarSpace } from "../components/glass-bar";
 import { scrolled } from "../lib/scrolled";
@@ -42,10 +42,11 @@ function go(href: string): string | null {
 /** الشرائح والتجميع بأعيانها من `src/app/notifications/page.tsx`. */
 const FILTERS = [
   { key: "", label: "الكل" },
-  { key: "reactions", label: "التفاعلات" },
-  { key: "comments", label: "التعليقات" },
-  { key: "tags", label: "الإشارات" },
-  { key: "messages", label: "الرسائل" },
+  { key: "reactions", label: "تفاعلات" },
+  { key: "comments", label: "تعليقات وردود" },
+  { key: "tags", label: "إشارات" },
+  { key: "requests", label: "طلبات" },
+  { key: "messages", label: "رسائل" },
   /*
     «آثار»: ما يأتي من التطبيق نفسه لا من صديق — جديدُ المتجر وما كان
     لفترةٍ محدودة، وما يُضاف بعدها من أخبار. خبرُ المتجر بين تفاعلات
@@ -58,6 +59,7 @@ const OF: Record<string, Note["kind"][]> = {
   reactions: ["REACTION"],
   comments: ["COMMENT"],
   tags: ["TAG"],
+  requests: ["FRIEND"],
   messages: ["MESSAGE"],
   athar: ["STORE"],
 };
@@ -93,7 +95,7 @@ function KindBadge({ note }: { note: Note }) {
       }}
     >
       {note.kind === "REACTION" ? (
-        <ReactionGlyph kind={note.reaction ?? "SMILE"} emoji={note.emoji} size={12} />
+        <ReactionGlyph kind={note.faces?.[0]?.reaction ?? note.reaction ?? "SMILE"} emoji={note.faces?.[0]?.emoji ?? note.emoji} size={12} />
       ) : note.kind === "TAG" ? (
         <TagIcon size={11} color={style.ink} />
       ) : note.kind === "FRIEND" ? (
@@ -134,6 +136,10 @@ export default function Notifications() {
   */
   const client = useQueryClient();
   const loadedAt = notes.dataUpdatedAt;
+  // آخرُ قراءةٍ كما كانت ساعةَ فُتحت الشاشة — لا تتبدّل مع الختم الذي يليها.
+  const seenAt = notes.data?.seenAt;
+  const seenRef = useRef<number | null>(null);
+  if (seenRef.current === null && notes.data) seenRef.current = seenAt ? new Date(seenAt).getTime() : notes.data.notes.some((n) => n.people) ? 0 : null;
   useFocusEffect(
     useCallback(() => {
       client.setQueryData(keys.noteCount, { unseen: 0 });
@@ -151,7 +157,11 @@ export default function Notifications() {
   const [swiping, setSwiping] = useState(false);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const dropOne = useMutation({
-    mutationFn: (id: string) => api(`/v1/notifications/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    // الصفُّ المجمّع يُحذف بمعرّفاته كلّها (القاعدة ٥٦٥)، والمفردُ بمعرّفه.
+    mutationFn: (note: Note) =>
+      note.ids && note.ids.length > 1
+        ? api("/v1/notifications/dismiss", { method: "POST", body: JSON.stringify({ ids: note.ids }) })
+        : api(`/v1/notifications/${encodeURIComponent(note.id)}`, { method: "DELETE" }),
     onSettled: () => void client.invalidateQueries({ queryKey: keys.notes }),
   });
   const dropAll = useMutation({
@@ -171,20 +181,27 @@ export default function Notifications() {
       },
     ]);
 
+  const fresh = (note: Note) => seenRef.current !== null && new Date(note.at).getTime() > seenRef.current;
+
   const days = useMemo(() => {
     const all = (notes.data?.notes ?? []).filter((note) => !gone.has(note.id));
     const kinds = filter ? OF[filter] : undefined;
     const shown = kinds ? all.filter((note) => kinds.includes(note.kind)) : all;
 
+    /*
+      «جديد» ما جاء بعد آخر فتحٍ للتبويب (القاعدة ٥٦٥) — يُقرأ من الخادم قبل أن يختمه هذا الفتح،
+      فيبقى جديداً ما دامت الشاشةُ مفتوحة. ثمّ الأيامُ كما كانت.
+    */
+    const seen = seenRef.current;
     const out: { title: string; data: Note[] }[] = [];
     for (const note of shown) {
-      const label = dayLabel(new Date(note.at));
+      const label = seen !== null && new Date(note.at).getTime() > seen ? "جديد" : dayLabel(new Date(note.at));
       const last = out.at(-1);
       if (last && last.title === label) last.data.push(note);
       else out.push({ title: label, data: [note] });
     }
     return out;
-  }, [notes.data, filter, gone]);
+  }, [notes.data, filter, gone, seenAt]);
 
   return (
     <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
@@ -265,9 +282,9 @@ export default function Notifications() {
             <SwipeRow
               onDelete={() => {
                 setGone((was) => new Set(was).add(item.id));
-                dropOne.mutate(item.id);
+                dropOne.mutate(item);
               }}
-              surface={colors.card}
+              surface={fresh(item) ? colors.claySoft : colors.card}
               onSwiping={setSwiping}
               confirmLabel="حذف الإشعار"
               icons={{ delete: <TrashIcon size={22} color="#fff" /> }}
@@ -278,12 +295,22 @@ export default function Notifications() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 12,
-                backgroundColor: colors.card,
+                backgroundColor: fresh(item) ? colors.claySoft : colors.card,
                 padding: 12,
               }}
             >
-              <View>
-                {item.person ? (
+              <View style={{ width: 48, height: 48 }}>
+                {item.person && (item.people?.length ?? 0) > 1 ? (
+                  // صورتان متراكبتان لمن جُمعوا: الأحدثُ في الأمام.
+                  <>
+                    <View style={{ position: "absolute", top: 0, right: 0 }}>
+                      <Avatar name={item.people![1].name} size={34} mediaId={item.people![1].avatarMediaId} />
+                    </View>
+                    <View style={{ position: "absolute", bottom: 0, left: 0, borderRadius: 20, borderWidth: 2, borderColor: fresh(item) ? colors.claySoft : colors.card }}>
+                      <Avatar name={item.people![0].name} size={34} mediaId={item.people![0].avatarMediaId} />
+                    </View>
+                  </>
+                ) : item.person ? (
                   <Avatar
                     name={item.person.name}
                     size={44}
@@ -317,19 +344,34 @@ export default function Notifications() {
 
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
-                  style={{ color: colors.ink, fontSize: 13.5, lineHeight: 21, textAlign: "right" }}
+                  style={{ color: colors.ink, fontSize: 13.5, lineHeight: 21, textAlign: "right", fontWeight: fresh(item) ? "700" : "400" }}
                   numberOfLines={2}
                 >
                   {item.text}
                 </Text>
+                {item.quote && item.kind !== "MESSAGE" ? (
+                  <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 2, textAlign: "right" }} numberOfLines={1}>
+                    {`“${item.quote}”`}
+                  </Text>
+                ) : null}
                 <Text style={{ color: colors.faint, fontSize: 11, marginTop: 2, textAlign: "right" }}>
                   {relative(new Date(item.at))}
                 </Text>
               </View>
 
-              {item.thumb ? (
+              {(item.faces?.length ?? 0) > 1 ? (
+                // وجوهُ التفاعل المختلفة متراكبةً كما في المرجع (القاعدة ٥٦٥).
+                <View style={{ flexDirection: "row" }}>
+                  {item.faces!.map((face, index) => (
+                    <View key={`${face.reaction}${face.emoji ?? ""}`} style={{ marginLeft: index ? -6 : 0 }}>
+                      <ReactionGlyph kind={face.reaction} emoji={face.emoji} size={22} />
+                    </View>
+                  ))}
+                </View>
+              ) : item.thumb ? (
                 <MediaImage mediaId={item.thumb} style={{ width: 44, height: 44, borderRadius: 12 }} />
               ) : null}
+              {fresh(item) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.live }} /> : null}
             </Pressable>
             </SwipeRow>
             </View>

@@ -387,10 +387,19 @@ export type Note = {
   emoji?: string | null;
   reaction?: string;
   thumb?: string | null;
+  /** صفٌّ مجمّع (القاعدة ٥٦٥) — خادمٌ قبلها لا يرسلها، فيُقرأ الصفُّ مفرداً. */
+  quote?: string | null;
+  people?: { id: string; name: string; avatarMediaId: string | null }[];
+  count?: number;
+  faces?: { reaction: string; emoji: string | null }[];
+  ids?: string[];
 };
 
 export const useNotes = () =>
-  useQuery({ queryKey: keys.notes, queryFn: () => api<{ notes: Note[] }>("/v1/notifications") });
+  useQuery({
+    queryKey: keys.notes,
+    queryFn: () => api<{ notes: Note[]; seenAt?: string | null }>("/v1/notifications?grouped=1"),
+  });
 
 export const useNoteCount = () =>
   useQuery({
