@@ -171,6 +171,7 @@ input { font: inherit; }
 .board-wrap { margin: 2px auto; width: min(100%, 460px); }
 .board { width: 100%; display: block; filter: drop-shadow(0 16px 26px rgba(80,45,10,.38)); }
 .felt-title { font-size: 19px; font-weight: 800; fill: #f6d49a; }
+.deck-count { font-size: 13px; font-weight: 900; fill: #5a3315; }
 .piece { transition: transform .45s cubic-bezier(.3,1.25,.5,1); cursor: pointer; }
 .ring { fill: none; stroke: #fff; stroke-width: 2.4; stroke-dasharray: 4 3; animation: ringSpin 3s linear infinite; transform-box: fill-box; transform-origin: center; }
 .ring.solid { stroke-dasharray: none; animation: none; }

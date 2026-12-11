@@ -6,27 +6,40 @@ import { Card } from "../cards";
 import type { Game, JackMove } from "../types";
 
 /**
- * جاكارو على طاولةٍ حقيقيّة: إطارٌ خشبيّ وجوخٌ أخضر وثقوبٌ محفورة وكراتٌ زجاجيّة تنزلق بين
- * الثقوب، والأوراقُ مروحةٌ في اليد. **القواعدُ على الخادم**: الحركاتُ لكلّ ورقة تصل منه.
+ * جاكارو على طاولةٍ بشكل X (القاعدة ٥٧٢) — **بقرار المالك**: أربعُ أذرعٍ إلى الزوايا، والمسارُ يدور
+ * حولها؛ لكلّ ذراعٍ صفٌّ داخليّ ثمّ جانبٌ خارج ثمّ طرفٌ ثمّ جانبٌ راجع (١٦ ثقباً، ٦٤ في الدورة).
+ * البدايةُ في رأس الطرف، والبيتُ على محور الذراع من منتصف طرفه، والساحةُ ماسةٌ بجانبه، وشعارُ آثار
+ * محفورٌ في الوسط. **القواعدُ على الخادم**: الحركاتُ لكلّ ورقة تصل منه، والرسمُ هنا وحده.
  */
 export { JACK_COLORS } from "../palette";
 import { JACK_COLORS } from "../palette";
 const TEAM_NAMES = ["الكهرماني والأخضر", "الأزرق والمرجاني"];
 const START = [8, 24, 40, 56];
-const RING: [number, number][] = [];
-for (let x = 0; x <= 16; x++) RING.push([x, 16]);
-for (let y = 15; y >= 0; y--) RING.push([16, y]);
-for (let x = 15; x >= 0; x--) RING.push([x, 0]);
-for (let y = 1; y <= 15; y++) RING.push([0, y]);
-const rot = ([x, y]: [number, number], k: number): [number, number] => {
-  let p: [number, number] = [x, y];
-  for (let i = 0; i < k; i++) p = [p[1], 16 - p[0]];
+type P = [number, number];
+const C = 20;
+const SIDE = 17 * C;
+const MID = SIDE / 2;
+const K = 0.37;
+// ربعُ اللون صفر (الذراعُ أسفل اليمين) بوحداتٍ حول المركز، والأذرعُ الأخرى دورانُه ٩٠° مع عقارب الساعة.
+const turn = ([x, y]: P, q: number): P => {
+  let p: P = [x, y];
+  for (let i = 0; i < q; i++) p = [-p[1], p[0]];
   return p;
 };
-const LANE = [0, 1, 2, 3].map((s) => ([[8, 15], [8, 14], [8, 13], [8, 12]] as [number, number][]).map((p) => rot(p, s)));
-const YARD = [0, 1, 2, 3].map((s) => ([[10.6, 13], [11.8, 13], [10.6, 14.2], [11.8, 14.2]] as [number, number][]).map((p) => rot(p, s)));
-const C = 20;
-const at = ([x, y]: [number, number]) => [x * C + C / 2, y * C + C / 2];
+const px = ([x, y]: P): P => [MID + x * K, MID + y * K];
+const CORNERS: P[] = [[228, 108], [395, 255], [255, 395], [108, 228]];
+const RING: P[] = [];
+for (let q = 0; q < 4; q++) {
+  const v = [...CORNERS.map((c) => turn(c, q)), turn(CORNERS[0], q + 1)];
+  for (let s = 0; s < 4; s++)
+    for (let k = 0; k < 4; k++) RING.push(px([v[s][0] + ((v[s + 1][0] - v[s][0]) * k) / 4, v[s][1] + ((v[s + 1][1] - v[s][1]) * k) / 4]));
+}
+const LANE = [0, 1, 2, 3].map((s) => [0.86, 0.73, 0.6, 0.47].map((f) => px(turn([325 * f, 325 * f], s))));
+const YARD_AT: P = [100, 350];
+const YARD = [0, 1, 2, 3].map((s) => ([[0, -50], [50, 0], [-50, 0], [0, 50]] as P[]).map(([dx, dy]) => px(turn([YARD_AT[0] + dx, YARD_AT[1] + dy], s))));
+const at = (p: P) => p;
+const pathOf = (pts: P[]) => `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+const TRACK = pathOf(RING);
 const whatOf = (card: string) => {
   const r = card.slice(0, -1);
   return r === "A" ? "أخرج · ١ · ١١" : r === "K" ? "أخرج · ١٣" : r === "J" ? "تبادل" : r === "4" ? "٤ للخلف" : r === "Q" ? "١٢" : "للأمام";
@@ -83,7 +96,7 @@ export function Jackaroo({ game }: { game: Game }) {
         : jack.burn ? "ما عندك حركة — اختر ورقة تحرقها"
           : card === null ? (jack.owner !== jack.turn ? "أنهيت أحجارك — تلعب بأحجار شريكك. اختر ورقة" : "دورك — اختر ورقة")
             : marble ? "اختر حجر خصم تبادله" : ui.choices ? "كم خطوة؟" : "الآن اختر حجراً يلمع";
-  const side = 17 * C;
+  const side = SIDE;
 
   return (
     <div className="game">
@@ -107,7 +120,13 @@ export function Jackaroo({ game }: { game: Game }) {
               <feColorMatrix values="0 0 0 0 .22  0 0 0 0 .11  0 0 0 0 .04  0 0 0 1.1 -.35" />
               <feComposite in2="SourceGraphic" operator="in" />
             </filter>
-            <radialGradient id="jfelt" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#c98d55" /><stop offset="1" stop-color="#a4683a" /></radialGradient>
+            <radialGradient id="jsand" cx="50%" cy="48%" r="72%"><stop offset="0" stop-color="#ecdcc0" /><stop offset=".7" stop-color="#dcc39f" /><stop offset="1" stop-color="#c9a77e" /></radialGradient>
+            {/* نقشُ سدوٍ خفيف: معيّناتٌ متداخلة بلون اللوح نفسه أغمق قليلاً */}
+            <pattern id="jsadu" width="18" height="18" patternUnits="userSpaceOnUse">
+              <path d="M9 1L17 9L9 17L1 9Z" fill="none" stroke="rgba(120,72,35,.12)" stroke-width="1" />
+              <path d="M9 6L12 9L9 12L6 9Z" fill="rgba(120,72,35,.08)" />
+            </pattern>
+            <radialGradient id="jvig" cx="50%" cy="50%" r="70%"><stop offset=".6" stop-color="#5a3315" stop-opacity="0" /><stop offset="1" stop-color="#5a3315" stop-opacity=".28" /></radialGradient>
             <radialGradient id="drill" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#2a160a" /><stop offset=".7" stop-color="#4a2a14" /><stop offset="1" stop-color="#6b3f1d" /></radialGradient>
             <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e1b17a" /><stop offset="1" stop-color="#6b3f1d" /></linearGradient>
             <linearGradient id="jback" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B93B" /><stop offset="1" stop-color="#FF7A5A" /></linearGradient>
@@ -121,33 +140,32 @@ export function Jackaroo({ game }: { game: Game }) {
             <image href={store.boardImg} x="0" y="0" width={side} height={side} preserveAspectRatio="xMidYMid slice" />
           ) : (
             <g>
+              {/* إطارٌ خشبيّ ولوحٌ رمليّ بنقشٍ خفيف، وفي وسطه علامةُ آثار محفورة (القاعدة ٥٧٢) */}
               <rect x="0" y="0" width={side} height={side} rx={C * 1.2} fill="url(#wood)" />
               <rect x="0" y="0" width={side} height={side} rx={C * 1.2} fill="#000" filter="url(#grain)" />
-              <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="url(#jfelt)" stroke="url(#rim)" stroke-width="2.5" />
-              <rect x={C * 0.32} y={C * 0.32} width={side - C * 0.64} height={side - C * 0.64} rx={C * 0.95} fill="#000" filter="url(#grain)" opacity=".7" />
-              {/* علامةُ آثار محفورةً في الخشب تحت الرزمة (القاعدة ٥٦٩) */}
-              <Engrave tone="wood" size={C * 5.2} x={side / 2 - C * 2.6} y={side / 2 - C * 2.9} />
+              <rect x={C * 0.5} y={C * 0.5} width={side - C} height={side - C} rx={C * 0.8} fill="url(#jsand)" stroke="url(#rim)" stroke-width="2.5" />
+              <rect x={C * 0.5} y={C * 0.5} width={side - C} height={side - C} rx={C * 0.8} fill="url(#jsadu)" />
+              <rect x={C * 0.5} y={C * 0.5} width={side - C} height={side - C} rx={C * 0.8} fill="url(#jvig)" />
+              <path d={TRACK} fill="rgba(120,70,35,.07)" stroke="rgba(120,70,35,.16)" stroke-width={C * 1.05} stroke-linejoin="round" />
+              <Engrave tone="wood" size={C * 4.6} x={MID - C * 2.3} y={MID - C * 2.3} />
             </g>
           )}
-          {LANE.map((lane, s) => {
-            const xs = lane.map((p) => at(p)[0]);
-            const ys = lane.map((p) => at(p)[1]);
-            return <rect key={`ch${s}`} x={Math.min(...xs) - C * 0.45} y={Math.min(...ys) - C * 0.45} width={Math.max(...xs) - Math.min(...xs) + C * 0.9} height={Math.max(...ys) - Math.min(...ys) + C * 0.9} rx={C * 0.45} fill={JACK_COLORS[s]} opacity=".5" stroke="rgba(60,30,10,.45)" stroke-width="1.5" />;
-          })}
-          {YARD.map((yard, s) => {
-            const xs = yard.map((p) => at(p)[0]);
-            const ys = yard.map((p) => at(p)[1]);
-            return <rect key={`pk${s}`} x={Math.min(...xs) - C * 0.7} y={Math.min(...ys) - C * 0.7} width={Math.max(...xs) - Math.min(...xs) + C * 1.4} height={Math.max(...ys) - Math.min(...ys) + C * 1.4} rx={C * 0.7} fill={JACK_COLORS[s]} fill-opacity=".35" stroke="rgba(60,30,10,.5)" stroke-width="2" />;
-          })}
-          {[2, 1, 0].map((k) => <rect key={`deck${k}`} x={side / 2 - C * 1.1 + k * C * 0.12} y={side / 2 - C * 1.9 - k * C * 0.12} width={C * 2.2} height={C * 3} rx={C * 0.3} fill="url(#jback)" stroke="#FDFCF8" stroke-width="1.5" />)}
-          <text x={side / 2} y={side / 2 + C * 1.9} text-anchor="middle" className="felt-title">جاكارو · الرزمة {ar(jack.deck)}</text>
+          {YARD.map((yard, s) => (
+            <polygon key={`pk${s}`} points={[yard[0], yard[1], yard[3], yard[2]].map(([x, y], k) => { const d = C * 0.85; const o = [[0, -d], [d, 0], [0, d], [-d, 0]][k]; return `${x + o[0]},${y + o[1]}`; }).join(" ")} fill={JACK_COLORS[s]} fill-opacity=".28" stroke={JACK_COLORS[s]} stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round" />
+          ))}
+          {LANE.map((lane, s) => (
+            <line key={`ch${s}`} x1={lane[0][0]} y1={lane[0][1]} x2={lane[3][0]} y2={lane[3][1]} stroke={JACK_COLORS[s]} stroke-opacity=".32" stroke-width={C * 0.95} stroke-linecap="round" />
+          ))}
+          {/* الرزمةُ في الفجوة اليمنى بعددها: الوسطُ للعلامة */}
+          {[2, 1, 0].map((k) => <rect key={`deck${k}`} x={MID + C * 5.85 + k * 1.6} y={MID + C * 0.15 - k * 1.6} width={C * 1.8} height={C * 2.5} rx={C * 0.25} fill="url(#jback)" stroke="#FDFCF8" stroke-width="1.5" />)}
+          <text x={MID + C * 6.75} y={MID + C * 1.65} text-anchor="middle" className="deck-count">{ar(jack.deck)}</text>
           {RING.map((p, idx) => {
             const [cx, cy] = at(p);
             const st = START.indexOf(idx);
-            return <circle key={`r${idx}`} cx={cx} cy={cy} r={C * 0.34} fill="url(#drill)" stroke={st >= 0 ? JACK_COLORS[st] : "rgba(255,225,180,.45)"} stroke-width={st >= 0 ? 2.5 : 1.2} />;
+            return <circle key={`r${idx}`} cx={cx} cy={cy} r={C * 0.34} fill="url(#drill)" stroke={st >= 0 ? JACK_COLORS[st] : "rgba(255,240,215,.7)"} stroke-width={st >= 0 ? 3 : 1.2} />;
           })}
           {LANE.map((lane, s) => lane.map((p, k) => { const [cx, cy] = at(p); return <circle key={`l${s}${k}`} cx={cx} cy={cy} r={C * 0.34} fill="url(#drill)" stroke={JACK_COLORS[s]} stroke-width="2" />; }))}
-          {YARD.map((yard, s) => yard.map((p, k) => { const [cx, cy] = at(p); return <circle key={`y${s}${k}`} cx={cx} cy={cy} r={C * 0.36} fill="url(#drill)" stroke="rgba(255,225,180,.35)" stroke-width="1" />; }))}
+          {YARD.map((yard, s) => yard.map((p, k) => { const [cx, cy] = at(p); return <circle key={`y${s}${k}`} cx={cx} cy={cy} r={C * 0.36} fill="url(#drill)" stroke="rgba(255,240,215,.6)" stroke-width="1" />; }))}
           {jack.marbles.map((row, s) =>
             row.map((m, i) => {
               const p = m.at === "yard" ? YARD[s][i] : m.at === "lane" ? LANE[s][m.k ?? 0] : RING[(START[s] + m.t) % 64];

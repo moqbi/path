@@ -153,6 +153,13 @@ export default function Compose() {
   const [sheet, setSheet] = useState<"with" | "viewers" | null>(null);
 
   const [wantPlace, setWantPlace] = useState(kind === "PLACE");
+  const clearPlace = () => {
+    setWantPlace(false);
+    setFix(null);
+    setGeoError(null);
+    setLocating(false);
+    setBrowsing(false);
+  };
   const [fix, setFix] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(kind === "PLACE");
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -768,15 +775,21 @@ export default function Compose() {
             </>
           )}
 
+          {/* تصويتٌ وملصقٌ وموقعٌ جنباً إلى جنب في صفٍّ زجاجيّ (القاعدة ٥٧١). والتصويتُ والملصقُ
+              على اللحظة النصّيّة وحدها، والموقعُ لكلّ لحظةٍ موقعُها اختياريّ. */}
+          {kind === "MUSIC" || kind === "PLACE" ? null : (
+            <ExtrasMenu
+              text={canPoll}
+              poll={poll !== null}
+              sticker={sticker !== null || stickerOpen}
+              place={wantPlace}
+              onPoll={() => setPoll(poll ? null : ["", ""])}
+              onSticker={() => (sticker ? setSticker(null) : setStickerOpen((was) => !was))}
+              onPlace={() => (wantPlace ? clearPlace() : setWantPlace(true))}
+            />
+          )}
           {canPoll ? (
             <>
-              {/* استطلاعٌ وملصق جنباً إلى جنب في قائمةٍ زجاجيّة (القاعدة ٥٦٧). */}
-              <ExtrasMenu
-                poll={poll !== null}
-                sticker={sticker !== null || stickerOpen}
-                onPoll={() => setPoll(poll ? null : ["", ""])}
-                onSticker={() => (sticker ? setSticker(null) : setStickerOpen((was) => !was))}
-              />
               {sticker ? (
                 <View style={{ alignSelf: "flex-start", marginTop: 10 }}>
                   <StickerImage mediaId={sticker.mediaId} size={96} />
@@ -807,15 +820,7 @@ export default function Compose() {
           ) : null}
 
           {/* الموقع: إجباريٌّ في لحظة المكان، اختياريٌّ في اللحظة والصورة. */}
-          {kind === "MUSIC" ? null : !wantPlace ? (
-            <Pressable
-              onPress={() => setWantPlace(true)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card }}
-            >
-              <PinIcon size={15} color={colors.ink2} />
-              <Text style={{ color: colors.ink2, fontSize: 13, fontWeight: "600" }}>أضف موقعك</Text>
-            </Pressable>
-          ) : (
+          {kind === "MUSIC" || !wantPlace ? null : (
             <View style={{ marginTop: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, overflow: "hidden" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.liveSoft }}>
@@ -851,13 +856,7 @@ export default function Compose() {
                 {kind === "PLACE" ? null : (
                   <Pressable
                     accessibilityLabel="احذف الموقع"
-                    onPress={() => {
-                      setWantPlace(false);
-                      setFix(null);
-                      setGeoError(null);
-                      setLocating(false);
-                      setBrowsing(false);
-                    }}
+                    onPress={clearPlace}
                     style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line }}
                   >
                     <CloseIcon size={15} color={colors.muted} />
@@ -1090,8 +1089,8 @@ function PollEditor({
   return (
     <View style={{ marginTop: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "700" }}>استطلاع</Text>
-        <Pressable accessibilityLabel="احذف الاستطلاع" hitSlop={8} onPress={() => onChange(null)}>
+        <Text style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "700" }}>تصويت</Text>
+        <Pressable accessibilityLabel="احذف التصويت" hitSlop={8} onPress={() => onChange(null)}>
           <CloseIcon size={16} color={colors.muted} />
         </Pressable>
       </View>
@@ -1120,7 +1119,7 @@ function PollEditor({
         </View>
       ))}
       {/* المدّة قائمةٌ مغلقة (القاعدة ٢٩٠): بعدها يُقفل والنتيجةُ للجميع. */}
-      <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 4 }}>مدّة الاستطلاع</Text>
+      <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 4 }}>مدّة التصويت</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {POLL_DAYS.map((value) => {
           const on = value === days;
@@ -1152,10 +1151,18 @@ function PollEditor({
 }
 
 /**
- * «استطلاع» و«ملصق» جنباً إلى جنب في قائمةٍ زجاجيّة (القاعدة ٥٦٧) — **بقرار المالك**: كان
- * زرَّ «أضف استطلاعاً» وحده وللمشرف. والمفتوحُ منهما بلون اللمسة، وضغطُه ثانيةً يُزيله.
+ * «تصويت» و«ملصق» و«أضف موقعك» جنباً إلى جنب في صفٍّ زجاجيّ (القاعدتان ٥٦٧ و٥٧١) — **بقرار
+ * المالك**. والمفتوحُ بلون اللمسة، وضغطُه ثانيةً يُزيله. ومع الصور يبقى الموقعُ وحده.
  */
-function ExtrasMenu({ poll, sticker, onPoll, onSticker }: { poll: boolean; sticker: boolean; onPoll: () => void; onSticker: () => void }) {
+function ExtrasMenu(props: {
+  text: boolean;
+  poll: boolean;
+  sticker: boolean;
+  place: boolean;
+  onPoll: () => void;
+  onSticker: () => void;
+  onPlace: () => void;
+}) {
   const one = (on: boolean, label: string, icon: React.ReactNode, onPress: () => void) => (
     <Pressable
       onPress={onPress}
@@ -1165,21 +1172,26 @@ function ExtrasMenu({ poll, sticker, onPoll, onSticker }: { poll: boolean; stick
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
+        gap: 6,
         height: 44,
+        paddingHorizontal: 6,
         borderRadius: 14,
         backgroundColor: on ? colors.clay : "rgba(255,255,255,.55)",
       }}
     >
       {icon}
-      <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13.5, fontWeight: "700" }}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: "700" }}>
+        {label}
+      </Text>
     </Pressable>
   );
+  const tint = (on: boolean) => (on ? colors.onBrand : colors.clay);
   return (
     <View style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,.7)" }}>
       <BlurView intensity={40} tint="light" style={{ flexDirection: "row", gap: 6, padding: 6, backgroundColor: "rgba(255,255,255,.25)" }}>
-        {one(poll, "استطلاع", <PollIcon size={17} color={poll ? colors.onBrand : colors.clay} />, onPoll)}
-        {one(sticker, "ملصق", <StickerIcon size={17} color={sticker ? colors.onBrand : colors.clay} />, onSticker)}
+        {props.text ? one(props.poll, "تصويت", <PollIcon size={16} color={tint(props.poll)} />, props.onPoll) : null}
+        {props.text ? one(props.sticker, "ملصق", <StickerIcon size={16} color={tint(props.sticker)} />, props.onSticker) : null}
+        {one(props.place, "أضف موقعك", <PinIcon size={16} color={tint(props.place)} />, props.onPlace)}
       </BlurView>
     </View>
   );
