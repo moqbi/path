@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,9 +14,11 @@ import { GameConnect4 } from "../../components/game-connect4";
 import { GameDots } from "../../components/game-dots";
 import { GameLetters } from "../../components/game-letters";
 import { GameJackaroo } from "../../components/game-jackaroo";
+import { GAME_NAMES, GameVictory } from "../../components/game-victory";
 import { api } from "../../lib/api";
 import { useLiveGames } from "../../lib/live";
 import { useEdgePad } from "../../lib/pane";
+import { useSession } from "../../lib/session";
 import type { GameState } from "../../lib/queries";
 
 /**
@@ -25,13 +28,10 @@ import type { GameState } from "../../lib/queries";
  *
  * والحالُ تصل بالخطّ الحيّ (`lib/live`)، والسؤالُ شبكةُ أمان. و«مباشر» في الرأس يقول أيّهما.
  */
-const NAMES: Record<GameState["kind"], string> = {
-  XO: "اكس او",
-  CONNECT4: "كونكت فور",
-  DOTS: "النقاط والمربعات",
-  LETTERS: "إنسان حيوان جماد",
-  JACKAROO: "جاكارو",
-};
+const NAMES = GAME_NAMES;
+
+/** ما احتُفل به في هذا التشغيل — المشهدُ مرّةً لكلّ لعبة، لا مع كلّ فتحٍ للطاولة. */
+const celebrated = new Set<string>();
 
 export default function GameTable() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,6 +47,27 @@ export default function GameTable() {
   });
   const game = query.data;
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const meId = useSession((state) => state.me?.id) ?? "";
+  const [party, setParty] = useState(false);
+  const seen = useRef<GameState["status"] | null>(null);
+
+  /*
+   * مشهدُ الفوز (القاعدة ٥٥٠) حين تنتهي الجولةُ والطاولةُ مفتوحة، أو حين يفتحها لاعبٌ
+   * انتهت لعبتُه ولم تُنشر نتيجتُها بعد — مرّةً لكلّ لعبة في التشغيل.
+   */
+  useEffect(() => {
+    if (!game) return;
+    const was = seen.current;
+    seen.current = game.status;
+    if (game.status !== "DONE" || celebrated.has(`${game.id}:${game.round}`)) return;
+    const sat =
+      game.host.id === meId || game.guest?.id === meId || Boolean(game.players?.some((p) => p.user.id === meId));
+    const ended = was !== null && was !== "DONE";
+    if (ended || (was === null && sat && !game.closedAt)) {
+      celebrated.add(`${game.id}:${game.round}`);
+      setParty(true);
+    }
+  }, [game, meId]);
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0B1620" }}>
@@ -150,6 +171,7 @@ export default function GameTable() {
           </View>
         </ScrollView>
       )}
+      {game && party ? <GameVictory momentId={momentId} initial={game} onClose={() => setParty(false)} /> : null}
     </View>
   );
 }

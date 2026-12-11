@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
-import { Glyph } from "./games-sheet";
+import { Glyph, openGamesSheet } from "./games-sheet";
 import { useGame } from "./game-kit";
+import { Spinner } from "./spinner";
+import { GAME_NAMES, Trophy, ranksOf, scoreLine, winnersOf } from "./game-victory";
+import { api } from "../lib/api";
 import { ar } from "../lib/format";
 import type { GamePerson, GameState } from "../lib/queries";
 
@@ -73,6 +78,8 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
   const button = done ? "شوف النتيجة" : waiting ? (seated ? "افتح الطاولة" : "اجلس") : mine ? "العب" : seated ? "ادخل الطاولة" : "تفرّج";
   const strong = mine || (waiting && !seated);
 
+  if (done) return <ResultCard momentId={momentId} game={game} meId={meId} seated={seated} />;
+
   return (
     <View
       style={{
@@ -136,3 +143,102 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
   );
 }
 
+
+/**
+ * بطاقةُ النتيجة (القاعدة ٥٥٠): اللعبةُ المنتهية في الخطّ تُقرأ خبراً لا لوحة — كأسٌ صغير و«فاز
+ * فلان في اكس او»، ووجهُ الفائز بحلقةٍ ذهبيّة أمام خصمه بالنتيجة، أو ترتيبُ الجماعيّة، ثمّ
+ * «شوف اللوحة» و«ثأر؟ لعبة جديدة» لمن لعب.
+ */
+function ResultCard({ momentId, game, meId, seated }: { momentId: string; game: GameState; meId: string; seated: boolean }) {
+  const client = useQueryClient();
+  const [starting, setStarting] = useState(false);
+  const winners = winnersOf(game);
+  const ranks = ranksOf(game);
+  const people = seatsOf(game);
+  const won = winners.some((w) => w.id === meId);
+  const draw = winners.length === 0;
+  const title = draw
+    ? `تعادل في ${GAME_NAMES[game.kind]}`
+    : `${won ? (winners.length > 1 ? "فزتم" : "فزت") : `فاز ${winners.map((w) => w.name).join(" و")}`} في ${GAME_NAMES[game.kind]}`;
+
+  async function again() {
+    setStarting(true);
+    try {
+      const { momentId: next } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind: game.kind }) });
+      void client.invalidateQueries({ queryKey: ["feed"] });
+      router.push(`/game/${next}` as never);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("قريباً")) openGamesSheet();
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  return (
+    <View style={{ marginTop: 4, marginBottom: 8, borderRadius: 18, backgroundColor: "#0E1A24", padding: 12, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        {draw ? <Glyph kind={game.kind} /> : <Trophy size={40} />}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ color: draw ? "#FDFCF8" : "#F6B93B", fontSize: 14.5, fontWeight: "800" }}>
+            {title}
+          </Text>
+          {scoreLine(game) ? <Text style={{ color: "#C9D2D9", fontSize: 11.5, marginTop: 2 }}>{scoreLine(game)}</Text> : null}
+        </View>
+      </View>
+
+      {ranks.length > 1 ? (
+        <View style={{ gap: 6 }}>
+          {ranks.slice(0, 3).map((r, i) => (
+            <View key={r.user.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={{ color: i === 0 ? "#F6B93B" : "#C9D2D9", fontSize: 13, fontWeight: "900", width: 16 }}>{ar(i + 1)}</Text>
+              <View style={{ borderRadius: 18, borderWidth: 2, borderColor: i === 0 ? "#F6B93B" : "transparent", padding: 1 }}>
+                <Avatar name={r.user.name} mediaId={r.user.avatarMediaId} size={28} />
+              </View>
+              <Text numberOfLines={1} style={{ flex: 1, color: "#FDFCF8", fontSize: 13, fontWeight: "700" }}>
+                {r.user.id === meId ? "أنت" : r.user.name}
+              </Text>
+              <Text style={{ color: "#FDFCF8", fontSize: 13, fontWeight: "800" }}>{ar(r.score)}</Text>
+            </View>
+          ))}
+          {ranks.length > 3 ? <Text style={{ color: "#8C99A3", fontSize: 11.5 }}>و{ar(ranks.length - 3)} غيرهم</Text> : null}
+        </View>
+      ) : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {people.map((person) => {
+            const gold = winners.some((w) => w.id === person.id);
+            return (
+              <View key={person.id} style={{ alignItems: "center", gap: 4, width: 64 }}>
+                <View style={{ borderRadius: 26, borderWidth: 2, borderColor: gold ? "#F6B93B" : "transparent", padding: 1 }}>
+                  <Avatar name={person.name} mediaId={person.avatarMediaId} frame={person.frame} size={44} />
+                </View>
+                <Text numberOfLines={1} style={{ color: gold ? "#F6B93B" : "#C9D2D9", fontSize: 11.5, fontWeight: "700" }}>
+                  {person.id === meId ? "أنت" : person.name}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
+
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(`/game/${momentId}` as never)}
+          style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)", opacity: pressed ? 0.8 : 1 })}
+        >
+          <Text style={{ color: "#FDFCF8", fontSize: 13, fontWeight: "800" }}>شوف اللوحة</Text>
+        </Pressable>
+        {seated || game.canPlay ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={starting}
+            onPress={() => void again()}
+            style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#F6B93B", opacity: pressed ? 0.8 : 1 })}
+          >
+            {starting ? <Spinner color="#0E1A24" /> : <Text style={{ color: "#0E1A24", fontSize: 13, fontWeight: "800" }}>{won || draw ? "لعبة جديدة" : "ثأر؟ لعبة جديدة"}</Text>}
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
