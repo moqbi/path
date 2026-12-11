@@ -36,7 +36,9 @@ export function InviteCard() {
         marginHorizontal: 4,
         marginTop: 12,
         marginBottom: 6,
-        padding: 14,
+        paddingHorizontal: 14,
+        paddingTop: 12,
+        paddingBottom: 14,
         borderRadius: 20,
         backgroundColor: colors.card,
         borderWidth: 1,
@@ -56,7 +58,7 @@ export function InviteCard() {
         </Pressable>
         <Text style={{ flex: 1, color: colors.ink, fontSize: 17, fontWeight: "800" }}>ادعُ أصحابك</Text>
       </View>
-      <Text style={{ color: colors.ink2, fontSize: 14, lineHeight: 22 }}>
+      <Text style={{ color: colors.ink2, fontSize: 14, lineHeight: 22, marginTop: -4 }}>
         آثار أحلى مع أصحابك. أرسل لهم رابطك يحملون التطبيق ويضيفونك، وتشوفون لحظات بعض هنا.
       </Text>
 
