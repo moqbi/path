@@ -6,6 +6,7 @@ import { sweepStories } from "@/lib/stories";
 import { sweepPendingSignups } from "@/lib/signup";
 import { dropMedia, migrateToCloud } from "@/lib/media";
 import { groupUnread } from "@/lib/groups";
+import { visibleWhere } from "@/lib/visibility";
 
 /** الطرفان مرتّبان دائماً، فيكون للزوج صفٌّ واحد مهما بدأ المحادثة. */
 export function pairKey(x: string, y: string): { aId: string; bId: string } {
@@ -122,6 +123,8 @@ export async function conversationFor(userId: string, conversationId: string) {
           readAt: true,
           editedAt: true,
           sticker: { select: { mediaId: true } },
+          // لحظةٌ شاركها المرسل (القاعدة ٥٤٦) — معاينتُها بشروط القارئ أدناه.
+          momentId: true,
         },
         // أحدثُ مئتين لا أقدمُها: `asc` مع `take` كان يقصّ آخرَ المحادثة فتُقرأ ناقصة.
         orderBy: { createdAt: "desc" },
@@ -132,9 +135,21 @@ export async function conversationFor(userId: string, conversationId: string) {
   if (!conversation) return null;
   if (conversation.a.id !== userId && conversation.b.id !== userId) return null;
 
+  // معاينةُ اللحظة لمن يراها وحده — نسخةُ `withMoments` في الخادم (القاعدة ٥٤٦).
+  const ids = [...new Set(conversation.messages.map((m) => m.momentId).filter((id): id is string => Boolean(id)))];
+  const seen = ids.length
+    ? await prisma.moment.findMany({
+        where: { id: { in: ids }, ...(await visibleWhere(userId)) },
+        select: { id: true, kind: true, text: true, mediaId: true, musicTitle: true, placeName: true, author: { select: { id: true, name: true, avatarMediaId: true } } },
+      })
+    : [];
+  const byId = new Map(seen.map((m) => [m.id, { ...m, text: m.text ? m.text.slice(0, 160) : null }]));
   return {
     ...conversation,
-    messages: [...conversation.messages].reverse(),
+    messages: [...conversation.messages].reverse().map((m) => ({
+      ...m,
+      moment: m.momentId ? (byId.get(m.momentId) ?? { id: m.momentId, hidden: true as const }) : null,
+    })),
     other: maskPresence(conversation.a.id === userId ? conversation.b : conversation.a),
     me: conversation.a.id === userId ? conversation.a : conversation.b,
   };

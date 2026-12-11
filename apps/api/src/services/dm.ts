@@ -4,7 +4,7 @@ import { dropMedia } from "./media";
 import { guard } from "../lib/moderation";
 import { MESSAGE_KEEP_DAYS, VOICE_SECONDS } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
-import { blockedWith, circleIds } from "./visibility";
+import { blockedWith, canSeeMoment, circleIds, visibleWhere } from "./visibility";
 import { dmClosedReason } from "./dm-privacy";
 import { canRunGroups } from "./groups";
 import { assertSticker, STICKER_TEXT } from "./stickers";
@@ -43,6 +43,8 @@ const MESSAGE = {
   seconds: true,
   // ملصقُ الرسالة (القاعدة ٢٩١).
   sticker: { select: { mediaId: true } },
+  // لحظةٌ شاركها المرسل (القاعدة ٥٤٦) — معاينتُها تُبنى لكلّ قارئٍ بشروطه (`withMoments`).
+  momentId: true,
   senderId: true,
   createdAt: true,
   deliveredAt: true,
@@ -195,9 +197,35 @@ export async function thread(
     id: conversation.id,
     other: conversation.a.id === userId ? conversation.b : conversation.a,
     // تُقلب لتُعرض بترتيب الزمن، والمؤشّر يبقى على الأقدم في الصفحة.
-    messages: [...page].reverse(),
+    messages: await withMoments(userId, [...page].reverse()),
     nextCursor: more ? page.at(-1)?.id : undefined,
   };
+}
+
+/**
+ * معاينةُ اللحظة المشاركة (القاعدة ٥٤٦) **لمن يراها وحده** — بشرط `visibleWhere` نفسه: لحظةٌ
+ * خاصّةٌ لم تُكتب للقارئ، أو صاحبُها حذفه، تُعرض «غير متاحة» لا معاينة. والرسالةُ تحمل
+ * المعرّفَ وحده، فلا يخرج من اللحظة شيءٌ لم يكن القارئُ يراه.
+ */
+const PREVIEW = {
+  id: true,
+  kind: true,
+  text: true,
+  mediaId: true,
+  musicTitle: true,
+  placeName: true,
+  author: { select: { id: true, name: true, avatarMediaId: true } },
+} as const;
+
+export async function withMoments<T extends { momentId: string | null }>(viewerId: string, messages: T[]) {
+  const ids = [...new Set(messages.map((m) => m.momentId).filter((id): id is string => Boolean(id)))];
+  if (!ids.length) return messages.map((m) => ({ ...m, moment: null }));
+  const seen = await prisma.moment.findMany({ where: { id: { in: ids }, ...(await visibleWhere(viewerId)) }, select: PREVIEW });
+  const byId = new Map(seen.map((m) => [m.id, { ...m, text: m.text ? m.text.slice(0, 160) : null }]));
+  return messages.map((m) => ({
+    ...m,
+    moment: m.momentId ? (byId.get(m.momentId) ?? { id: m.momentId, hidden: true as const }) : null,
+  }));
 }
 
 /** الملف المرفق لمرسله ومعتمدٌ وبالنوع الذي يدّعيه. */
@@ -223,7 +251,7 @@ type Sent = Awaited<ReturnType<typeof send>>;
 export async function send(
   userId: string,
   conversationId: string,
-  input: { kind: "TEXT" | "VOICE" | "PHOTO"; body?: string; mediaId?: string; seconds?: number; stickerId?: string },
+  input: { kind: "TEXT" | "VOICE" | "PHOTO"; body?: string; mediaId?: string; seconds?: number; stickerId?: string; momentId?: string },
 ) {
   const conversation = await mine(userId, conversationId);
 
@@ -241,9 +269,20 @@ export async function send(
   let seconds: number | null = null;
 
   let stickerId: string | null = null;
+  let momentId: string | null = null;
 
-  // الملصقُ رسالةٌ نصّيّة نصُّها «ملصق» — تقرؤها النسخُ القديمة كلمةً (القاعدة ٢٩١).
-  if (input.kind === "TEXT" && input.stickerId) {
+  // لحظةٌ تُشارك (القاعدة ٥٤٦): للطرفين أن يرياها معاً — لا تُرسل لحظةٌ إلى من لم تُكتب له.
+  if (input.kind === "TEXT" && input.momentId) {
+    const to = otherSide(conversation, userId);
+    if (!(await canSeeMoment(userId, input.momentId))) throw notFound("اللحظة غير موجودة");
+    if (!(await canSeeMoment(to, input.momentId))) throw forbidden("صديقك ما يقدر يشوف هذي اللحظة");
+    momentId = input.momentId;
+    body = (input.body ?? "").trim().slice(0, 500);
+    if (body) await guard(body);
+    // ونسخةٌ قديمة لا تعرف المعاينة تقرأ النصّ وحده.
+    else body = "شاركك لحظة";
+  } else if (input.kind === "TEXT" && input.stickerId) {
+    // الملصقُ رسالةٌ نصّيّة نصُّها «ملصق» — تقرؤها النسخُ القديمة كلمةً (القاعدة ٢٩١).
     stickerId = await assertSticker(userId, input.stickerId);
     body = STICKER_TEXT;
   } else if (input.kind === "TEXT") {
@@ -275,7 +314,7 @@ export async function send(
 
   const [message] = await prisma.$transaction([
     prisma.message.create({
-      data: { conversationId, senderId: userId, body, kind: input.kind, mediaId, seconds, stickerId },
+      data: { conversationId, senderId: userId, body, kind: input.kind, mediaId, seconds, stickerId, momentId },
       select: MESSAGE,
     }),
     prisma.conversation.update({
@@ -319,7 +358,9 @@ export async function send(
     path: `/dm/${conversationId}`,
   }).then((outcome) => (outcome === "sent" ? delivered() : undefined));
 
-  return { message, to, conversationId };
+  // ومعه معاينةُ اللحظة المشاركة لمرسلها — الشاشةُ تكتب الردَّ في المحادثة في الحال.
+  const [shown] = await withMoments(userId, [message]);
+  return { message: shown!, to, conversationId };
 }
 
 /** تعديل رسالة: لصاحبها وحده، ويبقى أثر التعديل ظاهراً للطرفين. */

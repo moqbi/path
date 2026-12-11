@@ -7,7 +7,7 @@ import { BlurView } from "expo-blur";
 import { Text } from "./type";
 import { BackChevron, ScreenHeader } from "./screen-header";
 import { ReportSheet } from "./report-sheet";
-import { BellIcon, FlagIcon, MessageIcon, MuteIcon } from "./icons";
+import { BellIcon, FlagIcon, MuteIcon, SendIcon } from "./icons";
 import { showToast } from "./accounts-sheet";
 import { api } from "../lib/api";
 import { chatRefused } from "../lib/dm-closed";
@@ -21,6 +21,7 @@ import { BadgeSheet } from "./badge-sheet";
 import { PhotoViewer } from "./photo-viewer";
 import { VideoViewer } from "./video-viewer";
 import { EditSheet } from "./edit-sheet";
+import { ShareMomentSheet, openShareMoment } from "./share-moment-sheet";
 import { PlaceVisitors } from "./place-visitors";
 
 /** داخل النافذة الزجاجيّة (لا لوحة الشاشة العريضة): ما يُرسم تحتها يكون شفّافاً بحبرٍ فاتح. */
@@ -144,6 +145,7 @@ export function MomentFrame({ children, menu }: { children: ReactNode; menu?: Re
         <BadgeSheet />
         <FacesSheet />
         <CommentReactSheet />
+        <ShareMomentSheet />
       </SheetHost>
     </GlassContext.Provider>
   );
@@ -186,11 +188,6 @@ export function MomentMenu({
       }));
       showToast({ name: "", avatarMediaId: null, lead: on ? "لن تصلك تنبيهات هذه اللحظة" : "رجعت تنبيهات هذه اللحظة", place: "top" });
     },
-  });
-  const talk = useMutation({
-    mutationFn: () => api<{ id: string }>(`/v1/dm/with/${author.id}`, { method: "POST" }),
-    onSuccess: (row) => go(router, `/dm/${row.id}` as never),
-    onError: (problem) => chatRefused(problem, author.avatarMediaId ?? null),
   });
 
   const row = (label: string, icon: ReactNode, onPress: () => void, danger = false) => (
@@ -240,7 +237,8 @@ export function MomentMenu({
             zIndex: 50,
           }}
         >
-          {mine ? null : row(`أرسل رسالة إلى ${author.name}`, <MessageIcon size={19} color={colors.ink2} />, () => talk.mutate())}
+          {/* «أرسل اللحظة لصديق» مكانَ مراسلة صاحبها (القاعدة ٥٤٦) — ولصاحبها أن يرسل لحظتَه أيضاً. */}
+          {row("أرسل اللحظة لصديق", <SendIcon size={19} color={colors.ink2} />, () => openShareMoment(momentId))}
           {row(
             muted ? "شغّل تنبيهات هذه اللحظة" : "اكتم تنبيهات هذه اللحظة",
             muted ? <BellIcon size={19} color={colors.ink2} /> : <MuteIcon size={19} color={colors.ink2} />,

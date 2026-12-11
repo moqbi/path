@@ -783,7 +783,7 @@ export function MomentCard({
                 </div>
               ) : null}
               {moment.faces ? (
-                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} />
+                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} savers={moment.savers ?? 0} />
               ) : null}
             </div>
           }

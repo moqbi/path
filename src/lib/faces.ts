@@ -51,10 +51,10 @@ function orderTouches(rows: Touch[], skip: Set<string>, hideAnswers: boolean) {
 export async function withFaces<T extends { id: string; author: { id: string }; answersPrivate?: boolean }>(
   moments: T[],
   viewerId: string,
-): Promise<(T & { faces: Face[]; people: number; saved: boolean; answers?: number; answerLocked?: boolean })[]> {
+): Promise<(T & { faces: Face[]; people: number; saved: boolean; savers: number; answers?: number; answerLocked?: boolean })[]> {
   if (!moments.length) return [];
   const ids = moments.map((m) => m.id);
-  const [touches, blocked, saves] = await Promise.all([
+  const [touches, blocked, saves, counts] = await Promise.all([
     prisma.$queryRaw<Touch[]>`
       SELECT r."momentId", r."userId", r.kind::text AS kind, r.emoji, 0 AS src, r."createdAt" AS at
         FROM "Reaction" r WHERE r."momentId" IN (${Prisma.join(ids)})
@@ -67,8 +67,11 @@ export async function withFaces<T extends { id: string; author: { id: string }; 
     blockedWith(viewerId),
     // في مفضّلة القارئ؟ (القاعدة ٥٢٥) — لعلامة الحفظ في أسفل البطاقة.
     prisma.momentSave.findMany({ where: { userId: viewerId, momentId: { in: ids } }, select: { momentId: true } }),
+    // كم حفظها — عددٌ بلا أسماء، للجميع (القاعدة ٥٤٦).
+    prisma.momentSave.groupBy({ by: ["momentId"], where: { momentId: { in: ids } }, _count: { _all: true } }),
   ]);
   const savedIds = new Set(saves.map((row) => row.momentId));
+  const saversOf = new Map(counts.map((row) => [row.momentId, row._count._all]));
   const byMoment = new Map<string, Touch[]>();
   for (const row of touches) (byMoment.get(row.momentId) ?? byMoment.set(row.momentId, []).get(row.momentId)!).push(row);
   const ordered = moments.map((moment) =>
@@ -85,7 +88,7 @@ export async function withFaces<T extends { id: string; author: { id: string }; 
       const user = userById.get(one.userId);
       return user ? [{ ...user, reaction: one.reaction, commented: one.commented }] : [];
     });
-    const out = { ...moment, faces, people: list.length, saved: savedIds.has(moment.id) };
+    const out = { ...moment, faces, people: list.length, saved: savedIds.has(moment.id), savers: saversOf.get(moment.id) ?? 0 };
     // السؤال (القاعدة ٥٣٧) — نسخةُ `withFaces` في الخادم حرفاً بحرف.
     const asked = moment as T & { kind?: string; bestAnswer?: { user: { id: string } } | null };
     if (asked.kind !== "QUESTION") return out;

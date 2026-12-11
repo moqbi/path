@@ -34,7 +34,41 @@ export type Line = {
   system?: boolean;
   /** ملصقٌ بدل النصّ (القاعدة ٢٩١): رسمُه وحده بلا فقاعة. */
   sticker?: { mediaId: string } | null;
+  /** لحظةٌ شاركها المرسل (القاعدة ٥٤٦) — معاينتُها بشروط القارئ. */
+  moment?: SharedPreview | null;
 };
+
+type SharedPreview =
+  | { id: string; kind: string; text: string | null; mediaId: string | null; musicTitle: string | null; placeName: string | null; author: { id: string; name: string; avatarMediaId: string | null }; hidden?: undefined }
+  | { id: string; hidden: true };
+
+/** نصُّ الرسالة حين لا كلمةَ مع اللحظة — النسخُ القديمة تقرؤه وحده، وهنا لا يُكرَّر. */
+const SHARE_DEFAULT = "شاركك لحظة";
+
+function SharedMoment({ moment }: { moment: SharedPreview }) {
+  if (moment.hidden) {
+    return <div className="w-60 rounded-2xl border border-line bg-card p-3.5 text-center text-[13px] text-muted">اللحظة غير متاحة</div>;
+  }
+  const line = moment.text ?? (moment.musicTitle ? `يسمع «${moment.musicTitle}»` : moment.placeName ? `في ${moment.placeName}` : null);
+  return (
+    <a href={`${BASE}/m/${moment.id}`} className="block w-60 overflow-hidden rounded-2xl border border-line bg-card">
+      <div className="flex items-center gap-2 p-2.5">
+        {moment.author.avatarMediaId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`${BASE}/api/media/${moment.author.avatarMediaId}`} alt="" width={26} height={26} className="h-[26px] w-[26px] rounded-full object-cover" />
+        ) : (
+          <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-chip text-[12px] font-bold">{moment.author.name.slice(0, 1)}</span>
+        )}
+        <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] font-bold text-ink">{moment.author.name}</span>
+      </div>
+      {moment.mediaId ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`${BASE}/api/media/${moment.mediaId}`} alt="" className="aspect-square w-60 object-cover" />
+      ) : null}
+      {line ? <p dir="auto" className="line-clamp-3 px-3 py-2.5 text-[13.5px] leading-relaxed text-ink-2">{line}</p> : null}
+    </a>
+  );
+}
 
 /**
  * سطور المحادثة بهيئة الجوّال (القاعدة ٢١٦): وجهٌ واسمٌ وتاريخ ثمّ الفقاعة،
@@ -96,7 +130,7 @@ export function Thread({
                   <>
                     {mine ? <Ticks state={receiptOf({ deliveredAt: line.deliveredAt ?? null, readAt: line.readAt ?? null })} /> : null}
                     {line.editedAt ? <span>معدّلة</span> : null}
-                    {mine && line.kind === "TEXT" && !line.sticker && shown === line.id && !open ? (
+                    {mine && line.kind === "TEXT" && !line.sticker && !line.moment && shown === line.id && !open ? (
                       <button type="button" onClick={() => setEditing(line.id)} className="font-bold text-clay-ink">
                         تعديل
                       </button>
@@ -136,6 +170,13 @@ export function Thread({
                     إلغاء
                   </button>
                 </form>
+              ) : line.moment ? (
+                <div className="flex flex-col gap-1.5">
+                  <SharedMoment moment={line.moment} />
+                  {line.body && line.body !== SHARE_DEFAULT ? (
+                    <p dir="auto" className="rounded-[18px] border border-line bg-card px-4 py-3 text-[14px] leading-relaxed text-ink">{line.body}</p>
+                  ) : null}
+                </div>
               ) : line.sticker ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`${BASE}/api/media/${line.sticker.mediaId}`} alt="ملصق" width={112} height={112} className="object-contain" />

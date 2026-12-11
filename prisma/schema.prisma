@@ -761,6 +761,7 @@ model Moment {
   pollVotes PollVote[]
   views     View[]
   saves     MomentSave[]
+  sharedIn  Message[]  @relation("SharedMoment")
   mutes     MomentMute[]
   comments  Comment[]
 
@@ -1178,6 +1179,9 @@ model Message {
   /// ملصقٌ بدل النصّ (القاعدة ٢٩١).
   stickerId      String?
   sticker        Sticker?    @relation(fields: [stickerId], references: [id], onDelete: SetNull)
+  /// لحظةٌ شاركها المرسل (القاعدة ٥٤٦) — تُعرض لمن يرى اللحظة وحده، وتذهب بحذفها.
+  momentId       String?
+  moment         Moment?     @relation("SharedMoment", fields: [momentId], references: [id], onDelete: SetNull)
   createdAt      DateTime    @default(now())
   deliveredAt    DateTime?
   readAt         DateTime?
@@ -1187,6 +1191,7 @@ model Message {
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
+  @@index([momentId])
 }
 
 /// محادثةٌ جماعيّة ينشئها المشرف (القاعدة ٢١٥) — لجمع المختبرين ونحوهم.

@@ -32,6 +32,7 @@ import { VideoViewer } from "../components/video-viewer";
 import { PlaceVisitors } from "../components/place-visitors";
 import { ReactSheet } from "../components/react-sheet";
 import { EditSheet } from "../components/edit-sheet";
+import { ShareMomentSheet } from "../components/share-moment-sheet";
 import { MoodSheet } from "../components/mood-sheet";
 import { GamesSheet } from "../components/games-sheet";
 import { AddSheet, openAddSheet } from "../components/add-sheet";
@@ -452,6 +453,7 @@ function Gate() {
     {/* ولوحةُ التفاعل نافذةٌ زجاجيّة كذلك (القاعدة ٢٤٧). */}
     <ReactSheet />
     <EditSheet />
+    <ShareMomentSheet />
     <MoodSheet />
     <GamesSheet />
     <AddSheet />

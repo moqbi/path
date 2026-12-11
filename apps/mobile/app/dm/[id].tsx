@@ -22,6 +22,7 @@ import { CameraIcon, CloseIcon, FlagIcon, ModDeleteIcon, PencilIcon, TrashIcon, 
 import { SourceSheet } from "../../components/source-sheet";
 import { takeShot } from "../../lib/capture";
 import { StickerImage, StickerPanel } from "../../components/sticker-panel";
+import { SHARE_DEFAULT, SharedMoment, type SharedPreview } from "../../components/shared-moment";
 import { DEV_FEATURES } from "../../lib/dev-features";
 import { SelectableText } from "../../components/selectable-text";
 import { LinkPreview } from "../../components/link-preview";
@@ -48,6 +49,8 @@ type Line = {
   editedAt: string | null;
   /** ملصقٌ بدل النصّ (القاعدة ٢٩١). */
   sticker?: { mediaId: string } | null;
+  /** لحظةٌ شاركها المرسل (القاعدة ٥٤٦) — معاينتُها بشروط القارئ. */
+  moment?: SharedPreview | null;
   /** مقطعٌ صوتيّ يُرفع الآن — يُرسم في الحال قبل أن يردّ الخادم (القاعدة ٤٢٢). */
   pending?: boolean;
 };
@@ -568,7 +571,7 @@ export default function Conversation() {
             // والأيقوناتُ تنكشف عند حافّة الشاشة خارج الفقاعة. الآن تنكشف داخل حدّها (`radius` ١٨)
             // وما حولها ساكن (القاعدة ٣٨٦).
             const swipe = DEV_FEATURES && !open;
-            const text = item.kind === "TEXT" && !item.sticker;
+            const text = item.kind === "TEXT" && !item.sticker && !item.moment;
             // ما يجلس في فقاعة: النصُّ والصوت — تنكشف أفعالُ السحب داخل حدّها.
             const bubbled = text || (item.kind === "VOICE" && Boolean(item.mediaId));
             const content = (
@@ -598,6 +601,16 @@ export default function Conversation() {
                   >
                     <MediaImage mediaId={item.mediaId} style={{ width: 220, height: 220, borderRadius: 16 }} />
                   </Pressable>
+                ) : item.moment ? (
+                  // اللحظةُ المشاركة بطاقةٌ تُفتح، وكلمةُ المرسل تحتها إن كتب شيئاً (القاعدة ٥٤٦).
+                  <View style={{ gap: 6 }}>
+                    <SharedMoment moment={item.moment} onLongPress={toggle} />
+                    {item.body && item.body !== SHARE_DEFAULT ? (
+                      <View style={bubbleStyle(mine)}>
+                        <Text style={{ color: colors.ink, fontSize: 14.5, lineHeight: 24 }}>{item.body}</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 ) : item.sticker ? (
                   // الملصقُ رسمُه وحده بلا فقاعة، والضغطةُ تكشف البلاغ كالنصّ.
                   <Pressable onPress={toggle}>

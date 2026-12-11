@@ -425,20 +425,27 @@ function CommentReactSheet({
  * اللحظة، وفي الطرف الآخر علامةُ «المفضلة». والحفظُ لصاحبه وحده ويُرى في عدسة «المفضلة»؛
  * يُكتب في الحال ويُعاد إن ردّه الخادم.
  */
-export function MomentActions({ momentId, comments, saved }: { momentId: string; comments: number; saved: boolean }) {
+export function MomentActions({ momentId, comments, saved, savers = 0 }: { momentId: string; comments: number; saved: boolean; savers?: number }) {
   const router = useRouter();
   const [on, setOn] = useState(saved);
+  // كم حفظها (القاعدة ٥٤٦): عددٌ بلا أسماء للجميع، ويتبع ضغطةَ القارئ في الحال.
+  const [count, setCount] = useState(savers);
   const [busy, setBusy] = useState(false);
   useEffect(() => setOn(saved), [saved]);
+  useEffect(() => setCount(savers), [savers]);
   const toggle = async (event: React.SyntheticEvent) => {
     stop(event);
     if (busy) return;
     const next = !on;
     setOn(next);
+    setCount((n) => Math.max(0, n + (next ? 1 : -1)));
     setBusy(true);
     const res = await saveMoment(momentId, next);
     setBusy(false);
-    if ("error" in res) setOn(!next);
+    if ("error" in res) {
+      setOn(!next);
+      setCount((n) => Math.max(0, n + (next ? -1 : 1)));
+    }
   };
   return (
     <div className="flex items-center justify-between pt-2.5" onClick={(event) => event.stopPropagation()}>
@@ -460,7 +467,9 @@ export function MomentActions({ momentId, comments, saved }: { momentId: string;
         aria-pressed={on}
         onClick={toggle}
         style={{ color: on ? "var(--color-clay)" : "var(--color-ink-2)" }}
+        className="flex items-center gap-1.5 text-[14px] font-bold"
       >
+        {count > 0 ? <span>{ar(count)}</span> : null}
         <BookmarkIcon size={21} filled={on} />
       </button>
     </div>
