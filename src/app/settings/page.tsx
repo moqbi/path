@@ -7,6 +7,7 @@ import { createGroup, deleteGroup, savePrivacy, signOut } from "@/app/actions";
 import { ScreenHeader } from "@/components/ui";
 import { BookIcon, ExitIcon, LifeIcon, ShieldIcon, SparkIcon } from "@/components/icons";
 import { DeleteAccount } from "@/app/me/delete";
+import { DeactivateAccount } from "@/app/me/deactivate";
 import { ChangeEmail } from "@/app/settings/email";
 import { ChangePassword } from "@/app/settings/password";
 import { Notifications } from "@/app/settings/notifications";
@@ -113,6 +114,7 @@ export default async function SettingsPage() {
             </form>
 
             {/* حذف الحساب هنا يُبحث عنه، لا في أسفل الملف. */}
+            <DeactivateAccount hasPassword={hasPassword} answer={user.email ?? user.name} hasEmail={Boolean(user.email)} />
             <DeleteAccount hasPassword={hasPassword} answer={user.email ?? user.name} hasEmail={Boolean(user.email)} />
           </div>
         </Section>

@@ -91,7 +91,7 @@ export async function findPeople(userId: string, raw: string) {
   const handle = q.replace(/^@/, "").toLowerCase();
   const byHandle = /^[a-z0-9._]{2,30}$/.test(handle)
     ? await prisma.user.findMany({
-        where: { handle: { equals: handle, mode: "insensitive" } },
+        where: { handle: { equals: handle, mode: "insensitive" }, deactivatedAt: null },
         select: CARD,
         take: 1,
       })
@@ -106,7 +106,7 @@ export async function findPeople(userId: string, raw: string) {
       تلك الكلمة لا يصير مرشّحاً أصلاً، واللاتينيُّ لا يحمل شيئاً من ذلك فيُوجد.
     */
     const ids = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "User" WHERE ${FOLDED_NAME} = ${folded} LIMIT 10
+      SELECT id FROM "User" WHERE ${FOLDED_NAME} = ${folded} AND "deactivatedAt" IS NULL LIMIT 10
     `;
     byName = ids.length
       ? await prisma.user.findMany({ where: { id: { in: ids.map((row) => row.id) } }, select: CARD })

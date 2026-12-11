@@ -54,7 +54,8 @@ export function mountWs(app: Hono, upgradeWebSocket: UpgradeWebSocket) {
           }, BEAT_MS);
 
           state = { userId: claims.sub, beat };
-          socket.send(JSON.stringify({ event: "ready", data: { userId: claims.sub } }));
+          // `games`: هذا الخادمُ يدفع حدثَ `game` (القاعدة ٥٤٥) — الجوّالُ يُبطئ سؤالَه عن الحال به وحده.
+          socket.send(JSON.stringify({ event: "ready", data: { userId: claims.sub, games: true } }));
         },
 
         onMessage(event: MessageEvent, socket: WSContext) {

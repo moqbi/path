@@ -32,11 +32,13 @@ import { VideoViewer } from "../components/video-viewer";
 import { PlaceVisitors } from "../components/place-visitors";
 import { ReactSheet } from "../components/react-sheet";
 import { EditSheet } from "../components/edit-sheet";
+import { ShareMomentSheet } from "../components/share-moment-sheet";
 import { MoodSheet } from "../components/mood-sheet";
 import { GamesSheet } from "../components/games-sheet";
 import { AddSheet, openAddSheet } from "../components/add-sheet";
 import { SearchSheet } from "../components/search-sheet";
 import { InterestsSheet } from "../components/interests-sheet";
+import { GameStatsSheet } from "../components/game-stats-sheet";
 import { BadgeSheet } from "../components/badge-sheet";
 import { FacesSheet } from "../components/faces";
 import { CommentReactSheet } from "../components/comment-react-sheet";
@@ -440,6 +442,9 @@ function Gate() {
         فكان سحبُ الإضاءة العموديّ يُغلقها. نافذةٌ بملء الشاشة لا تُسحب، والإغلاقُ بـ«×».
       */}
       <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
+      {/* الطاولةُ بملء الشاشة (القاعدة ٥٤٥) شاشةٌ في المكدّس لا نافذة — فالسحبُ من الحافّة يُرجعها كأيّ شاشة. */}
+      {/* لعبةٌ لا صفحة (القاعدة ٥٦١): لا رجوعَ بالسحب — الخروجُ بزرّها ويُسأل عنه وسط الجولة */}
+      <Stack.Screen name="game/[id]" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
     </Stack>
     <PathWatch />
     {/* نافذةُ الصورة هنا لا في البطاقة: لا جدَّ لها يلتقط سحبتها. */}
@@ -450,11 +455,13 @@ function Gate() {
     {/* ولوحةُ التفاعل نافذةٌ زجاجيّة كذلك (القاعدة ٢٤٧). */}
     <ReactSheet />
     <EditSheet />
+    <ShareMomentSheet />
     <MoodSheet />
     <GamesSheet />
     <AddSheet />
     <SearchSheet />
     <InterestsSheet />
+    <GameStatsSheet />
     <BadgeSheet />
     <FacesSheet />
     <CommentReactSheet />
@@ -647,6 +654,7 @@ const FULL_BLEED = new Set([
   "stories/[id]",
   "stories/new",
   "camera",
+  "game/[id]",
 ]);
 
 function EdgeScreen({ route, children }: { route: { name: string }; children: ReactNode }) {

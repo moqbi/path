@@ -1,8 +1,13 @@
 import { Spinner } from "../components/spinner";
+import { BlurView } from "expo-blur";
+import { PhotoEditor } from "../components/photo-editor";
+import { StickerImage, StickerPanel } from "../components/sticker-panel";
+import { useStickers } from "../lib/stickers";
 import { useContentWidth } from "../lib/pane";
 import { useEffect, useRef, useState } from "react";
 import { useKeyboardInset } from "../lib/keyboard";
-import { Alert, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { Alert, Modal, View, Pressable, ScrollView, Image, StyleSheet, useWindowDimensions, type ScrollViewInstance } from "react-native";
+import { ORIENTATIONS } from "../lib/stage";
 import { PhotoFrameEditor } from "../components/photo-frame";
 import { Text, TextInput } from "../components/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,7 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AthrMark } from "../components/brand";
 import { PeopleSheet, PickerButton, type Friend } from "../components/people-sheet";
 import { AudienceDock, AudienceFaces, audienceViewers } from "../components/audience-dock";
-import { CloseIcon, LockIcon, PinIcon, PlayIcon, PlusIcon, WithIcon } from "../components/icons";
+import { CloseIcon, LockIcon, PencilIcon, PinIcon, PlayIcon, PlusIcon, PollIcon, SparkIcon, StickerIcon, WithIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { quietFix } from "../lib/quiet-fix";
 import { uploadFile, uploadMomentVideo } from "../lib/upload";
@@ -91,7 +96,18 @@ export default function Compose() {
   const plus = useSession((state) => Boolean(state.me?.isPlus));
   // والاستطلاعُ على اللحظة بلا صورٍ ولا مقاطع — نصٌّ وحده (القاعدة ٥٤٢).
   const [items, setItems] = useState<Item[]>([]);
-  const canPoll = useSession((state) => Boolean(state.me?.canGroups)) && (kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0));
+  const [photoEdit, setPhotoEdit] = useState<Item | null>(null);
+  // الاستطلاعُ للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده — ومعه الملصق.
+  const canPoll = kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0);
+  const isPlusMe = useSession((state) => Boolean(state.me?.isPlus));
+  const [sticker, setSticker] = useState<{ id: string; mediaId: string } | null>(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  // الستيكرُ في اللحظة لمشتركي آثار+ ولمن اشترى مجموعةً (القاعدة ٥٧٣): غيرُهما تُفتح له نافذةٌ تقول ذلك.
+  const [plusOnly, setPlusOnly] = useState(false);
+  const stickerPacks = useStickers(canPoll);
+  // ومن اشترى مجموعةً بالنقاط يستعملها هنا وإن لم يشترك (القاعدة ٥٧٣ — «المشتراة تشتغل بعد»).
+  const ownsPack = Boolean(stickerPacks.data?.packs.some((pack) => pack.owned && (pack.priceCoins ?? 0) > 0));
+  const stickerGated = !isPlusMe && stickerPacks.data !== undefined && !ownsPack;
   const [poll, setPoll] = useState<string[] | null>(null);
   const [pollDays, setPollDays] = useState<number>(POLL_DAYS_DEFAULT);
   const pollReady = !poll || poll.filter((option) => option.trim()).length >= 2;
@@ -143,6 +159,13 @@ export default function Compose() {
   const [sheet, setSheet] = useState<"with" | "viewers" | null>(null);
 
   const [wantPlace, setWantPlace] = useState(kind === "PLACE");
+  const clearPlace = () => {
+    setWantPlace(false);
+    setFix(null);
+    setGeoError(null);
+    setLocating(false);
+    setBrowsing(false);
+  };
   const [fix, setFix] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(kind === "PLACE");
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -382,10 +405,10 @@ export default function Compose() {
     (kind === "MUSIC"
       ? musicUrl.trim().length > 6
       : kind === "THOUGHT"
-        ? text.trim().length > 0 && pollReady
+        ? (text.trim().length > 0 || (sticker !== null && !poll)) && pollReady
         : kind === "PLACE"
           ? !!fix
-          : items.length > 0 || (text.trim().length > 0 && pollReady)) &&
+          : items.length > 0 || ((text.trim().length > 0 || (sticker !== null && !poll)) && pollReady)) &&
     (audience !== "EXCEPT" || except !== null);
 
   async function publish() {
@@ -422,7 +445,10 @@ export default function Compose() {
           square: anyPhoto ? true : undefined,
           portrait: anyPhoto ? true : undefined,
           musicUrl: kind === "MUSIC" ? musicUrl.trim() : undefined,
-          poll: poll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
+          // الاستطلاعُ والملصقُ على اللحظة النصّيّة وحدها: صورةٌ أُضيفت بعدهما تُخفيهما ولا تُرسلهما —
+          // كان الاستطلاعُ المخفيّ يُرسل فيردّه الخادم «الاستطلاع على اللحظة النصية».
+          poll: poll && canPoll ? poll.map((option) => option.trim()).filter(Boolean) : undefined,
+          stickerId: sticker && canPoll ? sticker.id : undefined,
           pollDays: poll ? pollDays : undefined,
           with: withIds.length ? withIds : undefined,
           audience: audience === "CIRCLE" || audience === "PICKED" || audience === "EXCEPT" ? audience : "GROUP",
@@ -462,7 +488,7 @@ export default function Compose() {
   /*
     الإغلاقُ يسأل إن كان فيها ما يضيع (القاعدة ٤٩٩): كلامٌ أو صورةٌ أو مقطعٌ أو رابطٌ أو استطلاع.
   */
-  const typed = !!(text.trim() || musicUrl.trim() || items.length || poll);
+  const typed = !!(text.trim() || musicUrl.trim() || items.length || poll || sticker);
   function close() {
     if (busy) return;
     const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -595,8 +621,28 @@ export default function Compose() {
                     ratio={null}
                     onActive={setFraming}
                   />
+                  {editing.mime === "image/gif" ? null : (
+                    // محرّرُ الصور (القاعدة ٥٧٠): قصٌّ وتدويرٌ وقلبٌ وفلاترُ وتعديل — والناتجُ يحلّ محلّها.
+                    <Pressable
+                      onPress={() => setPhotoEdit(editing)}
+                      style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.night }}
+                    >
+                      <PencilIcon size={14} color={colors.chromeInk} />
+                      <Text style={{ color: colors.chromeInk, fontSize: 12.5, fontWeight: "700" }}>تعديل · قص · فلاتر</Text>
+                    </Pressable>
+                  )}
                 </View>
               ) : null}
+              <PhotoEditor
+                source={photoEdit}
+                onCancel={() => setPhotoEdit(null)}
+                onDone={(out) => {
+                  const was = photoEdit;
+                  setPhotoEdit(null);
+                  if (!was) return;
+                  setItems((now) => now.map((one) => (one.uri === was.uri ? { ...one, uri: out.uri, width: out.width, height: out.height, mime: out.mimeType } : one)));
+                }}
+              />
               {items.length ? (
                 // المختارةُ صفٌّ صغير بترتيبها: الضغطُ على أيّها يضعها فوق لتُضبط (القاعدة ٣٤٨)،
                 // والزائدُ يضيف صوراً ومقاطع حتى خمس (القاعدة ٥٤٢).
@@ -735,20 +781,52 @@ export default function Compose() {
             </>
           )}
 
+          {/* تصويتٌ وملصقٌ وموقعٌ جنباً إلى جنب في صفٍّ زجاجيّ (القاعدة ٥٧١). والتصويتُ والملصقُ
+              على اللحظة النصّيّة وحدها، والموقعُ لكلّ لحظةٍ موقعُها اختياريّ. */}
+          {kind === "MUSIC" || kind === "PLACE" ? null : (
+            <ExtrasMenu
+              text={canPoll}
+              poll={poll !== null}
+              sticker={sticker !== null || stickerOpen}
+              place={wantPlace}
+              onPoll={() => setPoll(poll ? null : ["", ""])}
+              onSticker={() => (sticker ? setSticker(null) : stickerGated ? setPlusOnly(true) : setStickerOpen((was) => !was))}
+              onPlace={() => (wantPlace ? clearPlace() : setWantPlace(true))}
+            />
+          )}
           {canPoll ? (
-            <PollEditor poll={poll} onChange={setPoll} days={pollDays} onDays={setPollDays} />
+            <>
+              {sticker ? (
+                <View style={{ alignSelf: "flex-start", marginTop: 10 }}>
+                  <StickerImage mediaId={sticker.mediaId} size={96} />
+                  <Pressable
+                    accessibilityLabel="احذف الملصق"
+                    onPress={() => setSticker(null)}
+                    hitSlop={8}
+                    style={{ position: "absolute", top: -6, left: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.night, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <CloseIcon size={12} color="#fff" />
+                  </Pressable>
+                </View>
+              ) : stickerOpen ? (
+                <View style={{ marginTop: 10 }}>
+                  <StickerPanel
+                    tone="light"
+                    isPlus={isPlusMe}
+                    onPick={(id) => {
+                      const found = stickerPacks.data?.packs.flatMap((pack) => pack.stickers).find((one) => one.id === id);
+                      if (found) setSticker(found);
+                      setStickerOpen(false);
+                    }}
+                  />
+                </View>
+              ) : null}
+              {poll ? <PollEditor poll={poll} onChange={setPoll} days={pollDays} onDays={setPollDays} /> : null}
+            </>
           ) : null}
 
           {/* الموقع: إجباريٌّ في لحظة المكان، اختياريٌّ في اللحظة والصورة. */}
-          {kind === "MUSIC" ? null : !wantPlace ? (
-            <Pressable
-              onPress={() => setWantPlace(true)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card }}
-            >
-              <PinIcon size={15} color={colors.ink2} />
-              <Text style={{ color: colors.ink2, fontSize: 13, fontWeight: "600" }}>أضف موقعك</Text>
-            </Pressable>
-          ) : (
+          {kind === "MUSIC" || !wantPlace ? null : (
             <View style={{ marginTop: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, overflow: "hidden" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.liveSoft }}>
@@ -784,13 +862,7 @@ export default function Compose() {
                 {kind === "PLACE" ? null : (
                   <Pressable
                     accessibilityLabel="احذف الموقع"
-                    onPress={() => {
-                      setWantPlace(false);
-                      setFix(null);
-                      setGeoError(null);
-                      setLocating(false);
-                      setBrowsing(false);
-                    }}
+                    onPress={clearPlace}
                     style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line }}
                   >
                     <CloseIcon size={15} color={colors.muted} />
@@ -946,6 +1018,14 @@ export default function Compose() {
         }}
         onLibrary={() => void pickImage()}
       />
+      <StickerPlusOnly
+        open={plusOnly}
+        onClose={() => setPlusOnly(false)}
+        onSubscribe={() => {
+          setPlusOnly(false);
+          router.push("/subscribe" as never);
+        }}
+      />
       </View>
       </View>
     </View>
@@ -1015,17 +1095,7 @@ function PollEditor({
   days: number;
   onDays: (days: number) => void;
 }) {
-  if (!poll) {
-    return (
-      <Pressable
-        onPress={() => onChange(["", ""])}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card }}
-      >
-        <PlusIcon size={15} color={colors.ink2} />
-        <Text style={{ color: colors.ink2, fontSize: 13, fontWeight: "600" }}>أضف استطلاعاً</Text>
-      </Pressable>
-    );
-  }
+  if (!poll) return null;
 
   const set = (index: number, value: string) =>
     onChange(poll.map((option, at) => (at === index ? value.slice(0, POLL_OPTION_MAX) : option)));
@@ -1033,8 +1103,8 @@ function PollEditor({
   return (
     <View style={{ marginTop: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "700" }}>استطلاع</Text>
-        <Pressable accessibilityLabel="احذف الاستطلاع" hitSlop={8} onPress={() => onChange(null)}>
+        <Text style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "700" }}>تصويت</Text>
+        <Pressable accessibilityLabel="احذف التصويت" hitSlop={8} onPress={() => onChange(null)}>
           <CloseIcon size={16} color={colors.muted} />
         </Pressable>
       </View>
@@ -1063,7 +1133,7 @@ function PollEditor({
         </View>
       ))}
       {/* المدّة قائمةٌ مغلقة (القاعدة ٢٩٠): بعدها يُقفل والنتيجةُ للجميع. */}
-      <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 4 }}>مدّة الاستطلاع</Text>
+      <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 4 }}>مدّة التصويت</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {POLL_DAYS.map((value) => {
           const on = value === days;
@@ -1091,5 +1161,85 @@ function PollEditor({
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * «تصويت» و«ملصق» و«أضف موقعك» جنباً إلى جنب في صفٍّ زجاجيّ (القاعدتان ٥٦٧ و٥٧١) — **بقرار
+ * المالك**. والمفتوحُ بلون اللمسة، وضغطُه ثانيةً يُزيله. ومع الصور يبقى الموقعُ وحده.
+ */
+function ExtrasMenu(props: {
+  text: boolean;
+  poll: boolean;
+  sticker: boolean;
+  place: boolean;
+  onPoll: () => void;
+  onSticker: () => void;
+  onPlace: () => void;
+}) {
+  const one = (on: boolean, label: string, icon: React.ReactNode, onPress: () => void) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityState={{ selected: on }}
+      style={{
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        height: 44,
+        paddingHorizontal: 6,
+        borderRadius: 14,
+        backgroundColor: on ? colors.clay : "rgba(255,255,255,.55)",
+      }}
+    >
+      {icon}
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: "700" }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+  const tint = (on: boolean) => (on ? colors.onBrand : colors.clay);
+  return (
+    <View style={{ marginTop: 12, borderRadius: 18, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,.7)" }}>
+      <BlurView intensity={40} tint="light" style={{ flexDirection: "row", gap: 6, padding: 6, backgroundColor: "rgba(255,255,255,.25)" }}>
+        {props.text ? one(props.poll, "تصويت", <PollIcon size={16} color={tint(props.poll)} />, props.onPoll) : null}
+        {props.text ? one(props.sticker, "ستيكر", <StickerIcon size={16} color={tint(props.sticker)} />, props.onSticker) : null}
+        {one(props.place, "أضف موقعك", <PinIcon size={16} color={tint(props.place)} />, props.onPlace)}
+      </BlurView>
+    </View>
+  );
+}
+
+/**
+ * الستيكرُ في اللحظة لمشتركي آثار+ (القاعدة ٥٧٣) — **بقرار المالك**: غيرُ المشترك بلا مجموعةٍ مشتراة يضغط «ستيكر»
+ * فتُفتح نافذةٌ تقول لمن هو، وبابُ الاشتراك. والخادمُ يردّه (`assertSticker`)، فالنافذةُ دعوةٌ لا حارس.
+ */
+function StickerPlusOnly({ open, onClose, onSubscribe }: { open: boolean; onClose: () => void; onSubscribe: () => void }) {
+  return (
+    <Modal visible={open} transparent animationType="fade" supportedOrientations={ORIENTATIONS} onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,12,18,.6)", alignItems: "center", justifyContent: "center", padding: 22 }}>
+        <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 400, borderRadius: 26, backgroundColor: "#FBF8F2", padding: 22, alignItems: "center" }}>
+          <View style={{ width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center", backgroundColor: "#FCEFD2", borderWidth: 2, borderColor: "#F3DDA6" }}>
+            <StickerIcon size={28} color="#C98A12" />
+          </View>
+          <Text style={{ color: "#0E1A24", fontSize: 19, fontWeight: "800", marginTop: 12, textAlign: "center" }}>حصرياً لمشتركي آثار+</Text>
+          <Text style={{ color: "#5C6670", fontSize: 14, textAlign: "center", lineHeight: 23, marginTop: 8 }}>
+            الستيكر على لحظاتك ميزةٌ لمشتركي آثار+. اشترك وأضف ستيكر على لحظاتك وتعليقاتك ومحادثاتك.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onSubscribe}
+            style={{ alignSelf: "stretch", flexDirection: "row", gap: 8, marginTop: 16, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: "#1E2328" }}
+          >
+            <SparkIcon size={16} color="#F6B93B" />
+            <Text style={{ color: "#F6B93B", fontSize: 15.5, fontWeight: "800" }}>زيارة صفحة الاشتراك</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onClose} style={{ alignSelf: "stretch", marginTop: 10, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#C9A15A" }}>
+            <Text style={{ color: "#0E1A24", fontSize: 15.5, fontWeight: "800" }}>ليس الآن</Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }

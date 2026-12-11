@@ -133,6 +133,8 @@ export type FeedMoment = Awaited<ReturnType<typeof timeline>>[number] & {
   people?: number;
   /** في مفضّلة القارئ (القاعدة ٥٢٥). */
   saved?: boolean;
+  /** كم حفظها (القاعدة ٥٤٦) — عددٌ بلا أسماء. */
+  savers?: number;
 };
 
 /** الخط الزمني: لحظات الدائرة ولحظاتك، الأحدث أولاً. */

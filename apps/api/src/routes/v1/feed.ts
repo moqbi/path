@@ -17,6 +17,8 @@ import { rateLimitUser } from "../../middleware/rate-limit";
 import * as feed from "../../services/feed";
 import * as moments from "../../services/moments";
 import { placeVisitors } from "../../services/place-visitors";
+import * as dm from "../../services/dm";
+import { pushBoth } from "../../lib/hub";
 
 const byId = z.object({ id: cuid });
 
@@ -88,6 +90,36 @@ export const momentRoutes = new Hono()
   )
   .put("/:id/mute", zValidator("param", byId), zValidator("json", z.object({ on: z.boolean() })), async (c) =>
     c.json(await moments.muteMoment(me(c), c.req.valid("param").id, c.req.valid("json").on)),
+  )
+
+  /**
+   * «أرسل اللحظة لصديق» (القاعدة ٥٤٦): رسالةٌ خاصّة تحمل اللحظة إلى كلّ مختار — بشروط المحادثة
+   * نفسها (الدائرة، والحظر، والخاصّ المقفل) وبشرط أن يراها المستلم. والفشلُ لكلّ صديقٍ وحده:
+   * من قفل خاصّه لا يُفشل الإرسالَ لغيره، والردُّ يقول من وصلته ومن لا ولماذا.
+   */
+  .post(
+    "/:id/share",
+    requireActive,
+    rateLimitUser(60, 3600),
+    zValidator("param", byId),
+    zValidator("json", z.object({ to: z.array(cuid).min(1).max(10), note: z.string().trim().max(500).optional() })),
+    async (c) => {
+      const momentId = c.req.valid("param").id;
+      const { to, note } = c.req.valid("json");
+      const sent: string[] = [];
+      const failed: { id: string; error: string }[] = [];
+      for (const friendId of [...new Set(to)]) {
+        try {
+          const conversation = await dm.open(me(c), friendId);
+          const out = await dm.send(me(c), conversation.id, { kind: "TEXT", momentId, body: note });
+          pushBoth(me(c), out.to, "message", { conversationId: out.conversationId, message: out.message });
+          sent.push(friendId);
+        } catch (error) {
+          failed.push({ id: friendId, error: error instanceof Error ? error.message : "تعذّر" });
+        }
+      }
+      return c.json({ sent, failed });
+    },
   )
 
   .get("/:id/audience", zValidator("param", byId), async (c) =>

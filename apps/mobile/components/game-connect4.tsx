@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
 import { Text } from "./type";
-import { EmptySeat, GameAction, GameEnd, GameError, Hint, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
+import { EmptySeat, GameAction, GameEnd, GameError, Hint, PlayerChip, SEAT_COLORS, useGame, useTable } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -19,6 +19,7 @@ const HOLE_BG = "#0E2240";
 export function GameConnect4({ momentId, initial }: { momentId: string; initial: GameState }) {
   const { game, meId, seated, busy, error, act } = useGame(momentId, initial);
   const [width, setWidth] = useState(0);
+  const table = useTable();
   const myTurn = game.status === "PLAYING" && game.turnId === meId;
   // القطعةُ تسقط قبل ردّ الخادم (القاعدة ٥٤٤)، والردُّ يكتب فوقها.
   function drop(col: number) {
@@ -59,7 +60,7 @@ export function GameConnect4({ momentId, initial }: { momentId: string; initial:
 
   // اللوحةُ بعرض البطاقة: الخليّةُ سُبعُه بعد الحشوة.
   const pad = 8;
-  const size = width ? Math.min(46, Math.floor((width - pad * 2) / COLS)) : 0;
+  const size = width ? Math.min(table ? 58 : 46, Math.floor((width - pad * 2) / COLS)) : 0;
   const winning = game.status === "DONE" && game.winnerId ? game.winLine : [];
   const last = game.status === "PLAYING" ? game.winLine[0] : game.winLine.length === 1 ? game.winLine[0] : undefined;
 

@@ -783,7 +783,7 @@ export function MomentCard({
                 </div>
               ) : null}
               {moment.faces ? (
-                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} />
+                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} savers={moment.savers ?? 0} />
               ) : null}
             </div>
           }
@@ -800,4 +800,6 @@ const GAME_LINE: Record<string, string> = {
   DOTS: "يجمع دائرته في النقاط والمربعات",
   LETTERS: "يجمع دائرته في إنسان حيوان جماد",
   JACKAROO: "يجمع دائرته في جاكارو",
+  LUDO: "يجمع دائرته في لودو",
+  BALOOT: "يجمع دائرته على البلوت",
 };

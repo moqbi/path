@@ -12,6 +12,7 @@ import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProfileHead } from "../../components/profile-head";
 import { SharedInterests, type FriendInterests } from "../../components/interests-sheet";
+import { GamesLine } from "../../components/game-stats-sheet";
 import { COVER_HEIGHT, CoverLayer, StretchCover, useStretch } from "../../components/cover";
 import { playRefresh } from "../../lib/sound";
 import { MediaImage } from "../../components/media-image";
@@ -357,6 +358,8 @@ function Profile() {
               <View style={{ alignItems: "stretch", marginTop: 14, marginBottom: 18 }}>
                 {/* الاهتماماتُ المشتركة (القاعدة ٣٧٤) — للصديق وحده، والخادمُ لا يرسلها لغيره. */}
                 {person.data?.friend && who.id !== me?.id ? <SharedInterests name={who.name} data={person.data.interests} /> : null}
+                {/* ألعابُه هو لا ما بينكما وحده (القاعدة ٥٥١) — والخادمُ لا يرسلها لغير الصديق. */}
+                {person.data?.friend && who.id !== me?.id ? <GamesLine userId={who.id} name={who.name} self={false} /> : null}
                 {/*
                   ويُقال للمشرف إنّه يقرأ بصلاحية: من يرى لحظات من ليس في
                   دائرته بلا خبرٍ يظنّ الحدّ قد سقط عن الجميع.

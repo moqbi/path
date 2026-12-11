@@ -23,6 +23,37 @@ type Spot = { id: string; name: string; kind: string | null; meters: number };
 type Friend = { id: string; name: string; avatarMediaId: string | null };
 type Group = { id: string; name: string; count: number };
 
+/** مقطعُ اللحظة (القاعدة ٥٤٧): عشرون ثانية كالتطبيق، والملفُّ ١٠٠ ميغا على الأكثر من الويب. */
+const CLIP_SECONDS = 20;
+const CLIP_MAX_BYTES = 100_000_000;
+
+/** مدّةُ المقطع ومقاسُه من الملف — و`Infinity` من بعض المتصفّحات يُقاس بالقفز إلى البعيد (القاعدة ٩٨). */
+function measureClip(file: File): Promise<{ seconds: number; width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    const url = URL.createObjectURL(file);
+    const done = (value: { seconds: number; width: number; height: number } | null) => {
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    video.onerror = () => done(null);
+    video.onloadedmetadata = () => {
+      if (Number.isFinite(video.duration)) {
+        done({ seconds: video.duration, width: video.videoWidth, height: video.videoHeight });
+        return;
+      }
+      video.ontimeupdate = () => {
+        video.ontimeupdate = null;
+        done({ seconds: video.duration, width: video.videoWidth, height: video.videoHeight });
+      };
+      video.currentTime = 1e7;
+    };
+    video.src = url;
+  });
+}
+
 /** حدّ نصّ اللحظة: ما زاد عن هذا يصير مقالاً لا لحظة. */
 const TEXT_MAX = 250;
 
@@ -74,6 +105,13 @@ export function ComposeForm({
   // القائمةُ تُطوى بالاختيار وتُفتح بـ«غيّر» (القاعدة ٢١٢).
   const [browsing, setBrowsing] = useState(false);
   const [pending, start] = useTransition();
+  /*
+    مقطعُ اللحظة من الويب (القاعدة ٥٤٧) — كالتطبيق: عشرون ثانية، وما زاد يُختار منه بداية،
+    ويُرفع إلى الخادم فيقصّه ويضغطه ويصنع غلافه. واحدٌ مع الصور، بعدها في الترتيب.
+  */
+  const [clip, setClip] = useState<{ file: File; url: string; seconds: number; width: number; height: number } | null>(null);
+  const [clipStart, setClipStart] = useState(0);
+  const [clipError, setClipError] = useState<string | null>(null);
 
   /**
    * المكان يأتي من الجهاز لا من لوحة المفاتيح.
@@ -152,6 +190,49 @@ export function ComposeForm({
         if (kind === "PLACE") {
           if (!fix) return;
           start(() => void postPlace(data));
+          return;
+        }
+
+        if (clip) {
+          start(async () => {
+            setClipError(null);
+            try {
+              const res = await fetch(`${BASE}/api/moment-video`, {
+                method: "POST",
+                headers: {
+                  "content-type": clip.file.type || "video/mp4",
+                  "x-width": String(clip.width),
+                  "x-height": String(clip.height),
+                  "x-start": String(Math.round(clipStart)),
+                  "x-length": String(Math.min(CLIP_SECONDS, Math.max(1, Math.round(clip.seconds - clipStart)))),
+                },
+                body: clip.file,
+              });
+              const out = (await res.json().catch(() => ({}))) as { mediaId?: string; error?: string };
+              if (!res.ok || !out.mediaId) {
+                setClipError(out.error ?? "تعذّر رفع الفيديو");
+                return;
+              }
+              data.set("video", out.mediaId);
+            } catch {
+              setClipError("تعذّر رفع الفيديو — تأكّد من الاتصال");
+              return;
+            }
+            if (picture) {
+              data.set("image", picture.file);
+              data.set("imageWidth", String(picture.width));
+              data.set("imageHeight", String(picture.height));
+              data.set("photoX", String(photoPos.x));
+              data.set("photoY", String(photoPos.y));
+              for (const one of extras.slice(0, 3)) {
+                data.append("more", one.file);
+                data.append("moreWidth", String(one.width));
+                data.append("moreHeight", String(one.height));
+              }
+            }
+            data.set("kind", kind);
+            await postSimple(data);
+          });
           return;
         }
 
@@ -237,14 +318,80 @@ export function ComposeForm({
                 ) : null}
               </div>
             ) : null}
-            <ImagePicker
-              label={picture ? "غيّر الصورة" : multi ? "اختر صورة · حتى ٥" : "اختر صورة"}
-              maxSize={1600}
-              onPicked={(file, width, height) =>
-                // الملف يُرسل، والرابط المؤقّت للمعاينة وحدها.
-                (setPhotoPos({ x: 50, y: 50 }), setPicture({ file, url: URL.createObjectURL(file), width, height }))
-              }
-            />
+            <div className="flex flex-wrap gap-2">
+              <ImagePicker
+                label={picture ? "غيّر الصورة" : multi ? "اختر صورة · حتى ٥" : "اختر صورة"}
+                maxSize={1600}
+                onPicked={(file, width, height) =>
+                  // الملف يُرسل، والرابط المؤقّت للمعاينة وحدها.
+                  (setPhotoPos({ x: 50, y: 50 }), setPicture({ file, url: URL.createObjectURL(file), width, height }))
+                }
+              />
+              <label className="cursor-pointer rounded-full border border-line px-4 py-2 text-[13px] font-bold text-ink">
+                {clip ? "غيّر الفيديو" : "أضف فيديو"}
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm"
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    setClipError(null);
+                    if (file.size > CLIP_MAX_BYTES) {
+                      setClipError("الفيديو كبير — اختر مقطعاً أقصر");
+                      return;
+                    }
+                    void measureClip(file).then((meta) => {
+                      if (!meta) {
+                        setClipError("تعذّرت قراءة الفيديو");
+                        return;
+                      }
+                      setClipStart(0);
+                      setClip({ file, url: URL.createObjectURL(file), ...meta });
+                    });
+                  }}
+                />
+              </label>
+            </div>
+            {clip ? (
+              <div className="mt-2.5 rounded-2xl border border-line bg-card p-2.5">
+                <div className="relative">
+                  <video
+                    src={`${clip.url}#t=${clipStart}`}
+                    controls
+                    playsInline
+                    muted
+                    className="aspect-[3/4] w-full rounded-xl bg-black object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="احذف الفيديو"
+                    onClick={() => setClip(null)}
+                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-[13px] text-white"
+                    style={{ background: "rgba(14,26,36,.7)" }}
+                  >
+                    ×
+                  </button>
+                </div>
+                {clip.seconds > CLIP_SECONDS ? (
+                  <label className="mt-2 block text-[12px] text-ink-2">
+                    يُقصّ إلى {ar(CLIP_SECONDS)} ثانية — من الثانية {ar(Math.round(clipStart))}
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, Math.floor(clip.seconds - CLIP_SECONDS))}
+                      value={clipStart}
+                      onChange={(event) => setClipStart(Number(event.target.value))}
+                      className="mt-1 w-full"
+                    />
+                  </label>
+                ) : (
+                  <p className="mt-2 text-[12px] text-ink-2">{ar(Math.round(clip.seconds))} ثانية</p>
+                )}
+              </div>
+            ) : null}
+            {clipError ? <p className="mt-2 text-[12.5px] text-live">{clipError}</p> : null}
           </div>
         ) : null}
 

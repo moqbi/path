@@ -20,7 +20,7 @@ const close = () => useSheet.setState({ open: false });
 
 const DICE = require("../assets/composer/games.png");
 
-type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
+type Kind = "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALOOT";
 type Access = { open: boolean; games: { kind: Kind; name: string; players: number; min?: number; max?: number }[] };
 
 /** سطرُ كلّ لعبةٍ في القائمة — كم لاعباً وكيف تُلعب. */
@@ -30,6 +30,8 @@ const ABOUT: Record<Kind, string> = {
   DOTS: "٢–٤ لاعبين · بالدور · من يُغلق المربّع يأخذه",
   LETTERS: "٢–٤ لاعبين · حرفٌ ودقيقة لكلٍّ",
   JACKAROO: "٢ أو ٤ لاعبين · فريقان · أوراقٌ وأحجار",
+  LUDO: "٢–٤ لاعبين · نردٌ وأربعةُ أحجار لكلّ لون",
+  BALOOT: "٤ لاعبين في فريقين · صن وحكم والمشاريع · الصكّة ١٥٢",
 };
 
 export function GamesSheet() {
@@ -54,7 +56,7 @@ function Body() {
       const { momentId } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind }) });
       void client.invalidateQueries({ queryKey: ["feed"] });
       close();
-      router.push(`/m/${momentId}` as never);
+      router.push(`/game/${momentId}` as never);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "تعذّر النشر");
     } finally {
@@ -133,11 +135,13 @@ function Body() {
   );
 }
 
-function Glyph({ kind }: { kind: Kind }) {
+export function Glyph({ kind }: { kind: Kind }) {
   if (kind === "CONNECT4") return <C4Glyph />;
   if (kind === "DOTS") return <DotsGlyph />;
   if (kind === "LETTERS") return <LettersGlyph />;
   if (kind === "JACKAROO") return <JackGlyph />;
+  if (kind === "LUDO") return <LudoGlyph />;
+  if (kind === "BALOOT") return <BalootGlyph />;
   return <XoGlyph />;
 }
 
@@ -208,6 +212,60 @@ function JackGlyph() {
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/** لوحةُ لودو مصغّرة: أربعةُ أركانٍ ملوّنة ونردٌ في وسطها. */
+/** ورقتان على جوخٍ أخضر — رمزُ البلوت. */
+function BalootGlyph() {
+  return (
+    <View style={{ ...TILE, backgroundColor: "#1A5A43", alignItems: "center", justifyContent: "center" }}>
+      {["A♥", "J♠"].map((c, i) => (
+        <View
+          key={c}
+          style={{
+            position: "absolute",
+            width: 20,
+            height: 28,
+            borderRadius: 4,
+            backgroundColor: "#FFFDF6",
+            alignItems: "center",
+            justifyContent: "center",
+            transform: [{ translateX: i ? 5 : -5 }, { rotate: i ? "12deg" : "-12deg" }],
+          }}
+        >
+          <Text style={{ color: i ? "#1B2733" : "#C8322A", fontSize: 9, fontWeight: "900" }}>{c}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function LudoGlyph() {
+  const tints = ["#E9A21F", "#FF7A5A", "#3DA5D9", "#6DBF73"];
+  return (
+    <View style={{ ...TILE, alignItems: "center", justifyContent: "center" }}>
+      {tints.map((tint, i) => (
+        <View
+          key={tint}
+          style={{
+            position: "absolute",
+            width: 13,
+            height: 13,
+            borderRadius: 3,
+            backgroundColor: tint,
+            top: i < 2 ? 5 : undefined,
+            bottom: i >= 2 ? 5 : undefined,
+            left: i === 0 || i === 3 ? 5 : undefined,
+            right: i === 1 || i === 2 ? 5 : undefined,
+          }}
+        />
+      ))}
+      <View style={{ width: 15, height: 15, borderRadius: 4, backgroundColor: "#FFFDF6", alignItems: "center", justifyContent: "center", gap: 2, flexDirection: "row" }}>
+        <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: "#1B2733" }} />
+        <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: "#1B2733" }} />
+      </View>
     </View>
   );
 }

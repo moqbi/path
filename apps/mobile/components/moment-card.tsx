@@ -1,3 +1,5 @@
+import { StickerImage } from "./sticker-panel";
+import { TagSpans } from "./tag-text";
 import { PulseRing } from "./pulse-ring";
 import { mentionPeople } from "../lib/mentions";
 import { View, Pressable, Image, type StyleProp, type ViewStyle } from "react-native";
@@ -19,11 +21,7 @@ import { MomentBar } from "./moment-bar";
 import { openReactSheet } from "./react-sheet";
 import { LinearGradient } from "expo-linear-gradient";
 import { Poll } from "./poll";
-import { GameXO } from "./game-xo";
-import { GameConnect4 } from "./game-connect4";
-import { GameDots } from "./game-dots";
-import { GameLetters } from "./game-letters";
-import { GameJackaroo } from "./game-jackaroo";
+import { GameCard } from "./game-card";
 import { SpoilerLine } from "./spoiler";
 import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
@@ -616,19 +614,16 @@ export function MomentCard({
           </View>
         ) : null}
         {moment.kind === "GAME" && moment.game ? (
-          moment.game.kind === "CONNECT4" ? (
-            <GameConnect4 momentId={moment.id} initial={moment.game} />
-          ) : moment.game.kind === "DOTS" ? (
-            <GameDots momentId={moment.id} initial={moment.game} />
-          ) : moment.game.kind === "LETTERS" ? (
-            <GameLetters momentId={moment.id} initial={moment.game} />
-          ) : moment.game.kind === "JACKAROO" ? (
-            <GameJackaroo momentId={moment.id} initial={moment.game} />
-          ) : (
-            <GameXO momentId={moment.id} initial={moment.game} />
-          )
+          // بطاقةٌ تدعو وتقول الحال، واللعبُ على الطاولة بملء الشاشة (القاعدة ٥٤٥).
+          <GameCard momentId={moment.id} initial={moment.game} />
         ) : null}
-        {memoryEvent || moment.kind === "MOOD" ? null : moment.recapYear && moment.text ? (
+        {moment.sticker ? (
+          // ملصقُ اللحظة (القاعدة ٥٦٧) بلا قالبٍ تحته — كالملصق في التعليق.
+          <View style={{ marginBottom: 8, alignSelf: "flex-start" }}>
+            <StickerImage mediaId={moment.sticker.mediaId} size={120} />
+          </View>
+        ) : null}
+        {memoryEvent || moment.kind === "MOOD" || (moment.sticker && moment.text === "ملصق") ? null : moment.recapYear && moment.text ? (
           <RecapBlock text={moment.text} />
         ) : moment.text ? (
           DEV_FEATURES ? (
@@ -643,7 +638,7 @@ export function MomentCard({
             </View>
           ) : (
             <Text style={{ color: colors.ink, fontSize: 13.5, lineHeight: 23, marginBottom: 8 }}>
-              {moment.text}
+              <TagSpans text={moment.text} />
               {moment.editedAt ? <Text style={{ color: colors.faint, fontSize: 11 }}> · عُدّلت</Text> : null}
             </Text>
           )
@@ -780,7 +775,7 @@ export function MomentCard({
                 </View>
               ) : null}
               {moment.faces ? (
-                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} onComments={open} />
+                <MomentActions momentId={moment.id} comments={moment._count.comments} saved={moment.saved ?? false} savers={moment.savers ?? 0} onComments={open} />
               ) : null}
             </View>
           }
@@ -797,6 +792,8 @@ const GAME_LINE: Record<string, string> = {
   DOTS: "يجمع دائرته في النقاط والمربعات",
   LETTERS: "يجمع دائرته في إنسان حيوان جماد",
   JACKAROO: "يجمع دائرته في جاكارو",
+  LUDO: "يجمع دائرته في لودو",
+  BALOOT: "يجمع دائرته على البلوت",
 };
 const QUESTION_ART = require("../assets/composer/question.png");
 

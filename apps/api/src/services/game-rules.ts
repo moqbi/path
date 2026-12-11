@@ -381,3 +381,511 @@ export function jackPlay(prev: JackState, card: number, move: JackMove | null, n
   }
   return state;
 }
+
+// ── لودو (القاعدة ٥٥٢) ────────────────────────────────────────────────
+
+/**
+ * لودو الكلاسيكيّة: ٥٢ خانة حول صليب، ولكلّ لونٍ أربعةُ أحجارٍ وبدايةٌ على بعد ١٣ من سابقه.
+ * موضعُ الحجر نسبةٌ من بداية لونه: `-1` في الحوش، و٠–٥٠ على المسار، و٥١–٥٥ عمودُ البيت،
+ * و٥٦ وصل. الستّةُ تُخرج وتعطي رميةً أخرى — وثلاثُ ستّاتٍ متتالية تُضيّع الدور — والضربُ
+ * يُرجع حجرَ الخصم إلى حوشه ويعطي رميةً أخرى، ومثلُه الوصول. والوصولُ بالعدّ تماماً.
+ * والخاناتُ الآمنة: بداياتُ الألوان ونجومُها (٨ بعد كلّ بداية) — لا ضربَ فيها.
+ */
+export const LUDO_TRACK = 52;
+export const LUDO_HOME = 56;
+const LUDO_START = [0, 13, 26, 39];
+export const LUDO_SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+const num = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+
+export type LudoState = {
+  /** لونُ كلّ مقعدٍ بترتيب المقاعد: باثنين لونان متقابلان. */
+  colors: number[];
+  /** مواضعُ أحجار كلّ لون (٤ ألوان دائماً — ما لا لاعبَ له يبقى في حوشه). */
+  pos: number[][];
+  /** رقمُ المقعد الذي عليه الدور. */
+  turn: number;
+  /** الرميةُ التي تنتظر حركة، أو `null` قبل الرمي. */
+  roll: number | null;
+  /** آخرُ ما ظهر على النرد — يبقى ظاهراً بعد الحركة. */
+  die: number;
+  sixes: number;
+  log: string;
+  last: { c: number; i: number; from: number; to: number } | null;
+  /** المقعدُ الفائز. */
+  over: number | null;
+};
+
+export const ludoColors = (seats: number) => (seats === 2 ? [0, 2] : seats === 3 ? [0, 1, 2] : [0, 1, 2, 3]);
+
+export function ludoNew(seats: number): LudoState {
+  return {
+    colors: ludoColors(seats),
+    pos: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]),
+    turn: 0,
+    roll: null,
+    die: 0,
+    sixes: 0,
+    log: "",
+    last: null,
+    over: null,
+  };
+}
+
+/** الخانةُ المطلقة على المسار لموضعٍ نسبيّ، أو `null` لما ليس على المسار. */
+export const ludoCell = (color: number, p: number) => (p >= 0 && p <= 50 ? (LUDO_START[color] + p) % LUDO_TRACK : null);
+
+/** ما تجيزه الرميةُ لأحجار اللون: رقمُ الحجر وموضعُه بعدها. */
+export function ludoMoves(state: LudoState, roll: number): { i: number; to: number }[] {
+  const color = state.colors[state.turn];
+  const out: { i: number; to: number }[] = [];
+  state.pos[color].forEach((p, i) => {
+    // الإخراجُ بأيّ رقم (بقرار المالك): الحجرُ يخرج إلى خانة بدايته.
+    if (p === -1) {
+      out.push({ i, to: 0 });
+      return;
+    }
+    if (p >= LUDO_HOME) return;
+    const to = p + roll;
+    if (to <= LUDO_HOME) out.push({ i, to });
+  });
+  return out;
+}
+
+function nextTurn(state: LudoState) {
+  state.turn = (state.turn + 1) % state.colors.length;
+  state.sixes = 0;
+}
+
+/**
+ * يرمي من عليه الدور: `value` من الخادم. بلا حركة — أو بثالث ستّة — يمضي الدور،
+ * وإلا تنتظر الرميةُ حركته.
+ */
+export function ludoRoll(prev: LudoState, value: number, names: string[]): LudoState {
+  const state: LudoState = JSON.parse(JSON.stringify(prev));
+  const who = names[state.turn] ?? "";
+  state.die = value;
+  state.last = null;
+  if (value === 6) state.sixes += 1;
+  if (value === 6 && state.sixes >= 3) {
+    state.log = `${who} رمى ستّة ثالثة — ضاع الدور`;
+    state.roll = null;
+    nextTurn(state);
+    return state;
+  }
+  if (!ludoMoves(state, value).length) {
+    state.log = `${who} رمى ${num(value)} — ما فيه حركة`;
+    state.roll = null;
+    if (value === 6) state.log = `${who} رمى ٦ — ما فيه حركة، ويرمي مرة ثانية`;
+    else nextTurn(state);
+    return state;
+  }
+  state.roll = value;
+  state.log = `${who} رمى ${num(value)}`;
+  return state;
+}
+
+/** يحرّك حجرَه `i` بالرمية المنتظرة. يُرجع حالاً جديدة — والأصلُ لا يُمسّ. */
+export function ludoMove(prev: LudoState, i: number, names: string[]): LudoState | null {
+  if (prev.roll === null) return null;
+  const move = ludoMoves(prev, prev.roll).find((m) => m.i === i);
+  if (!move) return null;
+  const state: LudoState = JSON.parse(JSON.stringify(prev));
+  const color = state.colors[state.turn];
+  const who = names[state.turn] ?? "";
+  const from = state.pos[color][i];
+  state.pos[color][i] = move.to;
+  state.last = { c: color, i, from, to: move.to };
+  const roll = state.roll!;
+  state.roll = null;
+
+  let bonus = roll === 6;
+  let note = from === -1 ? " وأخرج حجراً" : "";
+  const cell = ludoCell(color, move.to);
+  if (cell !== null && !LUDO_SAFE.has(cell)) {
+    for (const other of state.colors) {
+      if (other === color) continue;
+      state.pos[other].forEach((p, j) => {
+        if (ludoCell(other, p) === cell) {
+          state.pos[other][j] = -1;
+          bonus = true;
+          note = " وضرب حجراً";
+        }
+      });
+    }
+  }
+  if (move.to === LUDO_HOME) {
+    bonus = true;
+    note = " ووصّل حجراً";
+  }
+  state.log = `${who} لعب ${num(roll)}${note}`;
+  if (state.pos[color].every((p) => p === LUDO_HOME)) {
+    state.over = state.turn;
+    state.log = `${who} وصّل أحجاره الأربعة`;
+    return state;
+  }
+  if (!bonus) nextTurn(state);
+  return state;
+}
+
+// ── البلوت (القاعدة ٥٥٣) ──────────────────────────────────────────────
+
+/**
+ * البلوت السعوديّ لأربعة في فريقين (٠ و٢ ضدّ ١ و٣)، ٣٢ ورقة من السبعة إلى الآس.
+ * التوزيعُ خمسٌ لكلٍّ وورقةٌ مكشوفة (المشترى)، ثمّ الشراء دورين: في الأوّل «حكم» بنوع
+ * المكشوفة أو «صن»، وفي الثاني «صن» أو «حكم» بنوعٍ آخر. **الصن يغلب الحكم**: من قال حكم
+ * يبقى لمن بعده أن يقول صن. ومن اشترى يأخذ المكشوفة وورقتين، والباقون ثلاثاً.
+ * والمشاريعُ تُحسب وحدها عند اكتمال الأوراق (سرا، خمسين، مية، أربعمية، بلوت)، ويأخذ مشاريعَه
+ * الفريقُ صاحبُ أعلى مشروع. **ولا دبل في هذه النسخة.** والجولةُ ١٥٢.
+ */
+export const BALOOT_SUITS = ["S", "H", "D", "C"] as const;
+const BALOOT_RANKS = ["7", "8", "9", "10", "J", "Q", "K", "A"];
+/** ترتيبُ القوّة من الأضعف: الصن وغيرُ الحكم، ثمّ الحكم. */
+const PLAIN_ORDER = ["7", "8", "9", "J", "Q", "K", "10", "A"];
+const TRUMP_ORDER = ["7", "8", "Q", "K", "10", "A", "9", "J"];
+const PLAIN_POINTS: Record<string, number> = { A: 11, "10": 10, K: 4, Q: 3, J: 2, "9": 0, "8": 0, "7": 0 };
+const TRUMP_POINTS: Record<string, number> = { J: 20, "9": 14, A: 11, "10": 10, K: 4, Q: 3, "8": 0, "7": 0 };
+export const BALOOT_TARGET = 152;
+export const SUIT_NAMES: Record<string, string> = { S: "سبيت", H: "هاص", D: "ديمن", C: "شريا" };
+
+export type BalootBid = "pass" | "hokm" | "sun";
+export type BalootProject = { seat: number; name: string; value: number; top: number; cards: string[]; belote?: boolean };
+export type BalootRound = { mode: "sun" | "hokm"; buyer: number; points: [number, number]; raw: [number, number]; note: string };
+export type BalootState = {
+  dealer: number;
+  phase: "bid1" | "bid2" | "play";
+  hands: string[][];
+  deck: string[];
+  face: string | null;
+  /** من يتكلّم في الشراء. */
+  bidTurn: number;
+  /** كلامُ كلّ مقعدٍ في دور الشراء الحاليّ. */
+  bids: (string | null)[];
+  /** من قال حكم وينتظر من بعده: صن أو بس. */
+  hokmBy: number | null;
+  hokmSuit: string | null;
+  mode: "sun" | "hokm" | null;
+  trump: string | null;
+  buyer: number | null;
+  trick: { seat: number; card: string }[];
+  lastTrick: { seat: number; card: string }[] | null;
+  lastWinner: number | null;
+  turn: number;
+  tricks: [number, number];
+  raw: [number, number];
+  projects: BalootProject[];
+  score: [number, number];
+  rounds: BalootRound[];
+  over: number | null;
+  log: string;
+};
+
+export const balootTeam = (seat: number) => seat % 2;
+const suitOf = (card: string) => card.slice(-1);
+const rankOfCard = (card: string) => card.slice(0, -1);
+
+function balootDeck(random: () => number) {
+  const deck = BALOOT_SUITS.flatMap((suit) => BALOOT_RANKS.map((rank) => rank + suit));
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+const sortHand = (hand: string[]) =>
+  hand.sort((a, b) => BALOOT_SUITS.indexOf(suitOf(a) as never) - BALOOT_SUITS.indexOf(suitOf(b) as never) || BALOOT_RANKS.indexOf(rankOfCard(a)) - BALOOT_RANKS.indexOf(rankOfCard(b)));
+
+/** توزيعٌ جديد: خمسٌ لكلٍّ وورقةٌ مكشوفة، والكلامُ لمن بعد الموزّع. */
+export function balootDeal(dealer: number, score: [number, number] = [0, 0], rounds: BalootRound[] = [], random = Math.random): BalootState {
+  const deck = balootDeck(random);
+  const hands = [0, 1, 2, 3].map(() => sortHand(deck.splice(0, 5)));
+  const face = deck.pop()!;
+  const first = (dealer + 1) % 4;
+  return {
+    dealer,
+    phase: "bid1",
+    hands,
+    deck,
+    face,
+    bidTurn: first,
+    bids: [null, null, null, null],
+    hokmBy: null,
+    hokmSuit: null,
+    mode: null,
+    trump: null,
+    buyer: null,
+    trick: [],
+    lastTrick: null,
+    lastWinner: null,
+    turn: first,
+    tricks: [0, 0],
+    raw: [0, 0],
+    projects: [],
+    score,
+    rounds,
+    over: null,
+    log: "",
+  };
+}
+
+export const balootNew = (random = Math.random) => balootDeal(3, [0, 0], [], random);
+
+/** ما يقدر يقوله من عليه الكلام. */
+export function balootBidOptions(state: BalootState): { bid: BalootBid; suit?: string }[] {
+  if (state.phase === "play" || state.over !== null) return [];
+  if (state.hokmBy !== null) return [{ bid: "pass" }, { bid: "sun" }];
+  const faceSuit = suitOf(state.face ?? "AS");
+  if (state.phase === "bid1") return [{ bid: "pass" }, { bid: "hokm", suit: faceSuit }, { bid: "sun" }];
+  return [{ bid: "pass" }, { bid: "sun" }, ...BALOOT_SUITS.filter((s) => s !== faceSuit).map((suit) => ({ bid: "hokm" as const, suit }))];
+}
+
+/** المشاريع في يدٍ من ثماني أوراق: الأربعُ أوّلاً ثمّ التسلسلات ممّا بقي. */
+export function balootProjectsOf(hand: string[], seat: number, mode: "sun" | "hokm", trump: string | null): BalootProject[] {
+  const found: BalootProject[] = [];
+  const used = new Set<string>();
+  for (const rank of ["A", "K", "Q", "J", "10"]) {
+    const four = hand.filter((c) => rankOfCard(c) === rank);
+    if (four.length !== 4) continue;
+    if (rank === "A" && mode === "sun") found.push({ seat, name: "أربعمية", value: 200, top: 8, cards: four });
+    else found.push({ seat, name: "مية", value: 100, top: BALOOT_RANKS.indexOf(rank), cards: four });
+    four.forEach((c) => used.add(c));
+  }
+  for (const suit of BALOOT_SUITS) {
+    const idx = hand
+      .filter((c) => suitOf(c) === suit && !used.has(c))
+      .map((c) => BALOOT_RANKS.indexOf(rankOfCard(c)))
+      .sort((a, b) => a - b);
+    let run: number[] = [];
+    const flush = () => {
+      if (run.length >= 3) {
+        const len = run.length;
+        const value = len >= 5 ? 100 : len === 4 ? 50 : 20;
+        found.push({ seat, name: len >= 5 ? "مية" : len === 4 ? "خمسين" : "سرا", value, top: run[len - 1], cards: run.map((i) => BALOOT_RANKS[i] + suit) });
+      }
+      run = [];
+    };
+    for (const i of idx) {
+      if (run.length && i !== run[run.length - 1] + 1) flush();
+      run.push(i);
+    }
+    flush();
+  }
+  if (mode === "hokm" && trump && hand.includes("K" + trump) && hand.includes("Q" + trump))
+    found.push({ seat, name: "بلوت", value: 20, top: 0, cards: ["K" + trump, "Q" + trump], belote: true });
+  return found;
+}
+
+/** الفريقُ صاحبُ أعلى مشروع (بلا البلوت) — وبالتساوي الأقربُ إلى أوّل لاعب. */
+function projectWinner(state: BalootState): number | null {
+  const scored = state.projects.filter((p) => !p.belote);
+  if (!scored.length) return null;
+  const first = (state.dealer + 1) % 4;
+  const order = (seat: number) => (seat - first + 4) % 4;
+  const best = [...scored].sort((a, b) => b.value - a.value || b.top - a.top || order(a.seat) - order(b.seat))[0];
+  return balootTeam(best.seat);
+}
+
+function completeDeal(state: BalootState, buyer: number, mode: "sun" | "hokm", trump: string | null, names: string[]) {
+  state.buyer = buyer;
+  state.mode = mode;
+  state.trump = trump;
+  state.hands[buyer].push(state.face!);
+  state.face = null;
+  for (let k = 0; k < 4; k++) {
+    const seat = (state.dealer + 1 + k) % 4;
+    const n = seat === buyer ? 2 : 3;
+    state.hands[seat].push(...state.deck.splice(0, n));
+    sortHand(state.hands[seat]);
+  }
+  state.phase = "play";
+  state.turn = (state.dealer + 1) % 4;
+  state.projects = [0, 1, 2, 3].flatMap((seat) => balootProjectsOf(state.hands[seat], seat, mode, trump));
+  state.log = mode === "sun" ? `${names[buyer] ?? ""} اشترى صن` : `${names[buyer] ?? ""} اشترى حكم ${SUIT_NAMES[trump!]}`;
+}
+
+/** يتكلّم من عليه الكلام. يُرجع حالاً جديدة أو `null` إن كان الكلامُ غير مسموح. */
+export function balootBid(prev: BalootState, bid: BalootBid, suit: string | undefined, names: string[], random = Math.random): BalootState | null {
+  if (prev.phase === "play" || prev.over !== null) return null;
+  const allowed = balootBidOptions(prev).some((o) => o.bid === bid && (bid !== "hokm" || o.suit === suit));
+  if (!allowed) return null;
+  const state: BalootState = JSON.parse(JSON.stringify(prev));
+  const seat = state.bidTurn;
+  const who = names[seat] ?? "";
+  state.bids[seat] = bid === "hokm" ? "hokm" : bid;
+  if (bid === "sun") {
+    completeDeal(state, seat, "sun", null, names);
+    return state;
+  }
+  if (bid === "hokm") {
+    state.hokmBy = seat;
+    state.hokmSuit = suit!;
+    state.log = `${who} قال حكم ${SUIT_NAMES[suit!]}`;
+  } else state.log = `${who}: بس`;
+  // من بقي له كلامٌ في هذا الدور.
+  const spoken = state.bids.filter((b) => b !== null).length;
+  if (spoken < 4) {
+    state.bidTurn = (seat + 1) % 4;
+    return state;
+  }
+  if (state.hokmBy !== null) {
+    completeDeal(state, state.hokmBy, "hokm", state.hokmSuit, names);
+    return state;
+  }
+  if (state.phase === "bid1") {
+    state.phase = "bid2";
+    state.bids = [null, null, null, null];
+    state.bidTurn = (state.dealer + 1) % 4;
+    state.log = "ما أحد شرى — الدور الثاني";
+    return state;
+  }
+  const next = balootDeal((state.dealer + 1) % 4, state.score, state.rounds, random);
+  next.log = "ما أحد شرى — توزيعٌ جديد";
+  return next;
+}
+
+const beats = (state: BalootState, a: string, b: string, led: string) => {
+  // هل الورقةُ a أقوى من b في لمّةٍ نوعُها led؟
+  const trump = state.mode === "hokm" ? state.trump : null;
+  const ta = suitOf(a) === trump, tb = suitOf(b) === trump;
+  if (ta !== tb) return ta;
+  if (ta && tb) return TRUMP_ORDER.indexOf(rankOfCard(a)) > TRUMP_ORDER.indexOf(rankOfCard(b));
+  if (suitOf(a) !== suitOf(b)) return suitOf(a) === led;
+  return PLAIN_ORDER.indexOf(rankOfCard(a)) > PLAIN_ORDER.indexOf(rankOfCard(b));
+};
+
+function trickWinner(state: BalootState) {
+  const led = suitOf(state.trick[0].card);
+  let best = state.trick[0];
+  for (const t of state.trick.slice(1)) if (beats(state, t.card, best.card, led)) best = t;
+  return best.seat;
+}
+
+/** أرقامُ الأوراق التي يقدر يلعبها من عليه الدور. */
+export function balootLegal(state: BalootState): number[] {
+  if (state.phase !== "play" || state.over !== null) return [];
+  const hand = state.hands[state.turn];
+  const all = hand.map((_, i) => i);
+  if (!state.trick.length) return all;
+  const led = suitOf(state.trick[0].card);
+  const same = all.filter((i) => suitOf(hand[i]) === led);
+  const trump = state.mode === "hokm" ? state.trump : null;
+  const highestTrump = () => {
+    const ts = state.trick.filter((t) => suitOf(t.card) === trump).map((t) => t.card);
+    return ts.sort((a, b) => TRUMP_ORDER.indexOf(rankOfCard(b)) - TRUMP_ORDER.indexOf(rankOfCard(a)))[0] ?? null;
+  };
+  const above = (idx: number[], top: string | null) =>
+    top ? idx.filter((i) => TRUMP_ORDER.indexOf(rankOfCard(hand[i])) > TRUMP_ORDER.indexOf(rankOfCard(top))) : idx;
+  if (!trump) return same.length ? same : all;
+  if (led === trump) {
+    if (!same.length) return all;
+    const higher = above(same, highestTrump());
+    return higher.length ? higher : same;
+  }
+  if (same.length) return same;
+  const trumps = all.filter((i) => suitOf(hand[i]) === trump);
+  if (!trumps.length) return all;
+  // الأكلُ مع خويك: ما يلزمك تدق.
+  if (trickWinner(state) === (state.turn + 2) % 4) return all;
+  const top = highestTrump();
+  if (!top) return trumps;
+  const higher = above(trumps, top);
+  return higher.length ? higher : all;
+}
+
+const cardPoints = (state: BalootState, card: string) =>
+  state.mode === "hokm" && suitOf(card) === state.trump ? TRUMP_POINTS[rankOfCard(card)] : PLAIN_POINTS[rankOfCard(card)];
+
+/** تحويلُ الأبناط إلى نقاط: الصن ضعفٌ على عشرة، والحكم على عشرة والخمسةُ تنزل. */
+const convert = (mode: "sun" | "hokm", raw: number) => (mode === "sun" ? Math.round((raw * 2) / 10) : Math.floor((raw + 4) / 10));
+
+function scoreRound(state: BalootState, names: string[]): BalootRound {
+  const mode = state.mode!;
+  const buyerTeam = balootTeam(state.buyer!);
+  const raw: [number, number] = [state.raw[0], state.raw[1]];
+  const projectTeam = projectWinner(state);
+  const proj: [number, number] = [0, 0];
+  for (const p of state.projects) {
+    if (p.belote) proj[balootTeam(p.seat)] += p.value;
+    else if (balootTeam(p.seat) === projectTeam) proj[projectTeam] += p.value;
+  }
+  const total: [number, number] = [raw[0] + proj[0], raw[1] + proj[1]];
+  let points: [number, number];
+  let note: string;
+  const kaboot = state.tricks[0] === 8 ? 0 : state.tricks[1] === 8 ? 1 : null;
+  if (kaboot !== null) {
+    points = [0, 0];
+    points[kaboot] = (mode === "sun" ? 44 : 25) + convert(mode, proj[kaboot]);
+    note = "كبوت";
+  } else if (total[buyerTeam] > total[1 - buyerTeam]) {
+    const other = 1 - buyerTeam;
+    points = [0, 0];
+    points[other] = convert(mode, total[other]);
+    points[buyerTeam] = convert(mode, total[0] + total[1]) - points[other];
+    note = "";
+  } else {
+    points = [0, 0];
+    points[1 - buyerTeam] = convert(mode, total[0] + total[1]);
+    note = "خسرانة";
+  }
+  void names;
+  return { mode, buyer: state.buyer!, points, raw: total, note };
+}
+
+/**
+ * يلعب من عليه الدور الورقةَ رقم `index` من يده. تكتمل اللمّة فيأكلها أقواها، وبعد
+ * الثامنة تُحسب الجولة ويُوزَّع من جديد — أو تنتهي اللعبة إن بلغ فريقٌ ١٥٢.
+ */
+export function balootPlay(prev: BalootState, index: number, names: string[], random = Math.random): BalootState | null {
+  if (!balootLegal(prev).includes(index)) return null;
+  const state: BalootState = JSON.parse(JSON.stringify(prev));
+  const seat = state.turn;
+  const [card] = state.hands[seat].splice(index, 1);
+  state.trick.push({ seat, card });
+  state.log = "";
+  if (state.trick.length < 4) {
+    state.turn = (seat + 1) % 4;
+    return state;
+  }
+  const winner = trickWinner(state);
+  const team = balootTeam(winner);
+  state.raw[team] += state.trick.reduce((sum, t) => sum + cardPoints(state, t.card), 0);
+  state.tricks[team] += 1;
+  state.lastTrick = state.trick;
+  state.lastWinner = winner;
+  state.trick = [];
+  state.turn = winner;
+  state.log = `${names[winner] ?? ""} أكل اللمّة`;
+  if (state.tricks[0] + state.tricks[1] < 8) return state;
+
+  state.raw[team] += 10; // الأرض
+  const round = scoreRound(state, names);
+  const score: [number, number] = [state.score[0] + round.points[0], state.score[1] + round.points[1]];
+  const rounds = [...state.rounds, round].slice(-12);
+  const summary = `الجولة: ${num(round.points[0])} لكم مقابل ${num(round.points[1])}${round.note ? ` — ${round.note}` : ""}`;
+  if ((score[0] >= BALOOT_TARGET || score[1] >= BALOOT_TARGET) && score[0] !== score[1]) {
+    return { ...state, score, rounds, over: score[0] > score[1] ? 0 : 1, log: summary, lastTrick: state.lastTrick };
+  }
+  const next = balootDeal((state.dealer + 1) % 4, score, rounds, random);
+  next.lastTrick = state.lastTrick;
+  next.lastWinner = state.lastWinner;
+  next.log = summary;
+  return next;
+}
+
+/**
+ * من يبدأ اللعبةَ الجماعيّة (القاعدة ٥٦٤) — **بقرار المالك**: مُنشئُها (المقعد صفر). وإن غاب
+ * انتقل الحقُّ إلى من جلس بعده: كلُّ عشر دقائق من آخر انضمامٍ يُفتح لمقعدٍ آخر بترتيب جلوسهم —
+ * فلا تعلق طاولةٌ بلاعبٍ لا يفتح التطبيق. وما يُفتح لمقعدٍ يبقى مفتوحاً له.
+ */
+export const BEGIN_PASS_MS = 10 * 60_000;
+export function beginners(players: { seat: number; userId: string; createdAt: Date }[], now = Date.now()) {
+  const seats = [...players].sort((a, b) => a.seat - b.seat);
+  if (!seats.length) return { ids: [] as string[], nextAt: null as number | null };
+  const last = Math.max(...seats.map((p) => p.createdAt.getTime()));
+  const steps = Math.max(0, Math.floor((now - last) / BEGIN_PASS_MS));
+  const open = Math.min(seats.length, steps + 1);
+  return {
+    ids: seats.slice(0, open).map((p) => p.userId),
+    nextAt: open < seats.length ? last + open * BEGIN_PASS_MS : null,
+  };
+}

@@ -49,6 +49,46 @@ export type JackMove = {
   swap?: { s: number; i: number };
   label: string;
 };
+export type BalootView = {
+  v: string;
+  seat: number | null;
+  phase: "bid1" | "bid2" | "play";
+  dealer: number;
+  face: string | null;
+  bidTurn: number;
+  bids: (string | null)[];
+  hokmBy: number | null;
+  mode: "sun" | "hokm" | null;
+  trump: string | null;
+  buyer: number | null;
+  turn: number;
+  trick: { seat: number; card: string }[];
+  lastTrick: { seat: number; card: string }[] | null;
+  lastWinner: number | null;
+  tricks: [number, number];
+  projects: { seat: number; name: string; value: number; belote: boolean }[];
+  score: [number, number];
+  rounds: { mode: "sun" | "hokm"; buyer: number; points: [number, number]; raw: [number, number]; note: string }[];
+  over: number | null;
+  log: string;
+  counts: number[];
+  hand: string[];
+  legal: number[] | null;
+  options: { bid: "pass" | "hokm" | "sun"; suit?: string }[] | null;
+};
+export type LudoView = {
+  v: string;
+  colors: number[];
+  pos: number[][];
+  turn: number;
+  roll: number | null;
+  die: number;
+  log: string;
+  last: { c: number; i: number; from: number; to: number } | null;
+  over: number | null;
+  canRoll: boolean;
+  moves: { i: number; to: number }[] | null;
+};
 export type JackView = {
   v: string;
   marbles: JackMarble[][];
@@ -66,7 +106,7 @@ export type JackView = {
 
 export type GameState = {
   id: string;
-  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO";
+  kind: "XO" | "CONNECT4" | "DOTS" | "LETTERS" | "JACKAROO" | "LUDO" | "BALOOT";
   board: string;
   status: "WAITING" | "PLAYING" | "DONE";
   turnId: string | null;
@@ -93,10 +133,17 @@ export type GameState = {
     team?: number;
     user: GamePerson;
   }[];
+  /** من يحقّ له «ابدأ» الآن (القاعدة ٥٦٤) — خادمٌ قبلها لا يرسله فيبقى لكلّ جالس. */
+  beginBy?: string[];
+  beginNextAt?: number;
   /** «إنهاء ونشر النتيجة» (القاعدة ٥٤٤): بعده لا جولة — اللعبُ من جديد لعبةٌ جديدة. */
   closedAt?: string | null;
   /** جاكارو (القاعدة ٥٤٤): الأحجارُ للجميع، والأوراقُ لصاحبها، والحركاتُ لمن عليه الدور. */
   jack?: JackView | null;
+  /** لودو (القاعدة ٥٥٢): المواضعُ والنردُ للجميع، والأحجارُ التي تتحرّك لمن عليه الدور ورمى. */
+  ludo?: LudoView | null;
+  /** البلوت (القاعدة ٥٥٣): الأوراقُ لصاحبها، والمسموحُ وما يُقال لمن عليه الدور. */
+  baloot?: BalootView | null;
   /** النقاط: مالكُ كلّ مربّع (رقمُ مقعده أو «.») وعددُ مربّعات كلّ مقعد. */
   boxes?: string;
   boxCounts?: number[];
@@ -141,6 +188,8 @@ export type Moment = {
   commentsLocked?: boolean;
   /** عدّلها صاحبُها (القاعدة ٣١٩) — خادمٌ قديم لا يرسله. */
   editedAt?: string | null;
+  /** ملصقُ اللحظة (القاعدة ٥٦٧) — ونصُّها «ملصق» لنسخةٍ قديمة لا تعرفه. */
+  sticker?: { mediaId: string } | null;
   /** الجمهور: الدائرة كلّها، أو تصنيف، أو أشخاصٌ بأعيانهم — اختياريٌّ لخادمٍ أقدم. */
   audience?: "CIRCLE" | "GROUP" | "PICKED" | "EXCEPT";
   /** ذكرى شاركها صاحبُها: تاريخُ الأصل (القاعدة ٢٣٥). */
@@ -211,6 +260,8 @@ export type Moment = {
   people?: number;
   /** في مفضّلة القارئ (القاعدة ٥٢٥). */
   saved?: boolean;
+  /** كم حفظها (القاعدة ٥٤٦) — عددٌ بلا أسماء، وخادمٌ قديمٌ لا يرسله. */
+  savers?: number;
 };
 
 /** وجهٌ تحت اللحظة: تفاعلُه، أو فقاعةُ تعليقٍ إن علّق بلا تفاعل، أو لا شيء إن شاهد فقط. */
@@ -338,10 +389,19 @@ export type Note = {
   emoji?: string | null;
   reaction?: string;
   thumb?: string | null;
+  /** صفٌّ مجمّع (القاعدة ٥٦٥) — خادمٌ قبلها لا يرسلها، فيُقرأ الصفُّ مفرداً. */
+  quote?: string | null;
+  people?: { id: string; name: string; avatarMediaId: string | null }[];
+  count?: number;
+  faces?: { reaction: string; emoji: string | null }[];
+  ids?: string[];
 };
 
 export const useNotes = () =>
-  useQuery({ queryKey: keys.notes, queryFn: () => api<{ notes: Note[] }>("/v1/notifications") });
+  useQuery({
+    queryKey: keys.notes,
+    queryFn: () => api<{ notes: Note[]; seenAt?: string | null }>("/v1/notifications?grouped=1"),
+  });
 
 export const useNoteCount = () =>
   useQuery({

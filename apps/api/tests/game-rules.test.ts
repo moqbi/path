@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { balootBid, balootDeal, balootLegal, balootPlay, balootProjectsOf, type BalootState } from "../src/services/game-rules";
+import { ludoMove, ludoMoves, ludoNew, ludoRoll, LUDO_HOME, beginners, BEGIN_PASS_MS } from "../src/services/game-rules";
 import {
   C4_EMPTY,
   DOTS_BOXES,
@@ -134,5 +136,163 @@ describe("جاكارو", () => {
     state.marbles[2] = [0, 1, 2, 3].map((k) => ({ at: "lane" as const, t: 0, k }));
     const next = jackPlay(state, 0, jackMoves(state, "2S")[0], ["أ", "ب", "ج", "د"]);
     expect(next.over).toBe(0);
+  });
+});
+
+
+describe("لودو", () => {
+  const names = ["أ", "ب", "ج", "د"];
+  it("باثنين لونان متقابلان، والإخراجُ بأيّ رقم", () => {
+    const s = ludoNew(2);
+    expect(s.colors).toEqual([0, 2]);
+    expect(ludoMoves(s, 5)).toEqual([0, 1, 2, 3].map((i) => ({ i, to: 0 })));
+    expect(ludoMoves(s, 6).length).toBe(4);
+  });
+  it("بلا حركة يمضي الدور، والستّةُ تعطي رميةً أخرى", () => {
+    const s = ludoNew(2);
+    s.pos[0] = [LUDO_HOME, LUDO_HOME, LUDO_HOME, 53];
+    const a = ludoRoll(s, 5, names);
+    expect(a.turn).toBe(1);
+    const b = ludoRoll(ludoNew(2), 6, names);
+    expect(b.roll).toBe(6);
+    const c = ludoMove(b, 0, names)!;
+    expect(c.pos[0][0]).toBe(0);
+    expect(c.turn).toBe(0);
+  });
+  it("الضربُ يُرجع حجرَ الخصم ويعطي رمية، والخانةُ الآمنة لا ضربَ فيها", () => {
+    const s = ludoNew(2);
+    // لونُ ٠ على ٤٩ نسبيّاً = خانة ٤٩، ولونُ ٢ على ٢٣ نسبيّاً = (٢٦+٢٣)%٥٢ = ٤٩.
+    s.pos[0][0] = 46;
+    s.pos[2][0] = 23;
+    const r = ludoRoll(s, 3, names);
+    const m = ludoMove(r, 0, names)!;
+    expect(m.pos[2][0]).toBe(-1);
+    expect(m.turn).toBe(0);
+    // خانةُ ٣٤ نجمة: لا ضرب.
+    const t = ludoNew(2);
+    t.pos[0][0] = 31;
+    t.pos[2][0] = 8;
+    const u = ludoMove(ludoRoll(t, 3, names), 0, names)!;
+    expect(u.pos[2][0]).toBe(8);
+  });
+  it("الوصولُ بالعدّ تماماً، وثلاثُ ستّاتٍ تُضيّع الدور، والأربعةُ تفوز", () => {
+    const s = ludoNew(2);
+    s.pos[0] = [LUDO_HOME, LUDO_HOME, LUDO_HOME, 53];
+    expect(ludoMoves(s, 4)).toEqual([]);
+    const win = ludoMove(ludoRoll(s, 3, names), 3, names)!;
+    expect(win.over).toBe(0);
+    const t = ludoNew(2);
+    t.pos[0][0] = 10;
+    t.sixes = 2;
+    const lost = ludoRoll(t, 6, names);
+    expect(lost.turn).toBe(1);
+    expect(lost.roll).toBeNull();
+  });
+});
+
+
+const seeded = (seed: number) => () => {
+  seed = (seed * 9301 + 49297) % 233280;
+  return seed / 233280;
+};
+const N = ["أ", "ب", "ج", "د"];
+
+describe("البلوت", () => {
+  it("يوزّع خمساً لكلٍّ وورقةً مكشوفة", () => {
+    const s = balootDeal(0, [0, 0], [], seeded(1));
+    expect(s.hands.every((h) => h.length === 5)).toBe(true);
+    expect(s.face).toBeTruthy();
+    expect(s.deck.length).toBe(11);
+    expect(s.bidTurn).toBe(1);
+  });
+
+  it("الصن يغلب الحكم، ومن اشترى يكمل ثماني", () => {
+    let s = balootDeal(0, [0, 0], [], seeded(2)) as BalootState;
+    const face = s.face!;
+    s = balootBid(s, "hokm", face.slice(-1), N)!;
+    expect(s.hokmBy).toBe(1);
+    expect(balootBid(s, "hokm", face.slice(-1), N)).toBeNull();
+    s = balootBid(s, "sun", undefined, N)!;
+    expect(s.mode).toBe("sun");
+    expect(s.buyer).toBe(2);
+    expect(s.hands[2]).toContain(face);
+    expect(s.hands.every((h) => h.length === 8)).toBe(true);
+    expect(s.turn).toBe(1);
+  });
+
+  it("أربعُ «بس» في الدورين توزيعٌ جديد", () => {
+    let s = balootDeal(0, [10, 4], [], seeded(3));
+    for (let k = 0; k < 4; k++) s = balootBid(s, "pass", undefined, N)!;
+    expect(s.phase).toBe("bid2");
+    for (let k = 0; k < 4; k++) s = balootBid(s, "pass", undefined, N)!;
+    expect(s.phase).toBe("bid1");
+    expect(s.dealer).toBe(1);
+    expect(s.score).toEqual([10, 4]);
+  });
+
+  it("يلزم النوع، وفي الحكم الدق والتعلية", () => {
+    const s = balootDeal(0, [0, 0], [], seeded(4));
+    Object.assign(s, {
+      phase: "play",
+      mode: "hokm",
+      trump: "H",
+      buyer: 1,
+      turn: 2,
+      hands: [[], [], ["7S", "9H", "QH", "AD"], []],
+      trick: [{ seat: 0, card: "AS" }, { seat: 1, card: "10H" }],
+    });
+    // معه سبيت: يلزمه السبيت.
+    expect(balootLegal(s)).toEqual([0]);
+    s.hands[2] = ["9H", "QH", "AD"];
+    // ما معه سبيت، والخصم داق بالعشرة: يعلّي بالتسعة وحدها.
+    expect(balootLegal(s)).toEqual([0]);
+    // الأكلُ مع خويك: ما يلزمه يدق.
+    s.trick = [{ seat: 0, card: "AS" }, { seat: 1, card: "7S" }];
+    expect(balootLegal(s)).toEqual([0, 1, 2]);
+  });
+
+  it("المشاريع: سرا وخمسين ومية وأربعمية وبلوت", () => {
+    expect(balootProjectsOf(["7S", "8S", "9S", "AH"], 0, "sun", null).map((p) => p.name)).toEqual(["سرا"]);
+    expect(balootProjectsOf(["JS", "QS", "KS", "AS"], 0, "sun", null).map((p) => p.name)).toEqual(["خمسين"]);
+    expect(balootProjectsOf(["AS", "AH", "AD", "AC"], 0, "sun", null)[0]).toMatchObject({ name: "أربعمية", value: 200 });
+    expect(balootProjectsOf(["AS", "AH", "AD", "AC"], 0, "hokm", "S")[0]).toMatchObject({ name: "مية", value: 100 });
+    expect(balootProjectsOf(["KH", "QH", "7S"], 0, "hokm", "H").map((p) => p.name)).toEqual(["بلوت"]);
+  });
+
+  it("جولةٌ كاملة تُحسب ويُوزَّع بعدها", () => {
+    const random = seeded(7);
+    let s = balootDeal(0, [0, 0], [], random);
+    s = balootBid(s, "sun", undefined, N, random)!;
+    for (let t = 0; t < 32; t++) s = balootPlay(s, balootLegal(s)[0], N, random)!;
+    expect(s.rounds).toHaveLength(1);
+    const r = s.rounds[0];
+    expect(r.mode).toBe("sun");
+    expect(s.score[0] + s.score[1]).toBeGreaterThanOrEqual(26);
+    expect(s.phase).toBe("bid1");
+    expect(s.dealer).toBe(1);
+  });
+});
+
+describe("من يبدأ اللعبة الجماعيّة (القاعدة ٥٦٤)", () => {
+  const at = new Date("2026-12-11T12:00:00Z");
+  const players = [
+    { seat: 0, userId: "host", createdAt: new Date(at.getTime() - 60_000) },
+    { seat: 1, userId: "b", createdAt: at },
+    { seat: 2, userId: "c", createdAt: at },
+  ];
+  it("المُنشئُ وحده في أوّل عشر دقائق من آخر انضمام", () => {
+    const r = beginners(players, at.getTime() + 5 * 60_000);
+    expect(r.ids).toEqual(["host"]);
+    expect(r.nextAt).toBe(at.getTime() + BEGIN_PASS_MS);
+  });
+  it("ينتقل إلى من بعده مقعداً مقعداً", () => {
+    expect(beginners(players, at.getTime() + BEGIN_PASS_MS + 1).ids).toEqual(["host", "b"]);
+    const all = beginners(players, at.getTime() + 3 * BEGIN_PASS_MS);
+    expect(all.ids).toEqual(["host", "b", "c"]);
+    expect(all.nextAt).toBeNull();
+  });
+  it("انضمامٌ جديد يعيد العدّ", () => {
+    const joined = [...players, { seat: 3, userId: "d", createdAt: new Date(at.getTime() + BEGIN_PASS_MS) }];
+    expect(beginners(joined, at.getTime() + BEGIN_PASS_MS + 1).ids).toEqual(["host"]);
   });
 });

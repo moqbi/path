@@ -1,3 +1,4 @@
+import { pushBatched } from "./push-batch";
 import { prisma } from "@athar/db";
 import { STORY_HOURS, STORY_SECONDS, type StorySticker, type StoryText } from "@athar/shared";
 import { getObject, putObject } from "@athar/storage";
@@ -349,13 +350,20 @@ export async function react(userId: string, storyId: string, kind: "SMILE" | "LA
 
   if (kind && !before?.reactedAt) {
     const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
-    void push({
-      userId: story.authorId,
-      kind: "REACTION",
-      title: "تفاعل جديد على قصتك",
-      body: `${who?.name ?? "صديق"} تفاعل مع قصتك`,
-      path: `/stories/${story.authorId}`,
-    });
+    pushBatched(
+      `sr:${story.authorId}:${storyId}`,
+      {
+        userId: story.authorId,
+        kind: "REACTION",
+        title: "تفاعل جديد على قصتك",
+        body: `${who?.name ?? "صديق"} تفاعل مع قصتك`,
+        path: `/stories/${story.authorId}`,
+      },
+      who?.name ?? "صديق",
+      "",
+      "تفاعلوا مع قصتك",
+      "اضغط لتراها",
+    );
   }
   return { reaction: kind };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import { openGamesSheet } from "./games-sheet";
 import { api } from "../lib/api";
 import { ar } from "../lib/format";
 import { useSession } from "../lib/session";
+import { onGame, useLiveGames } from "../lib/live";
 import type { GamePerson, GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
 
@@ -17,12 +18,20 @@ import { colors } from "../theme/tokens";
  * في الذاكرة، وشريحةُ اللاعب ونقطةُ دوره، وزرُّ الفعل.
  */
 
+/**
+ * اللعبةُ على طاولتها بملء الشاشة (القاعدة ٥٤٥) لا في بطاقة: اللوحةُ أكبر. والمكوّناتُ نفسُها
+ * تُرسم في المكانين — لا نسختان تفترقان.
+ */
+export const TableContext = createContext(false);
+export const useTable = () => useContext(TableContext);
+
 /** ألوانُ المقاعد ثابتةٌ لا تتبع الثيم: لونُ اللاعب علامتُه على اللوحة. */
 export const SEAT_COLORS = ["#E9A21F", "#FF7A5A", "#3DA5D9", "#6DBF73"];
 
 export function useGame(momentId: string, initial: GameState) {
   const meId = useSession((state) => state.me?.id) ?? "";
   const client = useQueryClient();
+  const live = useLiveGames();
   const seated = (game: GameState) =>
     game.host.id === meId || game.guest?.id === meId || Boolean(game.players?.some((p) => p.user.id === meId));
   const query = useQuery({
@@ -32,14 +41,21 @@ export function useGame(momentId: string, initial: GameState) {
     initialDataUpdatedAt: 0,
     // الجالسُ والجولةُ تُلعب يُسأل كلَّ ثانيةٍ وخُمس: كانت ثلاثاً فتصل حركةُ الخصم متأخّرة
     // (القاعدة ٥٤٤). والمتفرّجُ كلَّ ثلاث، واللعبةُ المنشورةُ نتيجتُها لا تُسأل.
+    // وعلى الخطّ الحيّ (القاعدة ٥٤٥) الحركةُ تصل بالحدث، والسؤالُ شبكةُ أمانٍ أبطأ.
     refetchInterval: (q) => {
       const game = q.state.data;
       if (!game || game.closedAt) return false;
-      if (game.status === "PLAYING") return seated(game) ? 1200 : 3000;
-      if (game.status === "WAITING") return 3000;
-      return seated(game) ? 8000 : false;
+      // والحدثُ للجالسين وحدهم: المتفرّجُ يبقى على سؤاله.
+      if (game.status === "PLAYING") return seated(game) ? (live ? 8000 : 1200) : 3000;
+      if (game.status === "WAITING") return seated(game) && live ? 10000 : 3000;
+      return seated(game) ? (live ? 15000 : 8000) : false;
     },
   });
+  // حدثُ `game` لهذه اللحظة يجلب الحالَ في الحال — والحالُ نفسُها من الخادم بشروط القارئ.
+  const refetch = query.refetch;
+  useEffect(() => onGame((data) => {
+    if (data.momentId === momentId) void refetch();
+  }), [momentId, refetch]);
   const game = query.data ?? initial;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -200,6 +216,10 @@ export function GameError({ text }: { text: string | null }) {
 export function Lobby({ game, seated, busy, act, max = 4 }: { game: GameState; seated: boolean; busy: string | null; act: (path: string) => void; max?: number }) {
   const players = game.players ?? [];
   const seats = Array.from({ length: max }, (_, i) => players.find((p) => p.seat === i));
+  // البدءُ لمُنشئها، وإن غاب فلمن بعده (القاعدة ٥٦٤).
+  const meId = useSession((state) => state.me?.id) ?? "";
+  const mayBegin = seated && (!game.beginBy || game.beginBy.includes(meId));
+  const host = players.find((p) => p.seat === 0)?.user;
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -214,12 +234,14 @@ export function Lobby({ game, seated, busy, act, max = 4 }: { game: GameState; s
               ? "بانتظار من ينضمّ من دائرتك"
               : "فيه مقاعد فاضية — انضم والعب"
             : seated
-              ? `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
+              ? mayBegin
+                ? `${ar(players.length)} لاعبين جاهزين — ابدأ متى ما تبغى`
+                : `${ar(players.length)} جاهزين — بانتظار ${host?.name ?? "صاحب اللعبة"} يبدأ`
               : `${ar(players.length)} في الانتظار — انضم قبل ما تبدأ`
         }
       />
       {!seated && players.length < max ? <GameAction label="انضم والعب" busy={busy === "join"} onPress={() => act("join")} /> : null}
-      {seated && players.length >= 2 ? <GameAction label="ابدأ" tone="clay" busy={busy === "begin"} onPress={() => act("begin")} /> : null}
+      {mayBegin && players.length >= 2 ? <GameAction label="ابدأ" tone="clay" busy={busy === "begin"} onPress={() => act("begin")} /> : null}
     </View>
   );
 }
@@ -240,6 +262,7 @@ export function GameEnd({
   act: (path: string) => Promise<boolean>;
 }) {
   const client = useQueryClient();
+  const table = useTable();
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (game.status !== "DONE") return null;
@@ -250,7 +273,9 @@ export function GameEnd({
     try {
       const { momentId } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind: game.kind }) });
       void client.invalidateQueries({ queryKey: ["feed"] });
-      router.push(`/m/${momentId}` as never);
+      // من الطاولة تحلّ الجديدةُ محلَّها، ومن البطاقة تُفتح فوق الخطّ (القاعدة ٥٤٥).
+      if (table) router.replace(`/game/${momentId}` as never);
+      else router.push(`/game/${momentId}` as never);
     } catch (error) {
       const message = error instanceof Error ? error.message : "تعذّر";
       if (message.includes("قريباً")) openGamesSheet();

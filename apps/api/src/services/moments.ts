@@ -1,6 +1,6 @@
 import { prisma } from "@athar/db";
 import { recordCity } from "./city";
-import { MOMENT_PHOTOS_MAX, MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
+import { extractHashtags, MOMENT_PHOTOS_MAX, MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { reverseGeocode } from "../lib/places";
 import { expandMusicUrl, pickMusicUrl, resolveTrack } from "../lib/music-link";
@@ -8,8 +8,8 @@ import { guard } from "../lib/moderation";
 import { blockedWith, canInteract, canReachMoment, canSeeMoment, circleIds, moderatorReach } from "./visibility";
 import { answersFor, COMMENT_EXTRA } from "./feed";
 import { dropMedia, posterFor, squareMomentPhoto } from "./media";
+import { pushBatched } from "./push-batch";
 import { push } from "./push";
-import { canRunGroups } from "./groups";
 import { assertSticker, STICKER_TEXT } from "./stickers";
 
 /** تدرّجات تقوم مقام الصورة حين تُنشر لحظة صورة بلا ملف. */
@@ -191,11 +191,22 @@ export async function createMoment(userId: string, input: MomentInput) {
     // واللحظةُ بلا صورٍ من الزائد تصير خاطرة (القاعدة ٥٤٢) — فالاستطلاعُ عليها كذلك.
     const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
     if (!textOnly) throw badRequest("الاستطلاع على اللحظة النصية");
-    if (!(await canRunGroups(userId))) throw forbidden("الاستطلاع للمشرف");
+    // للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده (القاعدة ٢٨٩).
     if (poll.length < 2) throw badRequest("اكتب خيارين على الأقل");
     if (new Set(poll).size !== poll.length) throw badRequest("الخيارات مكرّرة");
   }
   await guard([text, input.place, ...poll].filter(Boolean).join("\n"));
+  /*
+    الستيكرُ على اللحظة النصّيّة (القاعدتان ٥٦٧ و٥٧٣) بشروطه في التعليق: آثار+ أو مجموعةٌ مملوكة بالنقاط —
+    **بقرار المالك**: «المشتراة تشتغل بعد». وبلا نصٍّ تُكتب «ملصق» كالتعليق (القاعدة ٢٩١): نسخةٌ قديمة
+    ترسم الخاطرةَ نصّاً لا قالباً فارغاً.
+  */
+  let stickerId: string | null = null;
+  if (input.stickerId) {
+    const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
+    if (!textOnly) throw badRequest("الملصق على اللحظة النصية");
+    stickerId = await assertSticker(userId, input.stickerId);
+  }
   if (input.kind === "PLACE" && (input.lat === undefined || input.lng === undefined)) {
     throw badRequest("تعذّر تحديد موقعك");
   }
@@ -302,7 +313,10 @@ export async function createMoment(userId: string, input: MomentInput) {
     data: {
       authorId: userId,
       kind,
-      text,
+      text: stickerId && !text ? STICKER_TEXT : text,
+      // الوسومُ من النصّ (القاعدة ٥٦٦) — يُبحث بها بفهرس.
+      hashtags: extractHashtags(text),
+      stickerId,
       mediaId,
       videoId,
       fullFrame: false,
@@ -462,7 +476,7 @@ export async function editMoment(userId: string, momentId: string, text: string)
 
   const saved = await prisma.moment.update({
     where: { id: momentId },
-    data: { text: clean || null, editedAt: new Date() },
+    data: { text: clean || null, hashtags: extractHashtags(clean), editedAt: new Date() },
     select: { id: true, text: true, editedAt: true },
   });
   return { moment: saved };
@@ -573,14 +587,21 @@ export async function react(
     const who = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
     const face = input.kind === "CUSTOM" ? (emoji ?? "") : (REACTION_EMOJI[input.kind] ?? "");
     const gist = await momentGist(momentId);
-    void push({
-      userId: moment.authorId,
-      kind: "REACTION",
-      title: `${who?.name ?? "صديقك"} تفاعل مع لحظتك ${face}`.trim(),
-      body: gist.text ? `على ${gist.text}` : "اضغط لتراها",
-      path: `/m/${momentId}`,
-      image: gist.image ?? moment.mediaId,
-    });
+    // مجمّعة (القاعدة ٥٦٥): الأوّلُ في الحال، وما بعده في خمس دقائق تنبيهٌ واحد.
+    pushBatched(
+      `r:${moment.authorId}:${momentId}`,
+      {
+        userId: moment.authorId,
+        kind: "REACTION",
+        title: `${who?.name ?? "صديقك"} تفاعل مع لحظتك ${face}`.trim(),
+        body: gist.text ? `على ${gist.text}` : "اضغط لتراها",
+        path: `/m/${momentId}`,
+        image: gist.image ?? moment.mediaId,
+      },
+      who?.name ?? "صديقك",
+      face,
+      "تفاعلوا مع لحظتك",
+    );
   }
 
   return { reacted: true };
@@ -1007,13 +1028,19 @@ export async function reactComment(userId: string, commentId: string, input: { k
       void prisma.user
         .findUnique({ where: { id: userId }, select: { name: true } })
         .then((who) =>
-          push({
-            userId: comment.userId,
-            kind: "REACTION",
-            title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
-            body: comment.body.slice(0, 120),
-            path: `/m/${comment.momentId}`,
-          }),
+          pushBatched(
+            `cr:${comment.userId}:${commentId}`,
+            {
+              userId: comment.userId,
+              kind: "REACTION",
+              title: `${who?.name ?? "صديقك"} تفاعل مع تعليقك ${face}`.trim(),
+              body: comment.body.slice(0, 120),
+              path: `/m/${comment.momentId}`,
+            },
+            who?.name ?? "صديقك",
+            face,
+            "تفاعلوا مع تعليقك",
+          ),
         )
         .catch(() => undefined);
     }

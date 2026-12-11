@@ -147,3 +147,29 @@ export const filterOf = (key: string | null | undefined): Filter =>
   FILTERS.find((item) => item.key === (key ?? "")) ?? FILTERS[0];
 
 export const filterMatrix = (key: string | null | undefined): Matrix => filterOf(key).matrix;
+
+/**
+ * تعديلُ محرّر الصور (القاعدة ٥٧٠): الإضاءةُ والتباينُ والألوانُ والدفء، كلٌّ من −١ إلى ١ وصفرٌ
+ * بلا أثر — مصفوفاتُ المواصفة نفسها التي تُبنى منها الفلاتر، فتُضرب معها في مصفوفةٍ واحدة.
+ */
+export type Adjust = { light: number; contrast: number; color: number; warmth: number };
+export const NO_ADJUST: Adjust = { light: 0, contrast: 0, color: 0, warmth: 0 };
+
+const warmth = (w: number): Matrix => [
+  1 + 0.12 * w, 0, 0, 0, 0.02 * w,
+  0, 1 + 0.03 * w, 0, 0, 0,
+  0, 0, 1 - 0.14 * w, 0, -0.02 * w,
+  0, 0, 0, 1, 0,
+];
+
+export function adjustMatrix(a: Adjust): Matrix {
+  return chain(brightness(1 + 0.35 * a.light), contrast(1 + 0.45 * a.contrast), saturate(1 + a.color), warmth(a.warmth));
+}
+
+/** الفلترُ ثمّ التعديلُ فوقه — كما يُرى في المحرّر ويُكتب في الملفّ. */
+export function editMatrix(filterKey: string, a: Adjust): Matrix {
+  return chain(filterMatrix(filterKey), adjustMatrix(a));
+}
+
+/** ثمانيةُ فلاتر المحرّر (القاعدة ٥٧٠) — من فلاتر القصّة بمفاتيحها، و«بلا» قبلها. */
+export const EDITOR_FILTERS = ["", "warm", "gold", "dusk", "vivid", "cool", "fade", "film", "mono"];

@@ -1,5 +1,8 @@
 "use server";
 
+import { apiAs } from "@/lib/api-bridge";
+import { extractHashtags } from "@/lib/hashtags";
+
 import { MOMENT_PHOTOS_MAX } from "@/lib/photo";
 import { clear, clientIp, hit, TOO_MANY } from "@/lib/rate-limit";
 import { recordCity } from "@/lib/city";
@@ -247,6 +250,23 @@ export async function signOut(): Promise<void> {
  * كلمة المرور: جهازٌ مفتوح في يد غير صاحبه لا يجب أن يمحو عمر حساب
  * بضغطتين.
  */
+/**
+ * إيقافُ الحساب شهرين (القاعدة ٥٤٨) — بباب الخادم نفسه (`/v1/me/deactivate`): هو يتحقّق ويُخفي
+ * ويُخرج من كلّ جهاز ويكنس الحذفَ في موعده. والويبُ يُغلق جلستَه بعده.
+ */
+export async function deactivateMyAccount(_prev: string | null, formData: FormData): Promise<string | null> {
+  const user = await requireUser();
+  const password = String(formData.get("password") ?? "").slice(0, 200);
+  if (!password.trim()) return "التأكيد مطلوب";
+  try {
+    await apiAs(user.id, "/v1/me/deactivate", { method: "POST", body: { password } });
+  } catch (problem) {
+    return problem instanceof Error ? problem.message : "تعذّر الإيقاف";
+  }
+  await destroySession();
+  redirect("/login");
+}
+
 export async function deleteAccount(
   _prev: string | null,
   formData: FormData,
@@ -486,6 +506,45 @@ export async function postSimple(formData: FormData): Promise<void> {
     }
   }
 
+  /*
+    مقطعُ اللحظة من الويب (القاعدة ٥٤٧): رُفع واعتُمد بباب الخادم (`/api/moment-video`)، فاللحظةُ
+    كلُّها تُنشر من الخادم نفسه — هو يصنع غلافَ المقطع ويقصّ الصورَ بإطارها ويحكم بحدودها —
+    والصورُ قبله بترتيبها. ويرجع الويبُ إلى خطّه بعدها.
+  */
+  const video = String(formData.get("video") ?? "");
+  if (kind === "PHOTO" && /^[a-z0-9]{20,40}$/.test(video)) {
+    const seen = await readAudience(formData, user);
+    const lat = Number(formData.get("lat"));
+    const lng = Number(formData.get("lng"));
+    const place = String(formData.get("place") ?? "").trim();
+    const items = [
+      ...(mediaId ? [{ photo: mediaId, x: percent(formData.get("photoX")) ?? 50, y: percent(formData.get("photoY")) ?? 50 }] : []),
+      ...more.map((id) => ({ photo: id })),
+      { video },
+    ].slice(0, MOMENT_PHOTOS_MAX);
+    try {
+      await apiAs(user.id, "/v1/moments", {
+        method: "POST",
+        body: {
+          kind: "PHOTO",
+          ...(text ? { text } : {}),
+          items,
+          square: true,
+          portrait: true,
+          audience: seen.audience,
+          ...(seen.audienceGroupId ? { audienceGroupId: seen.audienceGroupId } : {}),
+          ...(seen.viewers.length ? { viewers: seen.viewers } : {}),
+          ...(Number.isFinite(lat) && Number.isFinite(lng) && formData.get("lat") ? { lat, lng, ...(place ? { place } : {}) } : {}),
+          with: formData.getAll("with").map(String).slice(0, 20),
+        },
+      });
+    } catch (problem) {
+      throw new Error(problem instanceof Error ? problem.message : "تعذّر النشر");
+    }
+    revalidatePath("/");
+    redirect("/");
+  }
+
   // لحظةُ صورةٍ بلا صورة خاطرةٌ بنصّها — لا تدرّجٌ عشوائيّ فارغ فوقه (كالخادم).
   if (kind === "PHOTO" && !mediaId && !text) throw new Error("اختر صورة أو اكتب شيئاً");
   const posted = kind === "PHOTO" && !mediaId ? "THOUGHT" : kind;
@@ -499,6 +558,7 @@ export async function postSimple(formData: FormData): Promise<void> {
       authorId: user.id,
       kind: posted as MomentKind,
       text: text || null,
+      hashtags: extractHashtags(text),
       mediaId,
       // صورةُ اللحظة بإطار البطاقة للجميع (القاعدة ٥١٩) — نسبةُ آثار+ أُلغيت.
       fullFrame: false,
@@ -560,7 +620,7 @@ export async function postQuestion(formData: FormData): Promise<string | null> {
     return problem instanceof Error ? problem.message : "تعذّر النشر";
   }
   await prisma.moment.create({
-    data: { authorId: user.id, kind: "QUESTION", text, answersPrivate: formData.get("private") === "on" },
+    data: { authorId: user.id, kind: "QUESTION", text, hashtags: extractHashtags(text), answersPrivate: formData.get("private") === "on" },
   });
   revalidatePath("/");
   return null;
@@ -2933,7 +2993,7 @@ export async function editMoment(momentId: string, text: string): Promise<{ erro
   } catch (problem) {
     return { error: problem instanceof Error ? problem.message : "تعذّر الحفظ" };
   }
-  await prisma.moment.update({ where: { id: momentId }, data: { text: clean || null, editedAt: new Date() } });
+  await prisma.moment.update({ where: { id: momentId }, data: { text: clean || null, hashtags: extractHashtags(clean), editedAt: new Date() } });
   revalidatePath("/");
   revalidatePath("/me");
   revalidatePath(`/m/${momentId}`);

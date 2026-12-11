@@ -22,6 +22,25 @@ export type Note = {
   reaction?: string;
   /** صورة اللحظة المعنية — تظهر مصغّرة في طرف الصف. */
   thumb?: string | null;
+  /**
+   * مفتاحُ التجميع (القاعدة ٥٦٥): ما يشترك فيه يُجمع صفّاً واحداً — تفاعلاتُ اللحظة الواحدة،
+   * وتعليقاتُها، وتفاعلاتُ التعليق الواحد، والقصّة، والنوت، ورسائلُ المحادثة.
+   */
+  group?: string;
+  /** سطرٌ تحت الخبر: نصُّ اللحظة أو التعليق أو الرسالة. */
+  quote?: string | null;
+};
+
+/** صفٌّ مجمّع (القاعدة ٥٦٥) — بشكل `Note` نفسه وزيادة: نسخةٌ قديمة تقرأ `person` و`text` كما كانت. */
+export type GroupedNote = Note & {
+  /** من فعل، الأحدثُ أوّلاً، بلا تكرار. */
+  people: { id: string; name: string; avatarMediaId: string | null }[];
+  /** عددُ من فعل (لا عددُ الأفعال). */
+  count: number;
+  /** وجوهُ التفاعل المختلفة، الأحدثُ أوّلاً — ثلاثةٌ على الأكثر. */
+  faces: { reaction: string; emoji: string | null }[];
+  /** معرّفاتُ الإشعارات التي جُمعت — تُحذف كلُّها بسحب الصفّ. */
+  ids: string[];
 };
 
 /**
@@ -99,7 +118,7 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
 
   const person = { select: { id: true, name: true, avatarMediaId: true } };
 
-  const [reactions, comments, tags, friendships, messages, gifts, fresh, grants, plusGifts, invites, stickerGifts, storyReacts, noteReacts] = await Promise.all([
+  const [reactions, comments, tags, friendships, messages, gifts, fresh, grants, plusGifts, invites, stickerGifts, storyReacts, noteReacts, commentReacts] = await Promise.all([
     prisma.reaction.findMany({
       where: { moment: { authorId: userId }, userId: { not: userId } },
       select: {
@@ -108,7 +127,7 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
         emoji: true,
         createdAt: true,
         momentId: true,
-        moment: { select: { mediaId: true } },
+        moment: { select: { mediaId: true, text: true } },
         user: person,
       },
       orderBy: { createdAt: "desc" },
@@ -126,7 +145,7 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
         createdAt: true,
         momentId: true,
         mentionIds: true,
-        moment: { select: { mediaId: true, authorId: true } },
+        moment: { select: { mediaId: true, authorId: true, text: true } },
         user: person,
       },
       orderBy: { createdAt: "desc" },
@@ -247,6 +266,7 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
         id: true,
         reaction: true,
         reactedAt: true,
+        storyId: true,
         story: { select: { mediaId: true, seconds: true } },
         user: person,
       },
@@ -255,8 +275,23 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
     }),
     prisma.noteView.findMany({
       where: { note: { authorId: userId }, userId: { not: userId }, reaction: { not: null }, reactedAt: { not: null } },
-      select: { id: true, reaction: true, reactedAt: true, user: person },
+      select: { id: true, noteId: true, reaction: true, reactedAt: true, user: person },
       orderBy: { reactedAt: "desc" },
+      take: limit,
+    }),
+    // التفاعلُ على تعليقي (القاعدة ٥٦٥) — «Noura وReem تفاعلوا مع تعليقك».
+    prisma.commentReaction.findMany({
+      where: { comment: { userId }, userId: { not: userId } },
+      select: {
+        id: true,
+        kind: true,
+        emoji: true,
+        createdAt: true,
+        commentId: true,
+        comment: { select: { body: true, momentId: true, moment: { select: { mediaId: true } } } },
+        user: person,
+      },
+      orderBy: { createdAt: "desc" },
       take: limit,
     }),
   ]);
@@ -273,6 +308,7 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
       reaction: row.reaction!,
       // المقطعُ لا يُرسم صورةً مصغّرة.
       thumb: row.story.seconds ? null : row.story.mediaId,
+      group: `sr:${row.storyId}`,
     })),
     ...noteReacts.map((row) => ({
       id: `nr-${row.id}`,
@@ -282,6 +318,20 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
       href: "circle",
       person: row.user,
       reaction: row.reaction!,
+      group: `nr:${row.noteId}`,
+    })),
+    ...commentReacts.map((row) => ({
+      id: `cr-${row.id}`,
+      kind: "REACTION" as const,
+      at: row.createdAt,
+      text: `${row.user.name} تفاعل مع تعليقك`,
+      href: `moment:${row.comment.momentId}`,
+      person: row.user,
+      reaction: row.kind,
+      emoji: row.emoji,
+      thumb: row.comment.moment.mediaId,
+      group: `cr:${row.commentId}`,
+      quote: row.comment.body.slice(0, 80),
     })),
     ...reactions.map((row) => ({
       id: `r-${row.id}`,
@@ -293,6 +343,8 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
       reaction: row.kind,
       emoji: row.emoji,
       thumb: row.moment.mediaId,
+      group: `r:${row.momentId}`,
+      quote: row.moment.text ? row.moment.text.slice(0, 80) : null,
     })),
     ...comments.map((row) => ({
       id: `c-${row.id}`,
@@ -305,6 +357,9 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
       href: `moment:${row.momentId}`,
       person: row.user,
       thumb: row.moment.mediaId,
+      // الإشارةُ لا تُجمع: كلُّ إشارةٍ خبرٌ يخصّك.
+      group: row.mentionIds.includes(userId) ? undefined : `c:${row.momentId}`,
+      quote: row.body.slice(0, 80),
     })),
     ...(await replies(userId, limit)).map((row) => ({
       id: `rp-${row.id}`,
@@ -314,6 +369,8 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
       href: `moment:${row.momentId}`,
       person: row.user,
       thumb: row.moment.mediaId,
+      group: `rp:${row.momentId}:${row.moment.author.name}`,
+      quote: row.body.slice(0, 80),
     })),
     ...tags.map((row) => ({
       id: `t-${row.id}`,
@@ -412,6 +469,8 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
       text: `رسالة من ${row.sender.name}: ${row.body.slice(0, 40)}`,
       href: `dm:${row.conversationId}`,
       person: row.sender,
+      group: `m:${row.conversationId}`,
+      quote: row.body.slice(0, 80),
     })),
   ];
 
@@ -430,13 +489,30 @@ async function derive(userId: string, limit: number): Promise<Note[]> {
  * ما لم يُقرأ: الأحدثُ من آخر فتحٍ للتبويب (`notesSeenAt`) — كانت النقطةُ تعدّ
  * كلَّ ما في ثلاثة أيام، فتبقى على الأيقونة بعد القراءة وتعود مع كل تبويب.
  */
+/** الصفوفُ المجمّعة ومعها آخرُ قراءةٍ للتبويب — «جديد» ما بعدها (القاعدة ٥٦٥). */
+export async function groupedNotifications(userId: string, limit = 40) {
+  const [all, me] = await Promise.all([
+    // يُشتقّ أكثرُ من حدّ الصفوف: ثلاثون تفاعلاً على لحظةٍ واحدة صفٌّ واحد.
+    notifications(userId, Math.min(limit * 3, 150)),
+    prisma.user.findUnique({ where: { id: userId }, select: { notesSeenAt: true } }),
+  ]);
+  return { notes: groupNotes(all).slice(0, limit), seenAt: me?.notesSeenAt ?? null };
+}
+
+/** يحذف صفّاً مجمّعاً بمعرّفاته كلّها — كالسحب على صفٍّ واحد. */
+export async function dismissMany(userId: string, ids: string[]) {
+  await prisma.noteDismissal.createMany({ data: [...new Set(ids)].map((noteId) => ({ userId, noteId })), skipDuplicates: true });
+  forgetNotifications(userId);
+}
+
 export async function unseenCount(userId: string): Promise<number> {
   const [all, me] = await Promise.all([
     notifications(userId, 40),
     prisma.user.findUnique({ where: { id: userId }, select: { notesSeenAt: true } }),
   ]);
   const since = Math.max(me?.notesSeenAt?.getTime() ?? 0, Date.now() - 3 * 24 * 60 * 60 * 1000);
-  return all.filter((note) => note.at.getTime() > since).length;
+  // النقطةُ تعدّ الصفوفَ كما تُرى (القاعدة ٥٦٥): ثلاثُ تفاعلاتٍ على لحظةٍ واحدة خبرٌ واحد.
+  return groupNotes(all.filter((note) => note.at.getTime() > since)).length;
 }
 
 /** فتحُ تبويب الإشعارات يقرؤها كلَّها. */
@@ -509,4 +585,82 @@ async function replies(userId: string, limit: number) {
   return rows.filter(
     (row) => visible.has(row.momentId) && row.createdAt.getTime() > (mineAt.get(row.momentId) ?? Infinity),
   );
+}
+
+/** «A»، «A وB»، «A وB و٣ غيرهم» — الأسماءُ كما تُرى في الصفّ المجمّع (القاعدة ٥٦٥). */
+export function namesLine(names: string[], count: number): string {
+  if (count <= 1) return names[0] ?? "";
+  if (count === 2) return `${names[0]} و${names[1]}`;
+  const rest = count - 2;
+  return rest === 1 ? `${names[0]} و${names[1]} وشخص آخر` : `${names[0]} و${names[1]} و${rest.toLocaleString("ar-SA")} غيرهم`;
+}
+
+/** فعلُ الصفّ بالمفرد والجمع — من مفتاح التجميع. */
+function verbOf(group: string, many: boolean): string {
+  const [kind, , author] = group.split(":");
+  switch (kind) {
+    case "r":
+      return many ? "تفاعلوا مع لحظتك" : "تفاعل مع لحظتك";
+    case "cr":
+      return many ? "تفاعلوا مع تعليقك" : "تفاعل مع تعليقك";
+    case "sr":
+      return many ? "تفاعلوا مع قصتك" : "تفاعل مع قصتك";
+    case "nr":
+      return many ? "تفاعلوا مع نوتك" : "تفاعل مع نوتك";
+    case "c":
+      return many ? "علّقوا على لحظتك" : "علّق على لحظتك";
+    case "rp":
+      return many ? `علّقوا على لحظة ${author ?? ""}`.trim() : `علّق على لحظة ${author ?? ""}`.trim();
+    default:
+      return "";
+  }
+}
+
+/**
+ * يجمع الإشعارات (القاعدة ٥٦٥) — **بقرار المالك**: ثلاثُ تفاعلاتٍ على لحظةٍ واحدة صفٌّ واحد
+ * «Sara وNoura و٤ غيرهم تفاعلوا مع لحظتك» بوجوههم ووجوه تفاعلهم. يُجمع ما له `group`،
+ * والباقي (الإشارةُ، وطلبُ الصداقة، والهدايا، وأخبارُ آثار) صفٌّ وحده كما كان.
+ *
+ * والجمعُ في الإخراج لا في الاشتقاق: الخبيئةُ والحذفُ والعدُّ على الصفوف الأصليّة، والصفُّ
+ * المجمّع يحمل معرّفاتها كلَّها فيُحذف بها. والتاريخُ أحدثُ ما فيه، فيصعد الصفُّ مع كلّ تفاعلٍ جديد.
+ */
+export function groupNotes(notes: Note[]): GroupedNote[] {
+  const out: GroupedNote[] = [];
+  const at = new Map<string, GroupedNote>();
+  for (const note of [...notes].sort((a, b) => b.at.getTime() - a.at.getTime())) {
+    const key = note.group;
+    const row = key ? at.get(key) : undefined;
+    if (!row) {
+      const fresh: GroupedNote = {
+        ...note,
+        people: note.person ? [note.person] : [],
+        count: note.person ? 1 : 0,
+        faces: note.reaction ? [{ reaction: note.reaction, emoji: note.emoji ?? null }] : [],
+        ids: [note.id],
+      };
+      out.push(fresh);
+      if (key) at.set(key, fresh);
+      continue;
+    }
+    row.ids.push(note.id);
+    if (note.person && !row.people.some((one) => one.id === note.person!.id)) {
+      row.people.push(note.person);
+      row.count += 1;
+    }
+    if (note.reaction && row.faces.length < 3) {
+      const face = { reaction: note.reaction, emoji: note.emoji ?? null };
+      if (!row.faces.some((one) => one.reaction === face.reaction && one.emoji === face.emoji)) row.faces.push(face);
+    }
+  }
+  for (const row of out) {
+    if (!row.group || row.ids.length < 2) continue;
+    if (row.group.startsWith("m:")) {
+      // رسائلُ المحادثة الواحدة: مرسلٌ واحد، فالعددُ عددُ الرسائل.
+      const n = row.ids.length;
+      row.text = `${n.toLocaleString("ar-SA")} رسائل من ${row.person?.name ?? ""}`.trim();
+      continue;
+    }
+    row.text = `${namesLine(row.people.map((one) => one.name), row.count)} ${verbOf(row.group, row.count > 1)}`;
+  }
+  return out;
 }

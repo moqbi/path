@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -263,26 +263,33 @@ export function MomentActions({
   momentId,
   comments,
   saved,
+  savers = 0,
   onComments,
 }: {
   momentId: string;
   comments: number;
   saved: boolean;
+  savers?: number;
   onComments: () => void;
 }) {
   const client = useQueryClient();
   const [on, setOn] = useState(saved);
+  // كم حفظها (القاعدة ٥٤٦): عددٌ بلا أسماء للجميع، ويتبع ضغطةَ القارئ في الحال.
+  const [count, setCount] = useState(savers);
+  useEffect(() => setCount(savers), [savers]);
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
     if (busy) return;
     const next = !on;
     setOn(next);
+    setCount((n) => Math.max(0, n + (next ? 1 : -1)));
     setBusy(true);
     try {
       await api(`/v1/moments/${momentId}/save`, { method: "PUT", body: JSON.stringify({ on: next }) });
       void client.invalidateQueries({ queryKey: ["feed", "saved"] });
     } catch {
       setOn(!next);
+      setCount((n) => Math.max(0, n + (next ? -1 : 1)));
     } finally {
       setBusy(false);
     }
@@ -298,7 +305,13 @@ export function MomentActions({
         <MessageIcon size={20} color={colors.ink2} />
         <Text style={{ color: colors.ink2, fontSize: 14, fontWeight: "700" }}>{ar(comments)}</Text>
       </Pressable>
-      <Pressable accessibilityLabel={on ? "أزلها من المفضلة" : "أضفها إلى المفضلة"} onPress={toggle} hitSlop={8}>
+      <Pressable
+        accessibilityLabel={on ? "أزلها من المفضلة" : "أضفها إلى المفضلة"}
+        onPress={toggle}
+        hitSlop={8}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+      >
+        {count > 0 ? <Text style={{ color: on ? colors.clay : colors.ink2, fontSize: 14, fontWeight: "700" }}>{ar(count)}</Text> : null}
         <BookmarkIcon size={21} color={on ? colors.clay : colors.ink2} filled={on} />
       </Pressable>
     </View>

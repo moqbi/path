@@ -100,7 +100,9 @@ export const momentInput = z.object({
     .optional(),
   /* لحظة الأغنية: رابطٌ يُلصق من يوتيوب أو ساوندكلاود أو سبوتيفاي. */
   musicUrl: z.string().trim().url().max(500).optional(),
-  /* استطلاعٌ على خاطرة — للمشرف وحده (القاعدة ٢٨٩): السؤالُ في `text`. */
+  /* ملصقٌ على الخاطرة (القاعدة ٥٦٧) — بشروط الملصق في التعليق. */
+  stickerId: z.string().trim().min(1).max(40).optional(),
+  /* استطلاعٌ على خاطرة — للجميع (القاعدة ٥٦٧، وكان للمشرف — ٢٨٩): السؤالُ في `text`. */
   poll: z.array(z.string().trim().min(1).max(POLL_OPTION_MAX)).min(2).max(4).optional(),
   pollDays: z
     .number()

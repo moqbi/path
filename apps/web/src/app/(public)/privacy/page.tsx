@@ -84,14 +84,17 @@ export default function PrivacyPage() {
               screen recording. Never sold or used for advertising; both services host data in the United States.
             </li>
             <li>
-              <strong>Game answers:</strong> in the word game, the five words you submit are sent — alone, with no
-              name or account — to Anthropic&apos;s Claude to judge whether each fits its category. They are not
-              used to train models.
+              <strong>Game answers:</strong> in the word game, we first check the words you submit against our own
+              word list. Only words it doesn&apos;t know yet are sent — alone, with no name or account — to Google&apos;s
+              Gemini to judge whether each fits its category, and the verdict (the word and its category only) is kept
+              in our list.
             </li>
             <li>
               <strong>Your rights:</strong> delete your account at any time in the app or at{" "}
               <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link> (immediate
-              and permanent); edit your profile in the app; request a copy of your data via{" "}
+              and permanent), or deactivate it for up to two months — hidden from everyone and restored when you
+              sign in again, then deleted permanently if you don&apos;t; edit your profile in the app; request a copy of
+              your data via{" "}
               <Link href="/contact" className="underline">atharmts.com/contact</Link>.
             </li>
             <li>
@@ -260,9 +263,9 @@ export default function PrivacyPage() {
               ولا تسجيلَ للشاشة. ولا نبيعها ولا نستعملها للإعلان، وخوادمُ الخدمتين في الولايات المتحدة.
             </li>
             <li>
-              <strong>إجابات الألعاب</strong>: في «إنسان حيوان جماد» تُرسل كلماتُك الخمس حين تسلّمها —
-              وحدَها بلا اسمٍ ولا حساب — إلى Claude من Anthropic ليحكم هل كلُّ كلمةٍ من خانتها. ولا
-              تُستعمل لتدريب النماذج.
+              <strong>إجابات الألعاب</strong>: في «إنسان حيوان جماد» تُقارن كلماتُك حين تسلّمها بقاموسنا
+              أوّلاً، وما لا يعرفه وحده يُرسل — كلماتٍ بلا اسمٍ ولا حساب — إلى Gemini من Google ليحكم هل
+              كلُّ كلمةٍ من خانتها، ويُحفظ الحكمُ (الكلمةُ وخانتُها وحدهما) في قاموسنا.
             </li>
           </ul>
           <p>
@@ -293,7 +296,12 @@ export default function PrivacyPage() {
             </li>
             <li>
               المفضلة وكتمُ لحظة: ما حفظته من لحظات، وما كتمتَ تنبيهاته، يُحفظ لك وحدك ولا يراه أحد —
-              ولا صاحبُ اللحظة.
+              ولا صاحبُ اللحظة. ويرى الجميعُ عددَ من حفظ اللحظة، بلا أسماء.
+            </li>
+            <li>
+              إيقاف الحساب: إن أوقفت حسابك يختفي عن الجميع وتبقى بياناتك كما هي شهرين، ويرجع كل شيء
+              بدخولك من جديد. وإن لم ترجع خلالها يُحذف حسابك نهائياً بكل ما فيه، ويصلك بريدٌ قبلها
+              بأسبوع إن كان لحسابك بريد.
             </li>
             <li>
               البلاغات: يبقى صفُّ البلاغ سجلّاً بعد حذف المحتوى المُبلَّغ عنه،

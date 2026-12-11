@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آثار — أشكال الطاولات المقترحة</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Tajawal:wght@500;800;900&display=swap");
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:#16181c;color:#f3efe6;min-height:100vh}
+header.top{padding:22px 18px 10px;text-align:center}
+header.top h1{font-family:Tajawal,sans-serif;font-weight:900;font-size:24px}
+header.top p{color:#b9b3a6;font-size:14px;margin-top:4px}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 12px}
+.bar button{border:1px solid #3a3d44;background:#22252b;color:#e9e4d8;font:inherit;font-weight:700;font-size:13.5px;padding:7px 14px;border-radius:20px;cursor:pointer}
+.bar button.on{background:#F6B93B;border-color:#F6B93B;color:#231a08}
+.bar .lbl{align-self:center;color:#8f897d;font-size:12.5px;margin-inline-end:4px}
+.wall{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;padding:18px 12px 40px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:10px}
+.slot h3{font-family:Tajawal,sans-serif;font-size:17px;font-weight:900}
+.slot small{color:#a9a293;font-size:12.5px;max-width:280px;text-align:center;line-height:1.6}
+.slot .pick{border:0;background:#F6B93B;color:#231a08;font:inherit;font-weight:800;font-size:12.5px;border-radius:14px;padding:5px 12px;cursor:pointer}
+.frame{width:calc(360px * var(--k));height:calc(740px * var(--k));border-radius:calc(44px * var(--k));overflow:hidden;box-shadow:0 0 0 calc(9px * var(--k)) #050506,0 20px 40px rgba(0,0,0,.5);position:relative}
+.frame>.phone{transform:scale(var(--k));transform-origin:top right;position:absolute;top:0;right:0}
+.wall.one .frame{--k:1}
+.wall.many .frame{--k:.66}
+@media (max-width:420px){.wall.one .frame{--k:.9}.wall.many .frame{--k:.82}}
+
+/* ── الهاتف ─────────────────────────────────────────── */
+.phone{width:360px;height:740px;background:var(--bg);color:var(--ink);position:relative;overflow:hidden;display:flex;flex-direction:column;font-family:"IBM Plex Sans Arabic",sans-serif}
+.phone::before{content:"";position:absolute;inset:0;background:var(--deco);pointer-events:none}
+.phone>*{position:relative}
+.status{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px;font-size:13px;font-weight:700;color:var(--ink);opacity:.85;direction:ltr}
+.head{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 4px}
+.round{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1.5px solid var(--panelLine);color:var(--ink);font-weight:900}
+.title{text-align:center}
+.title b{font-family:Tajawal,sans-serif;font-weight:900;font-size:18px;display:block}
+.title span{font-size:11.5px;color:var(--muted)}
+.title .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5ccf74;margin-inline-start:4px;vertical-align:middle}
+.players{display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 14px 2px}
+.pl{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.av{width:58px;height:58px;border-radius:var(--avr);display:grid;place-items:center;font-family:Tajawal,sans-serif;font-weight:900;font-size:22px;color:#fff;border:3px solid var(--panelLine);position:relative}
+.av.on{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent),var(--glowShadow)}
+.av .mk{position:absolute;bottom:-6px;left:-6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:var(--panel);border:2px solid var(--panelLine);color:var(--ink)}
+.pl b{font-size:12.5px;font-weight:700}
+.vs{font-family:Tajawal,sans-serif;font-weight:900;font-size:15px;color:var(--muted);background:var(--panel);border:1.5px solid var(--panelLine);border-radius:14px;padding:3px 10px}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 12px;gap:8px;min-height:0}
+.board{background:var(--board);border:var(--boardBorder);border-radius:var(--radius);box-shadow:var(--boardShadow);padding:10px;position:relative}
+.hint{font-size:13px;font-weight:700;color:var(--ink);background:var(--panel);border:1.5px solid var(--panelLine);padding:6px 14px;border-radius:16px}
+.foot{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 26px}
+.chat{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--btnInk);font-size:19px;box-shadow:var(--btnShadow)}
+.cta{background:var(--btn);color:var(--btnInk);font-weight:800;font-size:14px;padding:11px 20px;border-radius:var(--btnR);box-shadow:var(--btnShadow)}
+svg .glow{filter:var(--svgGlow)}
+.cardf{width:46px;height:66px;border-radius:7px;background:var(--cardBg);color:var(--cardInk);border:var(--cardBorder);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:17px;box-shadow:0 3px 8px rgba(0,0,0,.25);line-height:1}
+.cardf i{font-style:normal;font-size:19px}
+.cardf.red{color:var(--cardRed)}
+.cardb{width:34px;height:50px;border-radius:6px;background:var(--cardBack);border:2px solid var(--cardBackLine)}
+/* لودو */
+.ludo-row{display:grid;grid-template-columns:1fr 46px 46px 1fr;gap:5px;width:100%;align-items:center}
+.lcard{display:flex;align-items:center;gap:7px;background:var(--panel);border:1.5px solid var(--panelLine);border-radius:16px;padding:5px 8px 5px 5px;min-width:0}
+.lcard.on{border-color:var(--acc);box-shadow:var(--glowShadow)}
+.lcard .av{width:38px;height:38px;font-size:15px;border-width:2px}
+.lcard b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcard span{font-size:10.5px;color:var(--muted)}
+.die{width:38px;height:38px;border-radius:10px;background:var(--dieBg);border:2px solid var(--dieLine);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;justify-self:center;box-shadow:0 4px 8px rgba(0,0,0,.3);transition:opacity .3s,transform .3s}
+.die i{width:6px;height:6px;border-radius:50%;background:var(--pip);place-self:center}
+.die.idle{opacity:.45;transform:scale(.8)}
+.die.on{box-shadow:0 0 0 3px var(--acc),var(--glowShadow)}
+.die.roll{animation:roll .12s linear infinite}
+@keyframes roll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(90deg) translateY(-4px)}100%{transform:rotate(180deg)}}
+/* بلوت */
+.felt{width:330px;height:330px;border-radius:50%;background:var(--felt);border:var(--feltEdge);box-shadow:var(--boardShadow);position:relative}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px}
+.seat .av{width:44px;height:44px;font-size:16px;border-width:2px}
+.seat b{font-size:11px;background:var(--panel);padding:1px 8px;border-radius:9px;border:1px solid var(--panelLine)}
+.trick .cardf{position:absolute}
+.hand{display:flex;justify-content:center;margin-top:-6px}
+.hand .cardf{margin-inline-start:-14px;transform-origin:bottom center}
+.score{display:flex;gap:8px}
+.score div{background:var(--panel);border:1.5px solid var(--panelLine);border-radius:12px;padding:4px 12px;text-align:center;font-size:11px;color:var(--muted)}
+.score b{display:block;font-family:Tajawal,sans-serif;font-size:18px;color:var(--ink)}
+/* حروف */
+.sheet{width:316px;background:var(--board);border:var(--boardBorder);border-radius:var(--radius);box-shadow:var(--boardShadow);padding:14px;display:flex;flex-direction:column;gap:8px}
+.letter{display:flex;align-items:center;justify-content:space-between}
+.letter .big{width:70px;height:70px;border-radius:18px;display:grid;place-items:center;font-family:Tajawal,sans-serif;font-size:44px;font-weight:900;background:var(--acc);color:var(--btnInk);box-shadow:var(--glowShadow)}
+.ring{width:56px;height:56px}
+.field{display:flex;align-items:center;gap:8px;background:var(--cell);border:1.5px solid var(--boardLineSoft);border-radius:12px;padding:8px 10px;font-size:13.5px}
+.field b{width:56px;color:var(--muted);font-size:12px}
+.field span{font-weight:700}
+.field.empty span{color:var(--muted);font-weight:400}
+.phone .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.phone .drop{animation:drop .55s cubic-bezier(.4,0,.6,1.4) both}
+@keyframes drop{from{transform:translateY(-200px)}}
+</style>
+</head>
+<body>
+<header class="top"><a href="index.html" style="color:#F6B93B;font-weight:800;font-size:13.5px;text-decoration:none">→ رجوع للمشاهدة الحية</a>
+  <h1>أشكال الطاولات المقترحة</h1>
+  <p>خمسة أساليب على الألعاب السبع — اختر لعبة وقارن، أو اضغط أسلوباً لتراه كبيراً. الأسماء والحروف في الصور أمثلة.</p>
+</header>
+<div class="bar" id="games"></div>
+<div class="bar" id="styles"></div>
+<main class="wall many" id="wall"></main>
+
+<script>
+const STYLES = {
+  night: { name: "ليل آثار", note: "ألوان التطبيق نفسها: شريطه الداكن والكهرماني والمرجاني، وألواحٌ زجاجية. الأقرب لهوية آثار.",
+    v: { bg:"radial-gradient(circle at 50% 0%,#1d3343,#0E1A24 60%)", deco:"radial-gradient(circle at 80% 90%,rgba(255,122,90,.12),transparent 50%)",
+      panel:"rgba(255,255,255,.07)", panelLine:"rgba(255,255,255,.14)", ink:"#F4EFE4", muted:"#9fb0bb", acc:"#F6B93B", acc2:"#FF7A5A",
+      board:"rgba(255,255,255,.05)", boardBorder:"1.5px solid rgba(255,255,255,.14)", boardShadow:"0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)",
+      boardLine:"#2d4556", boardLineSoft:"rgba(255,255,255,.1)", cell:"rgba(255,255,255,.06)", cellAlt:"rgba(255,255,255,.12)",
+      p1:"#FF7A5A", p2:"#F6B93B", p3:"#4fc3a1", p4:"#6aa6ff", radius:"26px", avr:"50%",
+      cardBg:"#FDFCF8", cardInk:"#0E1A24", cardRed:"#e0453a", cardBorder:"0", cardBack:"linear-gradient(135deg,#F6B93B,#FF7A5A)", cardBackLine:"#fff",
+      felt:"radial-gradient(circle,#1f4a52,#123038 70%)", feltEdge:"8px solid #2a3b47",
+      btn:"linear-gradient(135deg,#F6B93B,#FF7A5A)", btnInk:"#1a1208", btnR:"16px", btnShadow:"0 6px 16px rgba(255,122,90,.35)",
+      dieBg:"#FDFCF8", dieLine:"#F6B93B", pip:"#0E1A24", glowShadow:"0 0 18px rgba(246,185,59,.35)", svgGlow:"none" } },
+  neon: { name: "نيون", note: "ليلٌ بنفسجي وخطوطٌ مضيئة كأنها لافتات — حيوي ولافت، يناسب الجمهور الصغير.",
+    v: { bg:"linear-gradient(180deg,#120a2e,#05030f)", deco:"repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 28px)",
+      panel:"rgba(20,10,50,.75)", panelLine:"#3b2a7a", ink:"#f2edff", muted:"#a99bd8", acc:"#35e0ff", acc2:"#ff3ea5",
+      board:"#0b0624", boardBorder:"2px solid #35e0ff", boardShadow:"0 0 24px rgba(53,224,255,.45), inset 0 0 24px rgba(53,224,255,.15)",
+      boardLine:"#35e0ff", boardLineSoft:"#3b2a7a", cell:"#140b38", cellAlt:"#1d1150",
+      p1:"#ff3ea5", p2:"#35e0ff", p3:"#b6ff3a", p4:"#ffb13a", radius:"20px", avr:"50%",
+      cardBg:"#0d0726", cardInk:"#35e0ff", cardRed:"#ff3ea5", cardBorder:"2px solid currentColor", cardBack:"repeating-linear-gradient(45deg,#ff3ea5 0 4px,#1a0b3c 4px 9px)", cardBackLine:"#ff3ea5",
+      felt:"radial-gradient(circle,#1a0f45,#0a0520 70%)", feltEdge:"3px solid #ff3ea5",
+      btn:"#35e0ff", btnInk:"#05030f", btnR:"12px", btnShadow:"0 0 18px rgba(53,224,255,.7)",
+      dieBg:"#0d0726", dieLine:"#35e0ff", pip:"#35e0ff", glowShadow:"0 0 16px rgba(53,224,255,.8)", svgGlow:"drop-shadow(0 0 4px currentColor)" } },
+  paper: { name: "ورق ناعم", note: "فاتحٌ هادئ بأرضية التطبيق الرملية وبطاقاته البيضاء — نظيف وحديث، بلا زخرفة.",
+    v: { bg:"#EAE5D9", deco:"none",
+      panel:"#FDFCF8", panelLine:"#ddd5c4", ink:"#1f2a33", muted:"#857c6c", acc:"#e0893a", acc2:"#2f8f83",
+      board:"#FDFCF8", boardBorder:"0", boardShadow:"0 10px 30px rgba(70,55,30,.14)",
+      boardLine:"#e4dccb", boardLineSoft:"#ece5d6", cell:"#f4efe4", cellAlt:"#ebe4d3",
+      p1:"#e0603f", p2:"#e9a93a", p3:"#2f8f83", p4:"#4b74c9", radius:"24px", avr:"50%",
+      cardBg:"#fff", cardInk:"#1f2a33", cardRed:"#d0442f", cardBorder:"1px solid #e3dccd", cardBack:"#2f8f83", cardBackLine:"#fff",
+      felt:"radial-gradient(circle,#fffdf7,#f1ebdd 75%)", feltEdge:"8px solid #FDFCF8",
+      btn:"#1f2a33", btnInk:"#FDFCF8", btnR:"16px", btnShadow:"0 6px 14px rgba(31,42,51,.2)",
+      dieBg:"#fff", dieLine:"#ddd5c4", pip:"#1f2a33", glowShadow:"0 6px 14px rgba(224,137,58,.25)", svgGlow:"none" } },
+  candy: { name: "حلوى", note: "ألوانٌ مشبعة وأزرارٌ مجسّمة بحافّةٍ سفلية سميكة — مرح كألعاب الجوّال الحديثة.",
+    v: { bg:"linear-gradient(170deg,#7b5cff,#3fb8ff)", deco:"radial-gradient(circle at 15% 20%,rgba(255,255,255,.25) 0 40px,transparent 41px),radial-gradient(circle at 85% 75%,rgba(255,255,255,.18) 0 60px,transparent 61px)",
+      panel:"#ffffff", panelLine:"#ffffff", ink:"#2b2160", muted:"#7f76b5", acc:"#ffcf3a", acc2:"#ff5c8a",
+      board:"#ffffff", boardBorder:"0", boardShadow:"0 8px 0 #c9c0ff, 0 16px 26px rgba(40,20,120,.35)",
+      boardLine:"#e9e4ff", boardLineSoft:"#e9e4ff", cell:"#f3f0ff", cellAlt:"#e6e0ff",
+      p1:"#ff5c8a", p2:"#ffb51f", p3:"#29c77a", p4:"#3d8bff", radius:"28px", avr:"18px",
+      cardBg:"#fff", cardInk:"#2b2160", cardRed:"#ff3d6e", cardBorder:"3px solid #e9e4ff", cardBack:"linear-gradient(135deg,#ff5c8a,#ffb51f)", cardBackLine:"#fff",
+      felt:"radial-gradient(circle,#36d68b,#1fa968 75%)", feltEdge:"10px solid #fff",
+      btn:"#ffcf3a", btnInk:"#2b2160", btnR:"18px", btnShadow:"0 5px 0 #d9a100",
+      dieBg:"#fff", dieLine:"#e9e4ff", pip:"#2b2160", glowShadow:"0 5px 0 rgba(0,0,0,.12)", svgGlow:"none" } },
+  majlis: { name: "مجلس فاخر", note: "رخامٌ داكن وخطوطٌ ذهبية رفيعة وجوخٌ أخضر — فخم وهادئ، يليق بالبلوت.",
+    v: { bg:"linear-gradient(160deg,#1b1a18,#0c0c0b)", deco:"radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.05),transparent 40%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.04) 45%,transparent 50%)",
+      panel:"rgba(255,255,255,.04)", panelLine:"#6b5a2e", ink:"#efe6cf", muted:"#a8997a", acc:"#d4af37", acc2:"#b9503f",
+      board:"linear-gradient(160deg,#24221e,#161512)", boardBorder:"1.5px solid #d4af37", boardShadow:"0 16px 40px rgba(0,0,0,.6), inset 0 0 0 5px #161512, inset 0 0 0 6px rgba(212,175,55,.45)",
+      boardLine:"#5c4f2a", boardLineSoft:"#3a3426", cell:"#201e1a", cellAlt:"#2a2721",
+      p1:"#b9503f", p2:"#d4af37", p3:"#3f8a6a", p4:"#4a6fa8", radius:"14px", avr:"50%",
+      cardBg:"#f6efdc", cardInk:"#1b1a18", cardRed:"#a8362a", cardBorder:"1px solid #d4af37", cardBack:"repeating-linear-gradient(45deg,#163b2c 0 5px,#0f2b20 5px 10px)", cardBackLine:"#d4af37",
+      felt:"radial-gradient(circle,#1f5a43,#0f3627 75%)", feltEdge:"9px solid #3a2a14",
+      btn:"linear-gradient(180deg,#e8c968,#b88f22)", btnInk:"#1b1a18", btnR:"10px", btnShadow:"0 6px 14px rgba(0,0,0,.5)",
+      dieBg:"#f6efdc", dieLine:"#d4af37", pip:"#1b1a18", glowShadow:"0 0 14px rgba(212,175,55,.35)", svgGlow:"none" } },
+};
+const GAMES = { xo:"اكس او", c4:"كونكت فور", dots:"النقاط والمربعات", letters:"إنسان حيوان جماد", jack:"جاكارو", ludo:"لودو", baloot:"بلوت" };
+const PIPS = {1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[2,0],[0,2],[2,2]],5:[[0,0],[2,0],[1,1],[0,2],[2,2]],6:[[0,0],[2,0],[0,1],[2,1],[0,2],[2,2]]};
+const ar = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const av = (ch, col, on, mk) => `<div class="av${on ? " on" : ""}" style="background:${col}">${ch}${mk ? `<span class="mk">${mk}</span>` : ""}</div>`;
+const die = (n, cls) => `<div class="die ${cls}">${PIPS[n].map(([x, y]) => `<i style="grid-column:${x + 1};grid-row:${y + 1}"></i>`).join("")}</div>`;
+const card = (r, s) => `<div class="cardf${s === "♥" || s === "♦" ? " red" : ""}">${r}<i>${s}</i></div>`;
+const shell = (title, players, body, hint, foot) => `
+  <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="head"><div class="round">›</div><div class="title"><b>${title}</b><span>جولة ${ar(2)}<i class="live"></i></span></div><div class="round">⋯</div></div>
+  ${players || ""}
+  <div class="stage">${body}${hint ? `<div class="hint">${hint}</div>` : ""}</div>
+  <div class="foot"><div class="chat">💬</div>${foot || ""}<div style="width:44px"></div></div>`;
+const duo = (a, b, onA = true, mkA = "", mkB = "") =>
+  `<div class="players"><div class="pl">${av("س", "var(--p1)", onA, mkA)}<b>سارة</b></div><div class="vs">${ar(2)} : ${ar(1)}</div><div class="pl">${av("أ", "var(--p2)", !onA, mkB)}<b>أنت</b></div></div>`;
+
+const R = {};
+R.xo = () => {
+  const g = ["x", "o", "", "", "x", "o", "", "", ""], size = 92;
+  const cells = g.map((m, i) => {
+    const x = (i % 3) * size + size / 2, y = Math.floor(i / 3) * size + size / 2;
+    if (m === "x") return `<g class="glow" style="color:var(--p1)" stroke="currentColor" stroke-width="12" stroke-linecap="round"><line x1="${x - 24}" y1="${y - 24}" x2="${x + 24}" y2="${y + 24}"/><line x1="${x + 24}" y1="${y - 24}" x2="${x - 24}" y2="${y + 24}"/></g>`;
+    if (m === "o") return `<circle class="glow" style="color:var(--p2)" cx="${x}" cy="${y}" r="26" fill="none" stroke="currentColor" stroke-width="12"/>`;
+    return "";
+  }).join("");
+  const grid = [1, 2].map((k) => `<line x1="${k * size}" y1="10" x2="${k * size}" y2="${3 * size - 10}"/><line x1="10" y1="${k * size}" x2="${3 * size - 10}" y2="${k * size}"/>`).join("");
+  const next = `<g class="pop glow" style="color:var(--p1);transform-origin:${2.5 * size}px ${2.5 * size}px" stroke="currentColor" stroke-width="12" stroke-linecap="round"><line x1="${2.5 * size - 24}" y1="${2.5 * size - 24}" x2="${2.5 * size + 24}" y2="${2.5 * size + 24}"/><line x1="${2.5 * size + 24}" y1="${2.5 * size - 24}" x2="${2.5 * size - 24}" y2="${2.5 * size + 24}"/></g>`;
+  return shell("اكس او", duo(0, 0, true, "X", "O"), `<div class="board"><svg width="${3 * size}" height="${3 * size}"><g stroke="var(--boardLine)" stroke-width="5" stroke-linecap="round">${grid}</g>${cells}${next}</svg></div>`, "دور سارة");
+};
+R.c4 = () => {
+  const cols = 7, rows = 6, s = 42, b = [[5, 3, 1], [5, 2, 2], [4, 3, 2], [5, 4, 1], [4, 2, 1], [3, 3, 1], [5, 1, 2], [4, 4, 2]];
+  let holes = "";
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) holes += `<circle cx="${c * s + s / 2}" cy="${r * s + s / 2}" r="15" fill="var(--cell)" stroke="var(--boardLineSoft)" stroke-width="2"/>`;
+  const discs = b.map(([r, c, p]) => `<circle class="glow" style="color:var(--p${p})" cx="${c * s + s / 2}" cy="${r * s + s / 2}" r="15" fill="currentColor"/>`).join("");
+  const drop = `<circle class="drop glow" style="color:var(--p1)" cx="${5 * s + s / 2}" cy="${5 * s + s / 2}" r="15" fill="currentColor"/>`;
+  return shell("كونكت فور", duo(0, 0, true, "●", "●"), `<div class="board"><svg width="${cols * s}" height="${rows * s}" style="overflow:visible">${holes}${discs}${drop}</svg></div>`, "سارة لعبت — دورك");
+};
+R.dots = () => {
+  const n = 5, s = 66, lines = [["h", 0, 0, 1], ["h", 0, 1, 2], ["v", 0, 0, 1], ["v", 1, 0, 1], ["h", 1, 0, 1], ["h", 2, 2, 2], ["v", 2, 2, 2], ["v", 3, 3, 1], ["h", 3, 1, 2], ["v", 1, 3, 2], ["h", 0, 3, 1]];
+  const boxes = [[0, 0, 1]];
+  let out = boxes.map(([r, c, p]) => `<rect x="${c * s + 6}" y="${r * s + 6}" width="${s - 12}" height="${s - 12}" rx="10" fill="var(--p${p})" opacity=".3"/><text x="${c * s + s / 2}" y="${r * s + s / 2 + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="var(--p${p})">س</text>`).join("");
+  out += lines.map(([d, r, c, p]) => d === "h" ? `<line class="glow" style="color:var(--p${p})" x1="${c * s}" y1="${r * s}" x2="${c * s + s}" y2="${r * s}" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>` : `<line class="glow" style="color:var(--p${p})" x1="${c * s}" y1="${r * s}" x2="${c * s}" y2="${r * s + s}" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>`).join("");
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) out += `<circle cx="${c * s}" cy="${r * s}" r="7" fill="var(--ink)"/>`;
+  return shell("النقاط والمربعات", duo(0, 0, false, ar(1), ar(0)), `<div class="board" style="padding:18px"><svg width="${(n - 1) * s}" height="${(n - 1) * s}" style="overflow:visible">${out}</svg></div>`, "دورك — وصّل خطاً");
+};
+R.letters = () => {
+  const rows = [["إنسان", "مريم"], ["حيوان", "ماعز"], ["نبات", "مشمش"], ["جماد", ""], ["بلاد", ""]];
+  const ring = `<svg class="ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--boardLineSoft)" stroke-width="6"/><circle cx="28" cy="28" r="23" fill="none" stroke="var(--acc2)" stroke-width="6" stroke-linecap="round" stroke-dasharray="144" stroke-dashoffset="58" transform="rotate(-90 28 28)"/><text x="28" y="34" text-anchor="middle" font-size="16" font-weight="900" fill="var(--ink)">${ar(37)}</text></svg>`;
+  const players = `<div class="players">${["س", "ن", "أ"].map((c, i) => `<div class="pl">${av(c, `var(--p${i + 1})`, i === 2)}<b>${["سارة", "نايف", "أنت"][i]}</b></div>`).join("")}</div>`;
+  return shell("إنسان حيوان جماد", players, `<div class="sheet"><div class="letter"><div class="big">م</div><div style="text-align:center"><b style="font-size:13px">حرف الجولة</b><br><span style="font-size:11.5px;color:var(--muted)">عندك دقيقة</span></div>${ring}</div>${rows.map(([a, b]) => `<div class="field${b ? "" : " empty"}"><b>${a}</b><span>${b || "اكتب…"}</span></div>`).join("")}</div>`, "", `<div class="cta">سلّم</div>`);
+};
+R.jack = () => {
+  const cx = 160, cy = 160, R0 = 132, n = 64;
+  let holes = "";
+  for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; holes += `<circle cx="${cx + Math.cos(a) * R0}" cy="${cy + Math.sin(a) * R0}" r="5.2" fill="var(--cell)" stroke="var(--boardLine)" stroke-width="1.5"/>`; }
+  const pegs = [[3, 1], [12, 1], [20, 2], [33, 3], [41, 4], [52, 2], [58, 3]].map(([k, p]) => { const a = (k / n) * Math.PI * 2; return `<circle class="glow" style="color:var(--p${p})" cx="${cx + Math.cos(a) * R0}" cy="${cy + Math.sin(a) * R0}" r="8.5" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>`; }).join("");
+  const bases = [[0.25, 1], [0.75, 2], [1.25, 3], [1.75, 4]].map(([t, p]) => { const a = t * Math.PI; const bx = cx + Math.cos(a) * 62, by = cy + Math.sin(a) * 62; return `<circle cx="${bx}" cy="${by}" r="28" fill="var(--p${p})" opacity=".18"/>` + [[-9, -9], [9, -9], [-9, 9], [9, 9]].slice(0, p === 1 ? 2 : 3).map(([dx, dy]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="7" fill="var(--p${p})"/>`).join(""); }).join("");
+  const seats = `<div class="players">${["س", "ن", "خ", "أ"].map((c, i) => `<div class="pl">${av(c, `var(--p${i + 1})`, i === 3)}<b>${["سارة", "نايف", "خالد", "أنت"][i]}</b></div>`).join("")}</div>`;
+  const hand = `<div class="hand" style="margin-top:2px">${[["A", "♠"], ["٤", "♥"], ["J", "♦"], ["٧", "♣"]].map(([r, s], i) => `<div style="transform:rotate(${(i - 1.5) * 8}deg) translateY(${Math.abs(i - 1.5) * 4}px)">${card(r, s)}</div>`).join("")}</div>`;
+  return shell("جاكارو", seats, `<div class="board" style="padding:6px;border-radius:50%"><svg width="320" height="320">${holes}${bases}${pegs}<text x="160" y="168" text-anchor="middle" font-size="22" font-weight="900" fill="var(--muted)" font-family="Tajawal">جاكارو</text></svg></div>${hand}`, "");
+};
+R.ludo = () => {
+  const s = 21, N = 15;
+  let g = "";
+  const yard = (r, c, p) => g += `<rect x="${c * s}" y="${r * s}" width="${6 * s}" height="${6 * s}" rx="14" fill="var(--p${p})" opacity=".9"/><rect x="${c * s + s}" y="${r * s + s}" width="${4 * s}" height="${4 * s}" rx="12" fill="var(--board)" opacity=".92"/>` +
+    [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]].map(([dx, dy]) => `<circle cx="${(c + dx) * s}" cy="${(r + dy) * s}" r="${s * 0.62}" fill="none" stroke="var(--p${p})" stroke-width="2" opacity=".6"/>`).join("");
+  yard(0, 0, 1); yard(0, 9, 2); yard(9, 9, 3); yard(9, 0, 4);
+  const cell = (r, c, f) => g += `<rect x="${c * s + 1}" y="${r * s + 1}" width="${s - 2}" height="${s - 2}" rx="4" fill="${f}" stroke="var(--boardLineSoft)" stroke-width="1"/>`;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const inArm = (c >= 6 && c <= 8 && (r < 6 || r > 8)) || (r >= 6 && r <= 8 && (c < 6 || c > 8));
+    if (!inArm) continue;
+    let f = "var(--cell)";
+    if (r === 7 && c >= 1 && c <= 5) f = "var(--p1)"; if (c === 7 && r >= 1 && r <= 5) f = "var(--p2)";
+    if (r === 7 && c >= 9 && c <= 13) f = "var(--p3)"; if (c === 7 && r >= 9 && r <= 13) f = "var(--p4)";
+    if (r === 6 && c === 1) f = "var(--p1)"; if (r === 1 && c === 8) f = "var(--p2)"; if (r === 8 && c === 13) f = "var(--p3)"; if (r === 13 && c === 6) f = "var(--p4)";
+    cell(r, c, f);
+  }
+  const m = 7.5 * s;
+  g += `<polygon points="${6 * s},${6 * s} ${m},${m} ${6 * s},${9 * s}" fill="var(--p1)"/><polygon points="${6 * s},${6 * s} ${m},${m} ${9 * s},${6 * s}" fill="var(--p2)"/><polygon points="${9 * s},${6 * s} ${m},${m} ${9 * s},${9 * s}" fill="var(--p3)"/><polygon points="${6 * s},${9 * s} ${m},${m} ${9 * s},${9 * s}" fill="var(--p4)"/>`;
+  const pawn = (x, y, p, lift) => `<g class="glow" style="color:var(--p${p})" transform="translate(${x},${y - (lift ? 4 : 0)})"><ellipse cy="6" rx="8" ry="3.5" fill="rgba(0,0,0,.3)"/><circle r="8.5" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle r="4" fill="rgba(255,255,255,.55)"/></g>`;
+  [[1.9, 1.9], [4.1, 4.1]].forEach(([dx, dy]) => g += pawn(dx * s, dy * s, 1));
+  [[10.9, 1.9], [13.1, 1.9], [10.9, 4.1]].forEach(([dx, dy]) => g += pawn(dx * s, dy * s, 2));
+  [[10.9, 10.9], [13.1, 13.1], [13.1, 10.9], [10.9, 13.1]].forEach(([dx, dy]) => g += pawn(dx * s, dy * s, 3));
+  [[1.9, 10.9], [4.1, 13.1], [1.9, 13.1]].forEach(([dx, dy]) => g += pawn(dx * s, dy * s, 4));
+  g += pawn(3.5 * s, 6.5 * s, 1, true) + pawn(8.5 * s, 3.5 * s, 2) + pawn(6.5 * s, 11.5 * s, 4);
+  g += `<circle cx="${3.5 * s}" cy="${6.5 * s - 4}" r="13" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  const lc = (ch, nm, p, on, info) => `<div class="lcard${on ? " on" : ""}">${av(ch, `var(--p${p})`, false)}<div style="min-width:0"><b>${nm}</b><span>${info}</span></div></div>`;
+  const top = `<div class="ludo-row">${lc("أ", "أنت", 1, true, "وصّل ٠ · ١ يمشي")}${die(4, "on dice-live")}${die(2, "idle")}${lc("س", "سارة", 2, false, "١ يمشي")}</div>`;
+  const bot = `<div class="ludo-row">${lc("خ", "خالد", 4, false, "١ يمشي")}${die(6, "idle")}${die(5, "idle")}${lc("ن", "نايف", 3, false, "في الحوش")}</div>`;
+  return shell("لودو", "", `${top}<div class="board" style="padding:8px"><svg width="${N * s}" height="${N * s}">${g}</svg></div>${bot}`, "طلع ٤ — اضغط الحجر");
+};
+R.baloot = () => {
+  const seat = (style, ch, nm, p, on) => `<div class="seat" style="${style}">${av(ch, `var(--p${p})`, on)}<b>${nm}</b></div>`;
+  const trick = `<div class="trick">${[["K", "♥", 141, 92, -6], ["١٠", "♥", 196, 140, 8], ["A", "♥", 141, 178, 3], ["٩", "♠", 86, 140, -10]].map(([r, su, x, y, rot]) => `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${rot}deg)">${card(r, su)}</div>`).join("")}</div>`;
+  const felt = `<div class="felt">${seat("top:-8px;left:50%;transform:translateX(-50%)", "س", "سارة", 2, false)}${seat("top:50%;right:-12px;transform:translateY(-50%)", "ن", "نايف", 3, true)}${seat("top:50%;left:-12px;transform:translateY(-50%)", "خ", "خالد", 4, false)}${trick}<div style="position:absolute;bottom:42px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);font-weight:700">حكم ♥</div></div>`;
+  const hand = `<div class="hand">${[["A", "♠"], ["K", "♠"], ["Q", "♦"], ["J", "♥"], ["١٠", "♣"], ["٩", "♦"], ["٨", "♣"], ["٧", "♥"]].map(([r, su], i) => `<div style="transform:rotate(${(i - 3.5) * 5}deg) translateY(${Math.abs(i - 3.5) * 2.5}px)">${card(r, su)}</div>`).join("")}</div>`;
+  const score = `<div class="score"><div>لنا<b>${ar(86)}</b></div><div>لهم<b>${ar(64)}</b></div></div>`;
+  return shell("بلوت", `<div class="players" style="padding-top:0">${score}</div>`, felt + hand, "");
+};
+
+let game = "ludo", focus = null;
+const gamesBar = document.getElementById("games"), stylesBar = document.getElementById("styles"), wall = document.getElementById("wall");
+gamesBar.innerHTML = `<span class="lbl">اللعبة</span>` + Object.entries(GAMES).map(([k, n]) => `<button data-g="${k}">${n}</button>`).join("");
+stylesBar.innerHTML = `<span class="lbl">الأسلوب</span><button data-s="">قارن الخمسة</button>` + Object.entries(STYLES).map(([k, s]) => `<button data-s="${k}">${s.name}</button>`).join("");
+const vars = (v) => Object.entries(v).map(([k, x]) => `--${k}:${x}`).join(";");
+function draw() {
+  gamesBar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.g === game));
+  stylesBar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.s || null) === focus));
+  const keys = focus ? [focus] : Object.keys(STYLES);
+  wall.className = `wall ${focus ? "one" : "many"}`;
+  wall.innerHTML = keys.map((k) => `<section class="slot"><h3>${STYLES[k].name}</h3><div class="frame"><div class="phone" style="${vars(STYLES[k].v)}">${R[game]()}</div></div><small>${STYLES[k].note}</small>${focus ? "" : `<button class="pick" data-s="${k}">كبّره</button>`}</section>`).join("");
+}
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-g]"); if (g) { game = g.dataset.g; draw(); return; }
+  const s = e.target.closest("[data-s]"); if (s) { focus = s.dataset.s || null; draw(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+// نردُ صاحب الدور يتدحرج ثم يقف على رقم — ويسكن.
+setInterval(() => {
+  document.querySelectorAll(".dice-live").forEach((d) => {
+    d.classList.add("roll");
+    setTimeout(() => {
+      d.classList.remove("roll");
+      const n = 1 + Math.floor(Math.random() * 6);
+      d.innerHTML = PIPS[n].map(([x, y]) => `<i style="grid-column:${x + 1};grid-row:${y + 1}"></i>`).join("");
+    }, 700);
+  });
+}, 3200);
+draw();
+</script>
+</body>
+</html>

@@ -21,6 +21,9 @@ type Result = {
   cities: { name: string; count: number }[];
   moments: Moment[];
   suggest?: boolean;
+  /** الرائجُ 🔥 قبل الكتابة، والوسومُ حين يبدأ السطرُ بـ# (القاعدة ٥٦٦). */
+  trending?: { tag: string; count: number; people: number }[];
+  tags?: { tag: string; count: number; people: number }[];
 };
 
 const useSearchSheet = create<{ open: boolean }>(() => ({ open: false }));
@@ -65,7 +68,7 @@ function Body({ close }: { close: () => void }) {
   const data = result.data;
   const empty =
     data && !data.suggest && asked.length >= 2 &&
-    !data.friends.length && !data.places.length && !data.cities.length && !data.moments.length;
+    !data.friends.length && !data.places.length && !data.cities.length && !data.moments.length && !data.tags?.length;
 
   const go = (to: string) => {
     close();
@@ -98,7 +101,7 @@ function Body({ close }: { close: () => void }) {
             value={query}
             onChangeText={setQuery}
             autoFocus
-            placeholder="مثلاً: نورة جدة، أو ستاربكس"
+            placeholder="مثلاً: نورة جدة، ستاربكس، أو #وسم"
             placeholderTextColor="rgba(255,255,255,.4)"
             autoCorrect={false}
             returnKeyType="search"
@@ -116,6 +119,28 @@ function Body({ close }: { close: () => void }) {
               </Pressable>
             ))}
           </View>
+        ) : null}
+
+        {(asked.length < 2 ? data?.trending : data?.tags)?.length ? (
+          <>
+            {heading(asked.length < 2 ? "🔥 الأكثر رواجاً" : "وسوم")}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {(asked.length < 2 ? data!.trending! : data!.tags!).map((one, index) => (
+                <Pressable
+                  key={`t-${one.tag}`}
+                  onPress={() => go(`/tag/${encodeURIComponent(one.tag)}`)}
+                  style={[glassRow, { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999 }]}
+                >
+                  <Text style={{ color: colors.clay, fontSize: 14, fontWeight: "800" }}>#</Text>
+                  <Text numberOfLines={1} style={{ color: "#fff", fontSize: 13, fontWeight: "600", maxWidth: 160, writingDirection: "auto" }}>
+                    {one.tag}
+                  </Text>
+                  {asked.length < 2 && index < 3 ? <Text style={{ fontSize: 12 }}>🔥</Text> : null}
+                  <Text style={{ color: "rgba(255,255,255,.5)", fontSize: 11.5 }}>{ar(one.count)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
         ) : null}
 
         {data?.friends.length ? (

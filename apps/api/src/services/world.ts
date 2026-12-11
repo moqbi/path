@@ -272,7 +272,8 @@ function shownWhere(now: Date) {
   return Prisma.sql`u."discoverOn" = true AND u."discoverHidden" = false AND u."discoverBanned" = false
     AND u."ageReview" = false AND u."birthDate" IS NOT NULL AND u."birthDate" <= ${adultBy}
     AND (u."appleAgeHigh" IS NULL OR u."appleAgeHigh" >= ${ADULT_AGE})
-    AND (u."suspendedUntil" IS NULL OR u."suspendedUntil" < ${now})`;
+    AND (u."suspendedUntil" IS NULL OR u."suspendedUntil" < ${now})
+    AND u."deactivatedAt" IS NULL`;
 }
 
 const PAGE = 20;

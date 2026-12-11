@@ -173,9 +173,9 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
         يحجب عن نسخةٍ قديمة ما لا تعرفه، وإلّا رسمته بطاقةً فارغة. نوعٌ جديد
         يرفعها ويُضاف في `apps/api/src/lib/client-kinds.ts` بدرجته.
       */
-      "x-moment-kinds": "6",
+      "x-moment-kinds": "8",
       // الألعابُ التي يرسمها هذا البناء (القاعدة ٥٤٣) — الخادمُ لا يعرض في النافذة غيرَها.
-      "x-game-kinds": "XO,CONNECT4,DOTS,LETTERS,JACKAROO",
+      "x-game-kinds": "XO,CONNECT4,DOTS,LETTERS,JACKAROO,LUDO,BALOOT",
       // صنفُ «المعرض» في المتجر (القاعدة ٣٤٨) لمن يعرف رسمَه — نسخةُ التطوير وحدها الآن.
       ...(DEV_FEATURES ? { "x-store-kinds": "gallery,book" } : {}),
       ...init.headers,
