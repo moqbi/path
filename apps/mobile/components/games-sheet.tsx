@@ -54,7 +54,7 @@ function Body() {
       const { momentId } = await api<{ momentId: string }>("/v1/games", { method: "POST", body: JSON.stringify({ kind }) });
       void client.invalidateQueries({ queryKey: ["feed"] });
       close();
-      router.push(`/m/${momentId}` as never);
+      router.push(`/game/${momentId}` as never);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "تعذّر النشر");
     } finally {
@@ -133,7 +133,7 @@ function Body() {
   );
 }
 
-function Glyph({ kind }: { kind: Kind }) {
+export function Glyph({ kind }: { kind: Kind }) {
   if (kind === "CONNECT4") return <C4Glyph />;
   if (kind === "DOTS") return <DotsGlyph />;
   if (kind === "LETTERS") return <LettersGlyph />;

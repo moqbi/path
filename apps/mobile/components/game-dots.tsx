@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "./type";
-import { GameEnd, GameError, Hint, Lobby, PlayerChip, SEAT_COLORS, useGame } from "./game-kit";
+import { GameEnd, GameError, Hint, Lobby, PlayerChip, SEAT_COLORS, useGame, useTable } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -18,6 +18,7 @@ export function GameDots({ momentId, initial }: { momentId: string; initial: Gam
   const { game, meId, seated, busy, error, act } = useGame(momentId, initial);
   const mySeat = game.players?.find((p) => p.user.id === meId)?.seat ?? 0;
   const [width, setWidth] = useState(0);
+  const table = useTable();
   const players = game.players ?? [];
   const counts = game.boxCounts ?? [];
   const myTurn = game.status === "PLAYING" && game.turnId === meId;
@@ -34,7 +35,7 @@ export function GameDots({ momentId, initial }: { momentId: string; initial: Gam
     );
   }
 
-  const side = width ? Math.min(300, width) : 0;
+  const side = width ? Math.min(table ? 380 : 300, width) : 0;
   const step = side / N;
   const dot = 10;
   const thick = 8;

@@ -19,11 +19,7 @@ import { MomentBar } from "./moment-bar";
 import { openReactSheet } from "./react-sheet";
 import { LinearGradient } from "expo-linear-gradient";
 import { Poll } from "./poll";
-import { GameXO } from "./game-xo";
-import { GameConnect4 } from "./game-connect4";
-import { GameDots } from "./game-dots";
-import { GameLetters } from "./game-letters";
-import { GameJackaroo } from "./game-jackaroo";
+import { GameCard } from "./game-card";
 import { SpoilerLine } from "./spoiler";
 import { SelectableText } from "./selectable-text";
 import { LinkPreview } from "./link-preview";
@@ -616,17 +612,8 @@ export function MomentCard({
           </View>
         ) : null}
         {moment.kind === "GAME" && moment.game ? (
-          moment.game.kind === "CONNECT4" ? (
-            <GameConnect4 momentId={moment.id} initial={moment.game} />
-          ) : moment.game.kind === "DOTS" ? (
-            <GameDots momentId={moment.id} initial={moment.game} />
-          ) : moment.game.kind === "LETTERS" ? (
-            <GameLetters momentId={moment.id} initial={moment.game} />
-          ) : moment.game.kind === "JACKAROO" ? (
-            <GameJackaroo momentId={moment.id} initial={moment.game} />
-          ) : (
-            <GameXO momentId={moment.id} initial={moment.game} />
-          )
+          // بطاقةٌ تدعو وتقول الحال، واللعبُ على الطاولة بملء الشاشة (القاعدة ٥٤٥).
+          <GameCard momentId={moment.id} initial={moment.game} />
         ) : null}
         {memoryEvent || moment.kind === "MOOD" ? null : moment.recapYear && moment.text ? (
           <RecapBlock text={moment.text} />

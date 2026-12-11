@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Rect, Text as SvgText } from "react-native-svg";
 import { Text } from "./type";
-import { GameAction, GameEnd, GameError, Hint, Lobby, PlayerChip, useGame } from "./game-kit";
+import { GameAction, GameEnd, GameError, Hint, Lobby, PlayerChip, useGame, useTable } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState, JackMove } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -49,6 +49,7 @@ const whatOf = (card: string) => {
 export function GameJackaroo({ momentId, initial }: { momentId: string; initial: GameState }) {
   const { game, meId, seated, busy, error, act } = useGame(momentId, initial);
   const [width, setWidth] = useState(0);
+  const table = useTable();
   const [card, setCard] = useState<number | null>(null);
   const [marble, setMarble] = useState<{ s: number; i: number } | null>(null);
   const [choices, setChoices] = useState<{ move: JackMove; index: number }[] | null>(null);
@@ -111,7 +112,7 @@ export function GameJackaroo({ momentId, initial }: { momentId: string; initial:
     setChoices(plain);
   }
 
-  const side = width ? Math.min(width, 340) : 0;
+  const side = width ? Math.min(width, table ? 420 : 340) : 0;
   const C = side / 17;
   const at = ([x, y]: [number, number]) => [x * C + C / 2, y * C + C / 2];
   const turnName = colorUser[jack.turn]?.user.name ?? "";

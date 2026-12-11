@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
-import { GameAction, GameEnd, GameError, useGame } from "./game-kit";
+import { GameAction, GameEnd, GameError, useGame, useTable } from "./game-kit";
 import { ar } from "../lib/format";
 import type { GameState } from "../lib/queries";
 import { colors } from "../theme/tokens";
@@ -161,6 +161,9 @@ function Board({ board, winLine, enabled, onPlay }: { board: string; winLine: nu
 }
 
 function Cell({ mark, win, disabled, onPress, label }: { mark: string; win: boolean; disabled: boolean; onPress: () => void; label: string }) {
+  const table = useTable();
+  const side = table ? 98 : 76;
+  const glyph = table ? 56 : 42;
   const pop = useRef(new Animated.Value(mark === "." ? 0 : 1)).current;
   const was = useRef(mark);
   useEffect(() => {
@@ -178,9 +181,9 @@ function Cell({ mark, win, disabled, onPress, label }: { mark: string; win: bool
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: 76,
-        height: 76,
-        borderRadius: 18,
+        width: side,
+        height: side,
+        borderRadius: table ? 22 : 18,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: win ? "#FFE9C4" : pressed ? colors.line : colors.chip,
@@ -188,7 +191,7 @@ function Cell({ mark, win, disabled, onPress, label }: { mark: string; win: bool
     >
       {mark !== "." ? (
         <Animated.View style={{ transform: [{ scale: pop }] }}>
-          <Svg width={42} height={42} viewBox="0 0 40 40">
+          <Svg width={glyph} height={glyph} viewBox="0 0 40 40">
             {mark === "X" ? (
               <Path d="M10 10L30 30M30 10L10 30" stroke={X_COLOR} strokeWidth={5.5} strokeLinecap="round" fill="none" />
             ) : (

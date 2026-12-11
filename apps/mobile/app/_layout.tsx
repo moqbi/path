@@ -440,6 +440,8 @@ function Gate() {
         فكان سحبُ الإضاءة العموديّ يُغلقها. نافذةٌ بملء الشاشة لا تُسحب، والإغلاقُ بـ«×».
       */}
       <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
+      {/* الطاولةُ بملء الشاشة (القاعدة ٥٤٥) شاشةٌ في المكدّس لا نافذة — فالسحبُ من الحافّة يُرجعها كأيّ شاشة. */}
+      <Stack.Screen name="game/[id]" options={{ gestureEnabled: true }} />
     </Stack>
     <PathWatch />
     {/* نافذةُ الصورة هنا لا في البطاقة: لا جدَّ لها يلتقط سحبتها. */}
@@ -647,6 +649,7 @@ const FULL_BLEED = new Set([
   "stories/[id]",
   "stories/new",
   "camera",
+  "game/[id]",
 ]);
 
 function EdgeScreen({ route, children }: { route: { name: string }; children: ReactNode }) {

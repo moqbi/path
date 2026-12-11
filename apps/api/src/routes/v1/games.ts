@@ -5,6 +5,7 @@ import { zValidator } from "../../lib/validate";
 import { requireActive, requireAuth, me } from "../../middleware/auth";
 import { rateLimitUser } from "../../middleware/rate-limit";
 import * as games from "../../services/games";
+import { announceGame } from "../../services/game-live";
 
 const byId = z.object({ id: cuid });
 const KINDS = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO"] as const;
@@ -20,6 +21,14 @@ function knownGames(c: Context): (typeof KINDS)[number][] {
  */
 export const gameRoutes = new Hono()
   .use("*", requireAuth)
+
+  // كلُّ فعلٍ نجح يُخبَر به لاعبو اللعبة على الخطّ الحيّ (القاعدة ٥٤٥) — بعد الردّ لا قبله.
+  .use("/:id/*", async (c, next) => {
+    await next();
+    if (c.req.method !== "POST" || c.res.status >= 300) return;
+    const id = c.req.param("id");
+    if (id) void announceGame(id);
+  })
 
   // `x-game-kinds`: ما يرسمه الجوّال من الألعاب — نسخةٌ قبله لا تعرف إلا اكس او (القاعدة ٥٤٣).
   .get("/access", async (c) => c.json(await games.gameAccess(me(c), knownGames(c))))
