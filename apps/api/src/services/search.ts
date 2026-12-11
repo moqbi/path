@@ -1,4 +1,5 @@
 import { prisma, Prisma, type MomentKind } from "@athar/db";
+import { foldTag } from "@athar/shared";
 import { knownWhere } from "../lib/client-kinds";
 import { momentsByIds, TOGETHER_KINDS } from "./feed";
 import { circleIds, visibleAuthors, visibleWhere } from "./visibility";
@@ -45,7 +46,19 @@ const PERSON = {
 
 export async function search(userId: string, raw: string, hide: MomentKind[] = []) {
   const q = fold(raw).slice(0, 80);
-  if (q.length < 2) return suggestions(userId);
+  if (q.length < 2) return { ...(await suggestions(userId)), trending: await trendingTags(userId, hide) };
+  // «#وسم» بحثٌ في الوسوم (القاعدة ٥٦٦): الوسومُ التي تبدأ به ممّا يراه.
+  if (raw.trim().startsWith("#")) {
+    const prefix = foldTag(raw.trim()).slice(0, 30);
+    const all = await trendingTags(userId, hide, 30, 30);
+    return {
+      friends: [],
+      places: [],
+      cities: [],
+      moments: [],
+      tags: all.filter((one) => one.tag.startsWith(prefix)).slice(0, 12),
+    };
+  }
 
   const [circle, viewer] = await Promise.all([
     circleIds(userId),
@@ -180,5 +193,73 @@ async function suggestions(userId: string) {
     cities: cities.map((row) => ({ name: row.placeCity!, count: row._count._all })),
     moments: [],
     suggest: true,
+  };
+}
+
+/**
+ * الوسومُ الرائجة 🔥 (القاعدة ٥٦٦): أكثرُها في لحظات الأيام السبعة **ممّا يراه القارئ** — لا
+ * وسمٌ من لحظةٍ لم تُكتب له، ولا عددٌ يقول ما في دوائر غيره (القاعدة ٢). وتُعدّ مرّةً لكلّ لحظة.
+ */
+export async function trendingTags(userId: string, hide: MomentKind[] = [], days = 7, take = 10) {
+  const visible = await visibleWhere(userId);
+  const rows = await prisma.moment.findMany({
+    where: {
+      AND: [
+        visible,
+        { createdAt: { gt: new Date(Date.now() - days * 86_400_000) } },
+        { hashtags: { isEmpty: false } },
+        knownWhere(hide) as Prisma.MomentWhereInput,
+      ],
+    },
+    select: { hashtags: true, authorId: true },
+    orderBy: { createdAt: "desc" },
+    take: 2000,
+  });
+  const counts = new Map<string, { count: number; people: Set<string> }>();
+  for (const row of rows) {
+    for (const tag of row.hashtags) {
+      const one = counts.get(tag) ?? { count: 0, people: new Set<string>() };
+      one.count += 1;
+      one.people.add(row.authorId);
+      counts.set(tag, one);
+    }
+  }
+  return [...counts.entries()]
+    .map(([tag, one]) => ({ tag, count: one.count, people: one.people.size }))
+    // من استعمله أكثرُ ثقلاً من كم مرّة: وسمٌ كرّره واحدٌ عشرين مرّةً ليس رائجاً.
+    .sort((a, b) => b.people - a.people || b.count - a.count)
+    .slice(0, take);
+}
+
+/**
+ * صفحةُ الوسم (القاعدة ٥٦٦): من استعمله ولحظاتُه — **ممّا يراه القارئ وحده**، والأحدثُ أوّلاً.
+ * الوسمُ ليس باباً إلى غريب: كاتبُ لحظةٍ لا يراها القارئ لا يُعدّ ولا يُسمّى.
+ */
+export async function tagFeed(userId: string, raw: string, hide: MomentKind[] = []) {
+  const tag = foldTag(raw).slice(0, 30);
+  if (tag.length < 2) return { tag, people: [], moments: [], count: 0 };
+  const visible = await visibleWhere(userId);
+  const rows = await prisma.moment.findMany({
+    where: { AND: [visible, { hashtags: { has: tag } }, knownWhere(hide) as Prisma.MomentWhereInput] },
+    select: { id: true, authorId: true },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  const byAuthor = new Map<string, number>();
+  for (const row of rows) byAuthor.set(row.authorId, (byAuthor.get(row.authorId) ?? 0) + 1);
+  const people = byAuthor.size
+    ? await prisma.user.findMany({ where: { id: { in: [...byAuthor.keys()] } }, select: PERSON })
+    : [];
+  return {
+    tag,
+    count: rows.length,
+    people: people
+      .map((person) => ({ ...person, count: byAuthor.get(person.id) ?? 0 }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 30),
+    moments: await momentsByIds(
+      userId,
+      rows.slice(0, 40).map((row) => row.id),
+    ),
   };
 }

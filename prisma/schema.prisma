@@ -771,8 +771,15 @@ model Moment {
   mutes     MomentMute[]
   comments  Comment[]
 
+  /// الوسومُ في نصّها مطويّةً (القاعدة ٥٦٦) — تُكتب مع النشر والتعديل، فيُبحث بها بفهرس.
+  hashtags  String[]  @default([])
+  /// ملصقٌ على اللحظة (القاعدة ٥٦٧) — بشروط الملصق في التعليق: آثار+ أو مجموعةٌ مملوكة.
+  stickerId String?
+  sticker   Sticker?  @relation("MomentSticker", fields: [stickerId], references: [id], onDelete: SetNull)
+
   @@index([authorId, createdAt])
   @@index([createdAt])
+  @@index([hashtags], type: Gin)
 }
 
 /// «نبّهني إذا نزّل قصة أو نوت» — يضعه صاحبُه على صديقٍ بعينه (القاعدة ٣١٩).
@@ -1418,6 +1425,7 @@ model Sticker {
   media     Media       @relation("StickerMedia", fields: [mediaId], references: [id], onDelete: Cascade)
   comments  Comment[]
   messages  Message[]
+  moments   Moment[]    @relation("MomentSticker")
 
   @@index([packId, sortOrder])
 }

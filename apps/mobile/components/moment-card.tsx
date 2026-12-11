@@ -1,3 +1,4 @@
+import { TagSpans } from "./tag-text";
 import { PulseRing } from "./pulse-ring";
 import { mentionPeople } from "../lib/mentions";
 import { View, Pressable, Image, type StyleProp, type ViewStyle } from "react-native";
@@ -630,7 +631,7 @@ export function MomentCard({
             </View>
           ) : (
             <Text style={{ color: colors.ink, fontSize: 13.5, lineHeight: 23, marginBottom: 8 }}>
-              {moment.text}
+              <TagSpans text={moment.text} />
               {moment.editedAt ? <Text style={{ color: colors.faint, fontSize: 11 }}> · عُدّلت</Text> : null}
             </Text>
           )

@@ -1,3 +1,4 @@
+import { TagSpans } from "./tag-text";
 import { useEffect, useRef, useState } from "react";
 import { Platform, type TextStyle, type StyleProp } from "react-native";
 import { Text, TextInput } from "./type";
@@ -53,13 +54,17 @@ export function SelectableText({
   useEffect(() => (picking ? onScrolled(() => setPicking(false)) : undefined), [picking]);
 
   if (!DEV_FEATURES) {
-    return <Text style={style}>{text}</Text>;
+    return (
+      <Text style={style}>
+        <TagSpans text={text} />
+      </Text>
+    );
   }
 
   if (Platform.OS === "ios" && !picking) {
     return (
       <Text style={style} onPress={onTap} onLongPress={() => setPicking(true)} suppressHighlighting>
-        {text}
+        <TagSpans text={text} />
       </Text>
     );
   }
@@ -67,7 +72,7 @@ export function SelectableText({
   if (Platform.OS !== "ios") {
     return (
       <Text selectable style={style} onPress={onTap} suppressHighlighting>
-        {text}
+        <TagSpans text={text} />
       </Text>
     );
   }

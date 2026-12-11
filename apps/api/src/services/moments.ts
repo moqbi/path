@@ -1,6 +1,6 @@
 import { prisma } from "@athar/db";
 import { recordCity } from "./city";
-import { MOMENT_PHOTOS_MAX, MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
+import { extractHashtags, MOMENT_PHOTOS_MAX, MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { reverseGeocode } from "../lib/places";
 import { expandMusicUrl, pickMusicUrl, resolveTrack } from "../lib/music-link";
@@ -10,7 +10,6 @@ import { answersFor, COMMENT_EXTRA } from "./feed";
 import { dropMedia, posterFor, squareMomentPhoto } from "./media";
 import { pushBatched } from "./push-batch";
 import { push } from "./push";
-import { canRunGroups } from "./groups";
 import { assertSticker, STICKER_TEXT } from "./stickers";
 
 /** تدرّجات تقوم مقام الصورة حين تُنشر لحظة صورة بلا ملف. */
@@ -192,11 +191,21 @@ export async function createMoment(userId: string, input: MomentInput) {
     // واللحظةُ بلا صورٍ من الزائد تصير خاطرة (القاعدة ٥٤٢) — فالاستطلاعُ عليها كذلك.
     const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
     if (!textOnly) throw badRequest("الاستطلاع على اللحظة النصية");
-    if (!(await canRunGroups(userId))) throw forbidden("الاستطلاع للمشرف");
+    // للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده (القاعدة ٢٨٩).
     if (poll.length < 2) throw badRequest("اكتب خيارين على الأقل");
     if (new Set(poll).size !== poll.length) throw badRequest("الخيارات مكرّرة");
   }
   await guard([text, input.place, ...poll].filter(Boolean).join("\n"));
+  /*
+    الملصقُ على اللحظة النصّيّة (القاعدة ٥٦٧) بشروطه في التعليق: آثار+ أو مجموعةٌ مملوكة. وبلا
+    نصٍّ تُكتب «ملصق» كالتعليق (القاعدة ٢٩١): نسخةٌ قديمة ترسم الخاطرةَ نصّاً لا قالباً فارغاً.
+  */
+  let stickerId: string | null = null;
+  if (input.stickerId) {
+    const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
+    if (!textOnly) throw badRequest("الملصق على اللحظة النصية");
+    stickerId = await assertSticker(userId, input.stickerId);
+  }
   if (input.kind === "PLACE" && (input.lat === undefined || input.lng === undefined)) {
     throw badRequest("تعذّر تحديد موقعك");
   }
@@ -303,7 +312,10 @@ export async function createMoment(userId: string, input: MomentInput) {
     data: {
       authorId: userId,
       kind,
-      text,
+      text: stickerId && !text ? STICKER_TEXT : text,
+      // الوسومُ من النصّ (القاعدة ٥٦٦) — يُبحث بها بفهرس.
+      hashtags: extractHashtags(text),
+      stickerId,
       mediaId,
       videoId,
       fullFrame: false,
@@ -463,7 +475,7 @@ export async function editMoment(userId: string, momentId: string, text: string)
 
   const saved = await prisma.moment.update({
     where: { id: momentId },
-    data: { text: clean || null, editedAt: new Date() },
+    data: { text: clean || null, hashtags: extractHashtags(clean), editedAt: new Date() },
     select: { id: true, text: true, editedAt: true },
   });
   return { moment: saved };

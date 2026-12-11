@@ -1,6 +1,7 @@
 "use server";
 
 import { apiAs } from "@/lib/api-bridge";
+import { extractHashtags } from "@/lib/hashtags";
 
 import { MOMENT_PHOTOS_MAX } from "@/lib/photo";
 import { clear, clientIp, hit, TOO_MANY } from "@/lib/rate-limit";
@@ -557,6 +558,7 @@ export async function postSimple(formData: FormData): Promise<void> {
       authorId: user.id,
       kind: posted as MomentKind,
       text: text || null,
+      hashtags: extractHashtags(text),
       mediaId,
       // صورةُ اللحظة بإطار البطاقة للجميع (القاعدة ٥١٩) — نسبةُ آثار+ أُلغيت.
       fullFrame: false,
@@ -618,7 +620,7 @@ export async function postQuestion(formData: FormData): Promise<string | null> {
     return problem instanceof Error ? problem.message : "تعذّر النشر";
   }
   await prisma.moment.create({
-    data: { authorId: user.id, kind: "QUESTION", text, answersPrivate: formData.get("private") === "on" },
+    data: { authorId: user.id, kind: "QUESTION", text, hashtags: extractHashtags(text), answersPrivate: formData.get("private") === "on" },
   });
   revalidatePath("/");
   return null;
@@ -2991,7 +2993,7 @@ export async function editMoment(momentId: string, text: string): Promise<{ erro
   } catch (problem) {
     return { error: problem instanceof Error ? problem.message : "تعذّر الحفظ" };
   }
-  await prisma.moment.update({ where: { id: momentId }, data: { text: clean || null, editedAt: new Date() } });
+  await prisma.moment.update({ where: { id: momentId }, data: { text: clean || null, hashtags: extractHashtags(clean), editedAt: new Date() } });
   revalidatePath("/");
   revalidatePath("/me");
   revalidatePath(`/m/${momentId}`);
