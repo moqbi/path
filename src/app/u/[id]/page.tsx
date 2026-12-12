@@ -122,7 +122,10 @@ export default async function FriendProfilePage({
     حذف صديقاً لا يجمعه به أحد وجد «غير موجود» مكان من كان صديقَه
     أمسِ، ولا بابَ إلى إعادته.
   */
-  if (!friend && !followsMe && !person.isOpen) {
+  // حسابُ الإدارة والإشرافُ وممنوحُ اللوحة كلّها يقرؤون لحظات أيّ حسابٍ بلا صداقة (القاعدة ٥٧٩) — قراءةً.
+  const moderator = viewer.role === "ADMIN" || viewer.canModerate;
+  const staffReader = !friend && (moderator || viewer.adminScope === "ALL");
+  if (!friend && !followsMe && !person.isOpen && !staffReader) {
     const [mutual, pending] = await Promise.all([
       mutualCount(viewer.id, id),
       prisma.friendship.findFirst({
@@ -158,7 +161,11 @@ export default async function FriendProfilePage({
     prisma.moment.findMany({
       where: friend
         ? { authorId: id }
-        : followsMe
+        : staffReader
+          ? moderator
+            ? { authorId: id }
+            : { authorId: id, audience: { in: ["CIRCLE", "EXCEPT"] } }
+          : followsMe
           ? { AND: [await visibleWhere(viewer.id), { authorId: id }] }
           : { authorId: id, audience: "CIRCLE" },
       select: shapeFor(viewer.id),

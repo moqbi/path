@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cuid } from "@athar/shared";
 import { zValidator } from "../../lib/validate";
 import { rateLimitUser } from "../../middleware/rate-limit";
-import { requireAuth, requireAdmin, requireModerator, me } from "../../middleware/auth";
+import { requireAuth, requireAdmin, requireModerator, requireStaffReader, me } from "../../middleware/auth";
 import * as feed from "../../services/feed";
 import * as reports from "../../services/reports";
 import { pushBoth } from "../../lib/hub";
@@ -79,11 +79,14 @@ export const moderationRoutes = new Hono()
  * تفتح البابين معاً تعطي مَن يُراجع البلاغاتِ مفاتيحَ اللوحة كلّها.
  */
 export const contentRoutes = new Hono()
-  .use("*", requireAuth, requireModerator)
-
-  /* لحظات حسابٍ بعينه بلا صداقة — للتأكّد من بلاغ، لا للتصفّح. */
+  /*
+    لحظات حسابٍ بعينه بلا صداقة — للمالك والإشراف وممنوح اللوحة كلّها (القاعدة ٥٧٩)، قراءةٌ وحدها.
+    قبل حارس الإشراف: ما بعدها (الحذفُ والحكم) يبقى لـ`requireModerator` وحده.
+  */
   .get(
     "/users/:id/moments",
+    requireAuth,
+    requireStaffReader,
     zValidator("param", z.object({ id: cuid })),
     zValidator("query", z.object({ cursor: cuid.optional(), limit: z.coerce.number().int().min(1).max(50).default(20) })),
     async (c) => {
@@ -93,6 +96,7 @@ export const contentRoutes = new Hono()
       );
     },
   )
+  .use("*", requireAuth, requireModerator)
 
   .delete("/moments/:id", zValidator("param", z.object({ id: cuid })), async (c) =>
     c.json(await reports.removeMoment(me(c), c.req.valid("param").id)),

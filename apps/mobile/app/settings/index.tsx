@@ -309,6 +309,7 @@ export default function Settings() {
           </Text>
           <Text style={{ color: colors.muted, fontSize: 11.5, lineHeight: 19, marginBottom: 12, textAlign: "right" }}>
             التصنيف لك وحدك: من صنّفته «عائلة» لا يرى تصنيفك ولا يراه غيرك.
+            {me?.isPlus ? "" : " وإنشاء التصنيفات لمشتركي آثار+ — تصنيفاتك الحالية تبقى تشتغل."}
           </Text>
 
           <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
@@ -321,7 +322,14 @@ export default function Settings() {
               style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 14, fontSize: 13, color: colors.ink, textAlign: "right" }}
             />
             <Pressable
-              onPress={() => name.trim() && add.mutate(name.trim())}
+              // إنشاءُ التصنيف لآثار+ (القاعدة ٥٧٩) — وغيرُ المشترك تُفتح له صفحةُ الاشتراك.
+              onPress={() => {
+                if (!me?.isPlus) {
+                  router.push("/subscribe" as never);
+                  return;
+                }
+                if (name.trim()) add.mutate(name.trim());
+              }}
               style={{ height: 44, borderRadius: 12, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.clay }}
             >
               <Text style={{ color: colors.onBrand, fontSize: 13, fontWeight: "700" }}>أضف</Text>

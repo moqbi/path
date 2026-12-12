@@ -128,6 +128,26 @@ export async function isModerator(userId: string): Promise<boolean> {
 }
 
 /**
+ * قراءةُ لحظات أيّ حساب بلا صداقة (القاعدة ٥٧٩) — **بقرار المالك**: حسابُ الإدارة (المالك)، ومن له
+ * صلاحيةُ الإشراف، ومن مُنح اللوحة كلّها (`adminScope = ALL`). **قراءةٌ لا غير**: لا يفتح حذفاً ولا
+ * حكماً في بلاغ — تلك بـ`requireModerator` وحده. ويُقرأ من الصفّ لا من التوكن كالحارسين قبله.
+ */
+export async function isStaffReader(userId: string): Promise<boolean> {
+  const row = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, canModerate: true, adminScope: true },
+  });
+  return row?.role === "ADMIN" || row?.canModerate === true || row?.adminScope === "ALL";
+}
+
+export const requireStaffReader: MiddlewareHandler = async (c, next) => {
+  const claims = c.get("user");
+  if (!claims) throw forbidden("هذا للمشرفين");
+  if (!(await isStaffReader(claims.sub))) throw forbidden("هذا للمشرفين");
+  await next();
+};
+
+/**
  * الحظر المؤقّت: يُقرأ من الصفّ، ويُردّ نصّاً يُقال لصاحبه.
  *
  * `null` يعني «غير محظور» — ويشمل حظراً انقضى: التاريخ يبقى في الصفّ

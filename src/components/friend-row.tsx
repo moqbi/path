@@ -77,8 +77,10 @@ function GroupSheet({
     start(async () => {
       const data = new FormData();
       data.set("groupId", groupId);
-      await setFriendGroup(friendId, data);
-      onClose();
+      // الإضافةُ لآثار+ (القاعدة ٥٧٩): السببُ يُقال في النافذة.
+      const said = await setFriendGroup(friendId, data);
+      if (said) setError(said);
+      else onClose();
     });
 
   const create = () =>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
+import { BASE } from "@/lib/base";
 import { IncognitoBox } from "./incognito";
 import { prisma } from "@/lib/db";
 import { createGroup, deleteGroup, savePrivacy, signOut } from "@/app/actions";
@@ -281,22 +282,29 @@ export default async function SettingsPage() {
             التصنيف لك وحدك: من صنّفته «عائلة» لا يرى تصنيفك ولا يراه غيرك.
           </p>
 
+          {/* إنشاءُ التصنيف لآثار+ (القاعدة ٥٧٩) — وما بُني قبلُ يبقى يعمل. */}
+          {user.isPlus ? (
           <form action={createGroup} className="mb-3 flex gap-2">
-            <input
-              name="name"
-              required
-              maxLength={20}
-              placeholder="اسم التصنيف (العائلة، الزملاء…)"
-              className="h-11 min-w-0 grow rounded-xl border border-line bg-card px-3.5 text-[13px] text-ink outline-none focus:border-clay"
-            />
-            <button
-              type="submit"
-              className="h-11 shrink-0 rounded-xl px-4 text-[13px] font-bold"
-              style={{ background: "var(--color-clay)", color: "var(--color-on-brand)" }}
-            >
-              أضف
-            </button>
-          </form>
+              <input
+                name="name"
+                required
+                maxLength={20}
+                placeholder="اسم التصنيف (العائلة، الزملاء…)"
+                className="h-11 min-w-0 grow rounded-xl border border-line bg-card px-3.5 text-[13px] text-ink outline-none focus:border-clay"
+              />
+              <button
+                type="submit"
+                className="h-11 shrink-0 rounded-xl px-4 text-[13px] font-bold"
+                style={{ background: "var(--color-clay)", color: "var(--color-on-brand)" }}
+              >
+                أضف
+              </button>
+            </form>
+          ) : (
+            <a href={`${BASE}/subscribe`} className="mb-3 block rounded-xl px-3.5 py-3 text-[12.5px] leading-relaxed" style={{ background: "var(--color-clay-soft)" }}>
+              إنشاء التصنيفات وإضافة الأصدقاء إليها لمشتركي آثار+ — تصنيفاتك الحالية تبقى تشتغل.
+            </a>
+          )}
 
           <div className="flex flex-col gap-2">
             {groups.length === 0 ? (

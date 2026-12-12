@@ -608,8 +608,12 @@ export async function moderatedMomentsOf(
   authorId: string,
   options: { cursor?: string; limit: number },
 ) {
+  // ممنوحُ اللوحة كلّها بلا صلاحية الإشراف (القاعدة ٥٧٩) يقرأ ما وُجّه إلى الدائرة كلّها أو «الكل ما عدا»
+  // وحده: ما خُصّ به تصنيفٌ أو أشخاصٌ يبقى للإشراف الذي يحكم في بلاغ.
+  const viewer = await prisma.user.findUnique({ where: { id: viewerId }, select: { role: true, canModerate: true } });
+  const full = viewer?.role === "ADMIN" || viewer?.canModerate === true;
   const rows = await prisma.moment.findMany({
-    where: { authorId },
+    where: full ? { authorId } : { authorId, audience: { in: ["CIRCLE", "EXCEPT"] } },
     select: shapeFor(viewerId),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: options.limit + 1,

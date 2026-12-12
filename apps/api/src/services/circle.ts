@@ -475,9 +475,21 @@ export async function removeFriend(userId: string, friendId: string) {
  * التصنيف يملكه صاحبه وحده: تصنيفك لشخصٍ «عائلة» لا يراه هو ولا غيره،
  * وهو الفرق بين تنظيمٍ لنفسك وتسميةٍ تُلصق بالناس.
  */
+/**
+ * «دوائر منفصلة» لمشتركي آثار+ (القاعدة ٥٧٩) — **بقرار المالك**: إنشاءُ تصنيفٍ وإضافةُ صديقٍ إليه وحدهما.
+ * وما بُني قبلُ لا يُمسّ — لا بانتهاء الاشتراك ولا لمن أنشأه قبل القاعدة: تصنيفاتُه وأعضاؤها باقون، ولحظاتُه
+ * الموجّهة إليها تبقى لهم وحدهم، وله أن ينشر إليها ويُخرج منها ويحذفها. فلا لحظةَ تتّسع بنفسها أبداً:
+ * حذفُ تصنيفٍ يُغلق لحظاتِه على صاحبها (القاعدة ٢٥٥) ولا يفتحها.
+ */
+async function requireCircles(userId: string) {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
+  if (!me?.isPlus) throw forbidden("دوائر منفصلة لمشتركي آثار+");
+}
+
 export async function createGroup(userId: string, name: string) {
   const clean = name.trim().slice(0, 20);
   if (!clean) throw badRequest("اكتب اسم التصنيف");
+  await requireCircles(userId);
 
   const last = await prisma.friendGroup.findFirst({
     where: { ownerId: userId },
@@ -510,6 +522,8 @@ export async function setFriendGroup(userId: string, friendId: string, groupId: 
   });
   const ids = mine.map((group) => group.id);
 
+  // الإخراجُ مفتوح، والإضافةُ لآثار+ — والفحصُ قبل الحذف فلا يُخرَج من تصنيفه ثمّ يُردّ.
+  if (groupId) await requireCircles(userId);
   await prisma.groupMember.deleteMany({ where: { userId: friendId, groupId: { in: ids } } });
   if (groupId && ids.includes(groupId)) {
     await prisma.groupMember.create({ data: { groupId, userId: friendId } });

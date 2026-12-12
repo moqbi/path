@@ -1,6 +1,6 @@
 import { Spinner } from "../../components/spinner";
 import { chatRefused } from "../../lib/dm-closed";
-import { BlockIcon, CheckIcon, MessageIcon, TagIcon, UserMinusIcon, UserPlusIcon } from "../../components/icons";
+import { BlockIcon, CheckIcon, MessageIcon, SparkIcon, TagIcon, UserMinusIcon, UserPlusIcon } from "../../components/icons";
 import { usePullLogo } from "../../components/logo-refresh";
 import { Sheet } from "../../components/sheet";
 import { openAddSheet } from "../../components/add-sheet";
@@ -421,12 +421,36 @@ export function Circle() {
           <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 20, marginBottom: 10 }}>
             التصنيف لك وحدك — لا يراه هو ولا غيرك.
           </Text>
+          {/*
+            «دوائر منفصلة» لآثار+ (القاعدة ٥٧٩): الإضافةُ والإنشاءُ للمشترك، و«بلا تصنيف» للجميع — وما بُني
+            قبلُ يبقى يعمل. وغيرُ المشترك تُفتح له صفحةُ الاشتراك بدل خطأٍ من الخادم.
+          */}
+          {me?.isPlus ? null : (
+            <Pressable
+              onPress={() => {
+                setPicking(null);
+                router.push("/subscribe" as never);
+              }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, marginBottom: 10, borderRadius: 12, backgroundColor: colors.claySoft }}
+            >
+              <SparkIcon size={16} color={colors.clay} />
+              <Text style={{ flex: 1, color: colors.ink, fontSize: 12.5, lineHeight: 20 }}>
+                إضافة الأصدقاء للتصنيفات وإنشاؤها لمشتركي آثار+ — تصنيفاتك الحالية تبقى تشتغل
+              </Text>
+            </Pressable>
+          )}
           {[...groups, { id: "", name: "بلا تصنيف", count: 0 }].map((group) => {
             const on = (picking.groupId ?? "") === group.id;
+            const locked = Boolean(group.id) && !me?.isPlus;
             return (
               <Pressable
                 key={group.id || "none"}
                 onPress={() => {
+                  if (locked) {
+                    setPicking(null);
+                    router.push("/subscribe" as never);
+                    return;
+                  }
                   place.mutate({ id: picking.id, groupId: group.id || null });
                   setPicking(null);
                 }}
@@ -449,7 +473,14 @@ export function Circle() {
             />
             <Pressable
               disabled={!fresh.trim() || addGroup.isPending}
-              onPress={() => addGroup.mutate({ name: fresh.trim(), friendId: picking.id })}
+              onPress={() => {
+                if (!me?.isPlus) {
+                  setPicking(null);
+                  router.push("/subscribe" as never);
+                  return;
+                }
+                addGroup.mutate({ name: fresh.trim(), friendId: picking.id });
+              }}
               style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.clay, opacity: !fresh.trim() || addGroup.isPending ? 0.5 : 1 }}
             >
               <Text style={{ color: colors.onBrand, fontSize: 13, fontWeight: "700" }}>إضافة تصنيف</Text>

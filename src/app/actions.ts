@@ -1425,6 +1425,8 @@ export async function createGroup(formData: FormData): Promise<void> {
   const user = await requireUser();
   const name = String(formData.get("name") ?? "").trim().slice(0, 20);
   if (!name) throw new Error("اكتب اسم التصنيف");
+  // «دوائر منفصلة» لآثار+ (القاعدة ٥٧٩): الإنشاءُ والإضافةُ وحدهما — ما بُني قبلُ يبقى يعمل.
+  if (!user.isPlus) throw new Error("دوائر منفصلة لمشتركي آثار+");
 
   const last = await prisma.friendGroup.findFirst({
     where: { ownerId: user.id },
@@ -1449,7 +1451,7 @@ export async function deleteGroup(groupId: string): Promise<void> {
 }
 
 /** نقل صديق إلى تصنيف، أو إخراجه منها كلها بقيمة فارغة. */
-export async function setFriendGroup(friendId: string, formData: FormData): Promise<void> {
+export async function setFriendGroup(friendId: string, formData: FormData): Promise<string | null> {
   const user = await requireUser();
 
   const circle = await circleIds(user.id);
@@ -1462,12 +1464,16 @@ export async function setFriendGroup(friendId: string, formData: FormData): Prom
   });
   const ids = mine.map((group) => group.id);
 
+  // الإخراجُ من التصنيف مفتوحٌ للجميع، والإضافةُ لآثار+ — والفحصُ قبل الحذف فلا يُخرَج من تصنيفه ثمّ يُردّ.
+  // يردّ النصَّ ولا يرميه (القاعدة ٩٠): الرمي في الإنتاج يصل الشاشةَ خطأً عامّاً بلا سبب.
+  if (groupId && !user.isPlus) return "دوائر منفصلة لمشتركي آثار+";
   await prisma.groupMember.deleteMany({ where: { userId: friendId, groupId: { in: ids } } });
   if (groupId && ids.includes(groupId)) {
     await prisma.groupMember.create({ data: { groupId, userId: friendId } });
   }
 
   revalidatePath("/circle");
+  return null;
 }
 
 /**
@@ -1478,6 +1484,7 @@ export async function createGroupWith(friendId: string, name: string): Promise<s
   const user = await requireUser();
   const clean = name.trim().slice(0, 20);
   if (!clean) return "اكتب اسم التصنيف";
+  if (!user.isPlus) return "دوائر منفصلة لمشتركي آثار+";
   if (!(await circleIds(user.id)).includes(friendId)) return "ليس من أصدقائك";
 
   const last = await prisma.friendGroup.findFirst({

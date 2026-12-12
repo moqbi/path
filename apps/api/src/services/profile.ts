@@ -99,6 +99,8 @@ export async function me(userId: string) {
     worldAccess: accessFrom({ birthDate, appleAgeHigh, ageReview, discoverBanned, suspendedUntil: user.suspendedUntil }),
     hasPassword: Boolean(passwordHash),
     canModerate: user.role === "ADMIN" || user.canModerate,
+    // قراءةُ لحظات أيّ حسابٍ بلا صداقة (القاعدة ٥٧٩): المالك والإشراف وممنوحُ اللوحة كلّها.
+    canReadAll: user.role === "ADMIN" || user.canModerate || user.adminScope === "ALL",
     // إنشاءُ المجموعات وإدارتُها (القاعدة ٢١٥).
     canGroups: user.role === "ADMIN" || user.adminScope === "ALL",
     // زرُّ «لوحة التحكم» في الإعدادات (القاعدة ٤٩٣) لكلّ من له صلاحيةٌ فيها.

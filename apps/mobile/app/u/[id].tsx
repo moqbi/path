@@ -190,7 +190,8 @@ function Profile() {
     `requireModerator`، و`/v1/users/:id/moments` يبقى على شرط الرؤية
     كما هو — فلا يحمل استعلامُ اللحظات العاديّ ثقباً.
   */
-  const moderating = Boolean(me?.canModerate) && person.data?.friend === false;
+  // والمالكُ وممنوحُ اللوحة كلّها يقرآن كذلك (القاعدة ٥٧٩) — قراءةً، والحذفُ للإشراف وحده.
+  const moderating = Boolean(me?.canReadAll ?? me?.canModerate) && person.data?.friend === false;
 
   // بصفحاتٍ لا عشرين وحدها: ما قبلها يُجلب ببلوغ آخر القائمة.
   const moments = usePagedMoments(
