@@ -215,6 +215,7 @@ export function StoreGrid({
   items,
   owned,
   isPlus,
+  discount,
   coins,
   daysHere,
   equipped,
@@ -236,6 +237,8 @@ export function StoreGrid({
   /** متى ينتهي ما اشتُري بمدّة — بمعرّف الصنف. */
   expires?: Record<string, string>;
   isPlus: boolean;
+  /** خصمُ صاحب الحساب من الخادم (القاعدة ٥٨٣): ٢٠٪ لآثار+ و١٠٪ للايت — وخادمٌ قديم لا يرسله فيُحسب من `isPlus`. */
+  discount?: number;
   coins: number;
   daysHere: number;
   equipped: { frame: string | null; theme: string | null; charm: string | null; hall?: string | null };
@@ -308,8 +311,8 @@ export function StoreGrid({
   });
 
   const ownedSet = new Set(owned);
-  const price = (item: StoreItem) =>
-    isPlus ? Math.round(item.priceCoins * 0.8) : item.priceCoins;
+  const off = discount ?? (isPlus ? 0.2 : 0);
+  const price = (item: StoreItem) => Math.round(item.priceCoins * (1 - off));
 
   const wornId = (item: StoreItem) =>
     item.kind === "FRAME"

@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Text } from "./type";
-import { SUPPORTER_TAG } from "@athar/shared";
+import { LITE_TAG, SUPPORTER_TAG } from "@athar/shared";
 import { MediaImage } from "./media-image";
 import { openBadge } from "./badge-sheet";
 import { useBadgesOf } from "../lib/badges";
@@ -18,18 +18,21 @@ export type Tag = { name: string; bg: string; fg: string } | null | undefined;
  */
 export function NameTag({
   isPlus,
+  isLite,
   tag,
   size = 11,
   userId,
 }: {
   isPlus?: boolean;
+  /** «آثار لايت» (القاعدة ٥٨٣): وسمٌ فضّيّ «لايت» — وآثار+ فوقه. */
+  isLite?: boolean;
   tag?: Tag;
   size?: number;
   /** صاحبُ الاسم — لشاراته (القاعدة ٥٢٣). */
   userId?: string | null;
 }) {
   const badges = useBadgesOf(userId);
-  const pill = tag ?? (isPlus ? SUPPORTER_TAG : null);
+  const pill = tag ?? (isPlus ? SUPPORTER_TAG : isLite ? LITE_TAG : null);
   if (!pill && badges.length === 0) return null;
   // الشارةُ أكبر من سطر الاسم قليلاً: رسمٌ بهوامشَ شفّافة يظهر أصغرَ من لوحته (القاعدة ٥٢٣).
   const side = Math.min(30, Math.max(20, Math.round(size * 2.1)));

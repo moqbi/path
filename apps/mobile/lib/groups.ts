@@ -5,6 +5,7 @@ export type GroupPerson = {
   name: string;
   memberNo: number;
   isPlus?: boolean;
+  isLite?: boolean;
   tag?: { name: string; bg: string; fg: string } | null;
   avatarMediaId: string | null;
   frame: { spec: string; mediaId: string | null; frameHole?: number | null; fit?: string | null } | null;

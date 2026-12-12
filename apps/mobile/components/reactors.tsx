@@ -195,7 +195,8 @@ function CommentReacts({
   onReply?: () => void;
   onReport?: () => void;
 }) {
-  const isPlus = useSession((s) => s.me?.isPlus ?? false);
+  // الإيموجي الحرّ لآثار+ ولايت (القاعدة ٥٨٣).
+  const isPlus = useSession((s) => Boolean(s.me?.isPlus || s.me?.isLite));
   const [reactions, setReactions] = useState(initial);
   /*
     ما يأتي من القائمة لا يكتب فوق ضغطةٍ لم يردّ عليها الخادمُ بعد: كان جلبُ الخطّ في
@@ -424,7 +425,7 @@ export function CommentList({
               >
                 {comment.user.name}
               </Text>
-              <NameTag isPlus={comment.user.isPlus} tag={comment.user.tag} size={9.5} />
+              <NameTag isPlus={comment.user.isPlus} isLite={comment.user.isLite} tag={comment.user.tag} size={9.5} />
               <Text style={{ color: colors.faint, fontSize: 10 }}>
                 {relative(new Date(comment.createdAt))}
                 {comment.editedAt ? " · عُدّل" : ""}

@@ -8,7 +8,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ScreenHeader } from "../components/screen-header";
 import { Sheet } from "../components/sheet";
 import { SparkIcon } from "../components/icons";
-import { PERKS } from "../components/plus-perks";
+import { LITE_INK, LITE_PERKS, LITE_SOFT, PERKS, PLUS_ONLY } from "../components/plus-perks";
+import { GlassSegments } from "../components/glass-segments";
+import { LockIcon } from "../components/icons";
 import { SITE_URL, hasSite } from "@athar/shared";
 import { api } from "../lib/api";
 import { openIn } from "../lib/browse";
@@ -70,6 +72,18 @@ export default function Subscribe() {
   // والفشلُ نافذةٌ كذلك: سطرٌ صغير أسفل الشاشة لا يُرى، فيُقرأ «لا شيء حدث».
   const [failure, setFailure] = useState<string | null>(null);
 
+  /*
+    «آثار لايت» (القاعدة ٥٨٣): شريطٌ بباقتين أعلى الصفحة — ما دامت الباقةُ ظاهرةً لهذا الحساب (مفتوحةٌ
+    من اللوحة أو هو من فريقها) وليست نسخةَ هواوي (منتجاتُها هناك تُطلب بالبريد).
+  */
+  const params = useLocalSearchParams<{ plan?: string; tier?: string }>();
+  const liteShown = Boolean(me?.liteOpen) && !huawei();
+  const [tierPick, setTierPick] = useState<"plus" | "lite">(params.tier === "lite" ? "lite" : "plus");
+  const tier = liteShown ? tierPick : "plus";
+  const lite = tier === "lite";
+  const tierName = lite ? "آثار لايت" : "آثار+";
+  const tierOffers = (offers ?? []).filter((one) => one.tier === tier);
+
   // باقاتُ المتجر بأسعاره — تُقرأ مرّةً عند فتح الشاشة.
   useEffect(() => {
     if (!billingReady()) return;
@@ -93,7 +107,10 @@ export default function Subscribe() {
         بالمنتج، لا هل خُصم المال — ونقصُ ذلك الربط كان يُقرأ «لم يكتمل»
         والمبلغ قد خرج. والخادمُ هو من يقول «فعّال».
       */
-      const live = await waitForPlus(done, () => Boolean(useSession.getState().me?.isPlus));
+      const want = (offers ?? []).find((one) => one.id === planId)?.tier ?? "plus";
+      const live = await waitForPlus(done, () =>
+        Boolean(want === "lite" ? useSession.getState().me?.isLite : useSession.getState().me?.isPlus),
+      );
       setWelcome({ live });
     },
     onError: (problem) => setFailure(problem instanceof Error ? problem.message : "تعذّر الشراء"),
@@ -104,11 +121,12 @@ export default function Subscribe() {
     من بطاقة الاشتراك في المتجر: الباقةُ المضغوطة هناك تُشترى هنا ساعةَ تُقرأ أسعارُ المتجر —
     ضغطةٌ واحدة إلى نافذة آبل، ونصُّ التجديد والشروطُ على هذه الشاشة خلفها (3.1.2).
   */
-  const { plan: wanted } = useLocalSearchParams<{ plan?: string }>();
+  const wanted = params.plan;
   const started = useRef(false);
   useEffect(() => {
     if (started.current || !wanted || !offers || me?.isPlus) return;
-    const offer = offers.find((one) => one.yearly === (wanted === "yearly"));
+    if (lite && me?.isLite) return;
+    const offer = offers.find((one) => one.tier === tier && one.yearly === (wanted === "yearly"));
     if (!offer) return;
     started.current = true;
     setChosen(offer.id);
@@ -137,25 +155,49 @@ export default function Subscribe() {
 
   return (
     <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: colors.ground }}>
-      <ScreenHeader title="آثار+" back="/" />
+      <ScreenHeader title={tierName} back="/" />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 30 }}>
-        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.goldSoft, marginBottom: 16 }}>
-          <SparkIcon size={14} color={colors.gold} />
-          <Text face="latin" style={{ color: colors.goldInk, fontSize: 12, fontWeight: "700" }}>ATHAR+</Text>
+        {liteShown ? (
+          <GlassSegments
+            style={{ marginBottom: 18 }}
+            items={[
+              { key: "lite", label: "آثار لايت", on: lite, onPress: () => setTierPick("lite") },
+              { key: "plus", label: "آثار+", on: !lite, onPress: () => setTierPick("plus") },
+            ]}
+          />
+        ) : null}
+
+        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: lite ? LITE_SOFT : colors.goldSoft, marginBottom: 16 }}>
+          <SparkIcon size={14} color={lite ? LITE_INK : colors.gold} />
+          <Text face="latin" style={{ color: lite ? LITE_INK : colors.goldInk, fontSize: 12, fontWeight: "700" }}>{lite ? "ATHAR LITE" : "ATHAR+"}</Text>
         </View>
 
-        <Text style={{ color: colors.groundInk, fontSize: 30, fontWeight: "700", lineHeight: 42, marginBottom: 10 }}>
-          أصدقاؤك يبقون ٣٥٠{"\n"}
-          <Text style={{ color: colors.clayInk }}>وكل شي غيرها يكبر</Text>
-        </Text>
-        <Text style={{ color: colors.groundMuted, fontSize: 13, lineHeight: 26, marginBottom: 22 }}>
-          لا نبيع أصدقاء إضافيين. نبيع ذاكرة أطول وتعبيراً أوسع.
-        </Text>
+        {lite ? (
+          <>
+            <Text style={{ color: colors.groundInk, fontSize: 30, fontWeight: "700", lineHeight: 42, marginBottom: 10 }}>
+              عبّر عن نفسك أكثر{"\n"}
+              <Text style={{ color: LITE_INK }}>بسعر أخف</Text>
+            </Text>
+            <Text style={{ color: colors.groundMuted, fontSize: 13, lineHeight: 26, marginBottom: 22 }}>
+              الإيموجي والتخفي والوسم — وترقّي لآثار+ متى ما بغيت.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={{ color: colors.groundInk, fontSize: 30, fontWeight: "700", lineHeight: 42, marginBottom: 10 }}>
+              أصدقاؤك يبقون ٣٥٠{"\n"}
+              <Text style={{ color: colors.clayInk }}>وكل شي غيرها يكبر</Text>
+            </Text>
+            <Text style={{ color: colors.groundMuted, fontSize: 13, lineHeight: 26, marginBottom: 22 }}>
+              لا نبيع أصدقاء إضافيين. نبيع ذاكرة أطول وتعبيراً أوسع.
+            </Text>
+          </>
+        )}
 
-        {PERKS.map((perk) => (
+        {(lite ? LITE_PERKS : PERKS).map((perk) => (
           <View key={perk.title} style={{ flexDirection: "row", gap: 14, marginBottom: 18 }}>
-            <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.goldSoft }}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: lite ? LITE_SOFT : colors.goldSoft }}>
               {perk.icon}
             </View>
             <View style={{ flex: 1 }}>
@@ -167,9 +209,28 @@ export default function Subscribe() {
           </View>
         ))}
 
-        {me?.isPlus ? (
+        {/* ما يزيد في آثار+ — مقفلاً تحت مزايا لايت فيُعرف ما تفتحه الترقية. */}
+        {lite ? (
+          <Pressable
+            onPress={() => setTierPick("plus")}
+            style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.groundLine, padding: 14, marginBottom: 18, gap: 8 }}
+          >
+            <Text style={{ color: colors.groundInk, fontSize: 13.5, fontWeight: "700" }}>وفي آثار+ أيضاً</Text>
+            {PLUS_ONLY.map((line) => (
+              <View key={line} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <LockIcon size={13} color={colors.groundMuted} />
+                <Text style={{ flex: 1, color: colors.groundMuted, fontSize: 12.5 }}>{line}</Text>
+              </View>
+            ))}
+            <Text style={{ color: colors.clayInk, fontSize: 12.5, fontWeight: "700", marginTop: 2 }}>شوف آثار+ ←</Text>
+          </Pressable>
+        ) : null}
+
+        {me?.isPlus || (lite && me?.isLite) ? (
           <View style={{ paddingTop: 16, gap: 10 }}>
-            <Text style={{ color: colors.groundMuted, fontSize: 13 }}>أنت مشترك في آثار+ حالياً.</Text>
+            <Text style={{ color: colors.groundMuted, fontSize: 13 }}>
+              {me?.isPlus ? (lite ? "أنت مشترك في آثار+ — فيه كل مزايا لايت وأكثر." : "أنت مشترك في آثار+ حالياً.") : "أنت مشترك في آثار لايت حالياً."}
+            </Text>
             {/* الإلغاء يجري في المتجر — لا آبل ولا جوجل تسمح به من داخل التطبيق. */}
             <Pressable
               onPress={() => void openManage()}
@@ -180,10 +241,16 @@ export default function Subscribe() {
               </Text>
             </Pressable>
           </View>
-        ) : offers && offers.length > 0 ? (
+        ) : tierOffers.length > 0 ? (
           <View style={{ gap: 12, paddingTop: 8 }}>
+            {/* مشتركُ لايت يرقّي: آبل تحسبها في مجموعة الاشتراك نفسها (القاعدة ٥٨٣). */}
+            {!lite && me?.isLite ? (
+              <Text style={{ color: colors.groundMuted, fontSize: 12.5, lineHeight: 22 }}>
+                أنت في آثار لايت — الترقية فورية، وآبل ترد لك ما بقي منه.
+              </Text>
+            ) : null}
             <View style={{ flexDirection: "row", gap: 10 }}>
-              {offers.map((offer) => {
+              {tierOffers.map((offer) => {
                 const picked = chosen === offer.id;
                 return (
                 <Pressable
@@ -198,8 +265,8 @@ export default function Subscribe() {
                     flex: 1,
                     borderRadius: 16,
                     borderWidth: picked ? 2 : offer.yearly ? 1.5 : 1,
-                    borderColor: picked ? colors.clay : offer.yearly ? colors.gold : colors.line,
-                    backgroundColor: picked || offer.yearly ? colors.goldSoft : colors.card,
+                    borderColor: picked ? colors.clay : offer.yearly ? (lite ? LITE_INK : colors.gold) : colors.line,
+                    backgroundColor: picked || offer.yearly ? (lite ? LITE_SOFT : colors.goldSoft) : colors.card,
                     paddingVertical: 16,
                     paddingHorizontal: 12,
                     alignItems: "center",
@@ -211,8 +278,8 @@ export default function Subscribe() {
                     اسمُ الاشتراك ومدّتُه وسعرُه معاً على البطاقة — شرطُ آبل
                     (3.1.2): «سنوي» وحدها لا تقول ما يُشترى ولا كم يدوم.
                   */}
-                  <Text style={{ color: offer.yearly ? colors.goldInk : colors.muted, fontSize: 11.5, marginBottom: 6 }}>
-                    {offer.yearly ? "آثار+ سنوي · سنة" : "آثار+ شهري · شهر"}
+                  <Text style={{ color: offer.yearly ? (lite ? LITE_INK : colors.goldInk) : colors.muted, fontSize: 11.5, marginBottom: 6 }}>
+                    {offer.yearly ? `${tierName} سنوي · سنة` : `${tierName} شهري · شهر`}
                   </Text>
                   {/* السعر كما يقوله المتجر: بعملة المشتري وبضريبة بلده. */}
                   {/* `writingDirection` بدل `dir`: النصّ سعرٌ قد يبدأ برمز عملة لاتيني. */}
@@ -256,9 +323,15 @@ export default function Subscribe() {
           </View>
         ) : billingReady() ? (
           <View style={{ paddingTop: 16, alignItems: "center" }}>
-            <Spinner color={colors.gold} />
+            {offers === null ? (
+              <Spinner color={colors.gold} />
+            ) : (
+              <Text style={{ color: colors.groundMuted, fontSize: 12.5, textAlign: "center" }}>
+                {`باقة ${tierName} غير متاحة في المتجر الآن`}
+              </Text>
+            )}
           </View>
-        ) : (
+        ) : lite ? null : (
           /*
             بلا مفاتيح المتجر (معاينة الويب، أو نسخةٌ لم تُربط بعد):
             لا نرسم أسعاراً كاذبة — وزرّ التجربة يبقى، والخادم يردّه ما
@@ -299,7 +372,7 @@ export default function Subscribe() {
           ولا كيف يُلغى، وروابطُ في الإعدادات لا يراها من يشتري.
         */}
         <Text style={{ color: colors.groundMuted, fontSize: 11, lineHeight: 21, textAlign: "center", paddingTop: 20 }}>
-          {`اشتراك آثار+ يتجدّد تلقائياً بالسعر نفسه في نهاية كل مدّة (شهر أو سنة) ما لم يُلغَ قبل انتهائها بـ٢٤ ساعة على الأقل. يُخصم المبلغ من حساب ${
+          {`اشتراك ${tierName} يتجدّد تلقائياً بالسعر نفسه في نهاية كل مدّة (شهر أو سنة) ما لم يُلغَ قبل انتهائها بـ٢٤ ساعة على الأقل. يُخصم المبلغ من حساب ${
             Platform.OS === "ios" ? "Apple ID" : huawei() ? "HUAWEI ID" : "Google Play"
           } عند تأكيد الشراء، ويمكنك إدارة الاشتراك وإلغاؤه من إعدادات حسابك في ${
             Platform.OS === "ios" ? "App Store" : huawei() ? "AppGallery" : "Google Play"
@@ -314,7 +387,7 @@ export default function Subscribe() {
 
       {welcome ? (
         <Sheet
-          title={welcome.live ? "أهلاً بك في آثار+" : "تمّ الشراء"}
+          title={welcome.live ? `أهلاً بك في ${tierName}` : "تمّ الشراء"}
           onClose={() => {
             setWelcome(null);
             if (welcome.live) router.back();
@@ -326,13 +399,15 @@ export default function Subscribe() {
             </View>
             <Text style={{ color: colors.ink, fontSize: 14, lineHeight: 24, textAlign: "center" }}>
               {welcome.live
-                ? "اشتراكك فعّال الآن، و١٠٠٠ نقطة في رصيدك كل شهر. هذا ما صار لك:"
+                ? lite
+                  ? "اشتراكك في آثار لايت فعّال الآن. هذا ما صار لك:"
+                  : "اشتراكك فعّال الآن، و١٠٠٠ نقطة في رصيدك كل شهر. هذا ما صار لك:"
                 : "وصل الدفع، والتفعيل يصل خلال دقيقة. ارجع إلى اللحظات واسحب للتحديث إن تأخّر."}
             </Text>
             {/* المزايا من القائمة نفسها التي في الصفحة فلا تختلفان (القاعدة ٥٣٣). */}
             {welcome.live ? (
               <View style={{ alignSelf: "stretch", gap: 8 }}>
-                {PERKS.map((perk) => (
+                {(lite ? LITE_PERKS : PERKS).map((perk) => (
                   <View key={perk.title} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                     <View style={{ width: 30, alignItems: "center" }}>{perk.icon}</View>
                     <Text style={{ flex: 1, color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>{perk.title}</Text>

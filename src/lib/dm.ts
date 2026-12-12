@@ -35,6 +35,7 @@ const PERSON = {
   id: true,
   name: true,
   isPlus: true,
+  isLite: true,
   lastSeenAt: true,
   // وضعُ التخفّي — يُقرأ ليُحجب به الحضورُ ثمّ يُحذف (`maskPresence`).
   hideOnline: true,

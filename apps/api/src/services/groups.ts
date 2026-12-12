@@ -23,6 +23,7 @@ const PERSON = {
   name: true,
   memberNo: true,
   isPlus: true,
+  isLite: true,
   tag: { select: { name: true, bg: true, fg: true } },
   avatarMediaId: true,
   frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } },

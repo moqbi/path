@@ -253,6 +253,9 @@ export type SessionUser = {
   /** صيغةُ خطاب الكتاب (القاعدة ٢٦٠). */
   gender: "MALE" | "FEMALE" | "UNSPECIFIED" | null;
   isPlus: boolean;
+  /** «آثار لايت» (القاعدة ٥٨٣). */
+  isLite: boolean;
+  liteUntil: Date | null;
   coins: number;
   createdAt: Date;
   role: "USER" | "ADMIN";
@@ -301,6 +304,9 @@ export const currentUser = cache(async function currentUser(): Promise<SessionUs
       gender: true,
       isPlus: true,
       plusUntil: true,
+      // «آثار لايت» (القاعدة ٥٨٣).
+      isLite: true,
+      liteUntil: true,
       coins: true,
       createdAt: true,
       role: true,
@@ -341,6 +347,8 @@ export const currentUser = cache(async function currentUser(): Promise<SessionUs
     bio: user.bio,
     gender: user.gender,
     isPlus: active,
+    isLite: Boolean(user.isLite && user.liteUntil && user.liteUntil > new Date()),
+    liteUntil: user.liteUntil,
     coins: user.coins,
     createdAt: user.createdAt,
     role: user.role,

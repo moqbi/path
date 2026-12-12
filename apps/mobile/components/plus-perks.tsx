@@ -1,7 +1,7 @@
 import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, PrivateIcon, StickerIcon, StoreIcon, WithIcon, GlobeIcon } from "./icons";
 import { TagPill } from "./name-tag";
 import { Text } from "./type";
-import { SUPPORTER_TAG } from "@athar/shared";
+import { LITE_TAG, SUPPORTER_TAG } from "@athar/shared";
 import { colors } from "../theme/tokens";
 import { DEV_FEATURES } from "../lib/dev-features";
 
@@ -87,4 +87,56 @@ export const PERKS = [
     body: "وخصم ٢٠٪ على كل شي · إطارات حصرية",
     icon: <StoreIcon size={18} color={colors.gold} />,
   },
+];
+
+/** فضّيُّ «آثار لايت» (القاعدة ٥٨٣) — ثابتٌ لا يتبع الثيم كوسمه، فلا يُخلط بكهرمانيّ آثار+. */
+export const LITE_INK = "#5E6E7E";
+export const LITE_SOFT = "rgba(94,110,126,0.16)";
+
+/**
+ * مزايا «آثار لايت» (القاعدة ٥٨٣) — **بقرار المالك**: التعبيرُ بسعرٍ أخفّ. والصورةُ المتحرّكة لآثار+ وحده.
+ * قائمةٌ واحدة تقرؤها صفحةُ الاشتراك وبطاقةُ المتجر.
+ */
+export const LITE_PERKS = [
+  {
+    title: "وسم «لايت» بجانب اسمك",
+    body: "فضّي — يظهر ما دام اشتراكك قائماً",
+    icon: <TagPill tag={LITE_TAG} size={10} />,
+  },
+  {
+    title: "تفاعل بأي إيموجي",
+    body: "الخمسة الأساسية تبقى للجميع · لك كل كيبوردك",
+    icon: <Text style={{ fontSize: 17 }}>😊</Text>,
+  },
+  {
+    title: "وضع التخفي",
+    body: "ما يظهر لأحد إنك متصل ولا آخر ظهور لك · من الخصوصية",
+    icon: <PrivateIcon size={18} color={LITE_INK} />,
+  },
+  {
+    title: "رسالة صوتية دقيقة",
+    body: "٢٠ ثانية للجميع · لك ٦٠ ثانية",
+    icon: <MicIcon size={18} color={LITE_INK} />,
+  },
+  {
+    title: "أرشيف سنة كاملة",
+    body: "المجاني يحفظ ٦ أشهر · أنت تحفظ سنة",
+    icon: <BookIcon size={18} color={LITE_INK} />,
+  },
+  {
+    title: "خصم ١٠٪ في المتجر",
+    body: "على الإطارات والتشارمز والثيمات",
+    icon: <StoreIcon size={18} color={LITE_INK} />,
+  },
+];
+
+/** ما يبقى لآثار+ وحده — يُرى في صفحة لايت مقفلاً فيُعرف ما يزيد بالترقية. */
+export const PLUS_ONLY = [
+  "١٠٠٠ نقطة شهرياً وخصم ٢٠٪",
+  "صورة عرض متحركة",
+  "صور وفيديو بجودة عالية",
+  "دوائر منفصلة",
+  "آثارنا",
+  "كتاب سنتك كما تريده",
+  "اكتشف العالم بلا حدود",
 ];

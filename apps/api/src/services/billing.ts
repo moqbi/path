@@ -1,5 +1,6 @@
 import { prisma } from "@athar/db";
 import { endPlus } from "./plus";
+import { applyLite, isLiteEvent } from "./lite";
 import { completeGift, giftPlanOfSku } from "./plus-gift";
 import { PLUS_COINS, PLUS_ENTITLEMENT } from "@athar/shared";
 import { env } from "../env";
@@ -29,6 +30,8 @@ export type RevenueCatEvent = {
   store?: string;
   /// للشراء غير المتجدّد (باقة نقاط): معرّف المنتج في المتجر وثمنه.
   product_id?: string;
+  /// لتغيير الباقة (`PRODUCT_CHANGE`): المنتجُ الذي انتقل إليه.
+  new_product_id?: string;
   price_in_purchased_currency?: number | null;
   price?: number | null;
   transferred_from?: string[];
@@ -122,12 +125,31 @@ export async function applyEvent(event: RevenueCatEvent): Promise<{ ok: string }
     return gift ? completeGift(event, userId, gift) : topUp(event, userId);
   }
 
-  // استحقاقٌ آخر لا يعنينا (لو أُضيف غير «plus» يوماً).
-  const ids = event.entitlement_ids ?? [];
-  if (ids.length > 0 && !ids.includes(PLUS_ENTITLEMENT)) return { ok: "استحقاق آخر" };
-
   const until = event.expiration_at_ms ? new Date(event.expiration_at_ms) : null;
   const active = !ENDS_NOW.has(type) && Boolean(until) && until!.getTime() > Date.now();
+
+  /*
+    تغييرُ الباقة في مجموعة الاشتراك (القاعدة ٥٨٣): النزولُ من آثار+ إلى لايت يبدأ عند التجديد،
+    فحدثُه الآن خبرٌ لا يغيّر شيئاً — والتجديدُ بمنتج لايت يصل بعده ويفعّله. والترقيةُ فوريّة فتمرّ.
+  */
+  if (type === "PRODUCT_CHANGE" && event.new_product_id && /(^|_)lite(_|$)/.test(event.new_product_id)) {
+    if (eventId) await prisma.billingEvent.create({ data: { id: eventId, type, appUserId: event.app_user_id ?? userId, at: new Date(event.event_timestamp_ms ?? Date.now()), ...eventMeta(event) } }).catch(() => {});
+    return { ok: "نزولٌ إلى لايت — يبدأ مع التجديد" };
+  }
+
+  // «آثار لايت» (القاعدة ٥٨٣): استحقاقٌ ثانٍ بجانب آثار+، وحالُه في حقلين له.
+  if (isLiteEvent(event)) {
+    try {
+      if (eventId) await prisma.billingEvent.create({ data: { id: eventId, type, appUserId: event.app_user_id ?? userId, at: new Date(event.event_timestamp_ms ?? Date.now()), ...eventMeta(event) } });
+    } catch {
+      return { ok: "مكرّر" };
+    }
+    return { ok: await applyLite(userId, active, until) };
+  }
+
+  // استحقاقٌ آخر لا يعنينا.
+  const ids = event.entitlement_ids ?? [];
+  if (ids.length > 0 && !ids.includes(PLUS_ENTITLEMENT)) return { ok: "استحقاق آخر" };
 
   /*
     حدثٌ متأخّر لا يُطفئ اشتراكاً أحدث منه (القاعدة ١٩٦): RevenueCat يعيد

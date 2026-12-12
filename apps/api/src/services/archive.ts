@@ -1,5 +1,6 @@
 import { momentsByIds } from "./feed";
 import { prisma } from "@athar/db";
+import { TIER_SELECT, tierOf } from "./lite";
 import { bookSkinOf, cleanBookPrefs, DEFAULT_BOOK_PREFS, storeCoverId, type BookPrefs, type BookSkin } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { guard } from "../lib/moderation";
@@ -40,10 +41,20 @@ const select = {
   createdAt: true,
 } as const;
 
-async function since(userId: string): Promise<Date | null> {
-  const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
+/** أرشيفُ «آثار لايت» سنة (القاعدة ٥٨٣)، والمجانيّ ستّة أشهر، وآثار+ بلا حدّ. */
+export const LITE_ARCHIVE_DAYS = 366;
+
+/** حدُّ الأرشيف بالأيّام لصاحبه — `null` بلا حدّ. */
+async function limitDays(userId: string): Promise<number | null> {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: TIER_SELECT });
   if (!me) throw notFound("الحساب غير موجود");
-  return me.isPlus ? null : new Date(Date.now() - FREE_ARCHIVE_DAYS * 86_400_000);
+  const tier = tierOf(me);
+  return tier === "plus" ? null : tier === "lite" ? LITE_ARCHIVE_DAYS : FREE_ARCHIVE_DAYS;
+}
+
+async function since(userId: string): Promise<Date | null> {
+  const days = await limitDays(userId);
+  return days === null ? null : new Date(Date.now() - days * 86_400_000);
 }
 
 /**
@@ -219,7 +230,8 @@ export async function archive(userId: string, options: { cursor?: string; limit:
 
 /** السنواتُ التي فيها لحظات — شرائحُ «سنتك في كتاب». */
 export async function years(userId: string) {
-  const free = (await since(userId)) !== null;
+  const days = await limitDays(userId);
+  const free = days !== null;
   // اليومُ والسنةُ بتوقيت الرياض (+٣ بلا توقيتٍ صيفيّ). وغيرُ المشترك يرى السنةَ التي في
   // آخر ستّة أشهرٍ منها لحظات — كحدّ الكتاب نفسه، فلا تظهر سنةٌ يُفتح كتابُها فارغاً.
   const now = new Date();
@@ -231,7 +243,7 @@ export async function years(userId: string) {
       AND (NOT ${free} OR "createdAt" >= LEAST(
         date_trunc('year', "createdAt" + interval '3 hours') + interval '1 year' - interval '3 hours',
         ${now}::timestamp
-      ) - make_interval(days => ${FREE_ARCHIVE_DAYS}))
+      ) - make_interval(days => ${days ?? FREE_ARCHIVE_DAYS}))
     GROUP BY 1 ORDER BY 1 DESC
   `;
   return { years: rows.map((row) => ({ year: row.year, moments: Number(row.n) })) };
@@ -244,12 +256,13 @@ export async function years(userId: string) {
  */
 export async function book(userId: string, year: number, games = false) {
   if (!Number.isInteger(year) || year < 2024 || year > 2100) throw badRequest("سنة غير صالحة");
-  const free = (await since(userId)) !== null;
+  const limit = await limitDays(userId);
+  const free = limit !== null;
   const start = new Date(Date.UTC(year, 0, 1, -3));
   const end = new Date(Date.UTC(year + 1, 0, 1, -3));
   // غيرُ المشترك: آخرُ ستّة أشهرٍ **من السنة نفسها** لا من اليوم — كتابُ سنةٍ مضت يبقى
   // من يوليو إلى ديسمبر ولا يتقلّص كلّما مرّ الوقت. والسنةُ الجارية حتى اليوم.
-  const tail = new Date(Math.min(end.getTime(), Date.now()) - FREE_ARCHIVE_DAYS * 86_400_000);
+  const tail = new Date(Math.min(end.getTime(), Date.now()) - (limit ?? FREE_ARCHIVE_DAYS) * 86_400_000);
   const lower = free && tail > start ? tail : start;
 
   const [me, found, circleList, blockedList, stored, owned] = await Promise.all([

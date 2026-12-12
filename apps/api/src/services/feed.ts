@@ -79,6 +79,7 @@ const shape = {
       id: true,
       name: true,
       isPlus: true,
+      isLite: true,
       avatarMediaId: true,
       frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } },
       charm: { select: { spec: true, mediaId: true, fit: true } },
@@ -120,6 +121,7 @@ const shape = {
           id: true,
           name: true,
           isPlus: true,
+          isLite: true,
           avatarMediaId: true,
           tag: { select: { name: true, bg: true, fg: true } },
           // الإطارُ والتشارم مع صورة المعلّق كما في كلّ مكانٍ تظهر فيه صورته.

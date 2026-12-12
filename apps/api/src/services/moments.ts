@@ -1,5 +1,6 @@
 import { prisma } from "@athar/db";
 import { recordCity } from "./city";
+import { tierOfUser } from "./lite";
 import { extractHashtags, MOMENT_PHOTOS_MAX, MOOD_TEXT_MAX, POLL_DAYS_DEFAULT, type MomentInput } from "@athar/shared";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { reverseGeocode } from "../lib/places";
@@ -553,11 +554,8 @@ export async function react(
   const moment = await assertCanInteract(userId, momentId);
 
   if (input.kind === "CUSTOM") {
-    const me = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { isPlus: true },
-    });
-    if (!me?.isPlus) throw forbidden("الإيموجي الحر لمشتركي آثار+");
+    // والإيموجي الحرّ لآثار لايت أيضاً (القاعدة ٥٨٣).
+    if ((await tierOfUser(userId)) === "free") throw forbidden("الإيموجي الحر لمشتركي آثار+ وآثار لايت");
     if (!input.emoji) throw badRequest("اختر رمزاً");
   }
 
@@ -784,6 +782,7 @@ export async function addComment(
           id: true,
           name: true,
           isPlus: true,
+          isLite: true,
           avatarMediaId: true,
           tag: { select: { name: true, bg: true, fg: true } },
           // الإطارُ والتشارم مع صورة المعلّق كما في كلّ مكانٍ تظهر فيه صورته.
@@ -1005,8 +1004,7 @@ export async function reactComment(userId: string, commentId: string, input: { k
   await assertCanInteract(userId, comment.momentId);
   if (input.kind === "SLEEPY") throw badRequest("هذا التفاعل لم يعد متاحاً");
   if (input.kind === "CUSTOM") {
-    const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
-    if (!me?.isPlus) throw forbidden("الإيموجي الحر لمشتركي آثار+");
+    if ((await tierOfUser(userId)) === "free") throw forbidden("الإيموجي الحر لمشتركي آثار+ وآثار لايت");
     if (!input.emoji) throw badRequest("اختر رمزاً");
   }
   const emoji = input.kind === "CUSTOM" ? (input.emoji ?? null) : null;

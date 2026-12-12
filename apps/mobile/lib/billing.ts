@@ -1,5 +1,5 @@
 import { Platform, Linking } from "react-native";
-import { PLUS_ENTITLEMENT } from "@athar/shared";
+import { LITE_ENTITLEMENT, PLUS_ENTITLEMENT } from "@athar/shared";
 import { api } from "./api";
 import { CONSUMABLE, HW, SUBSCRIPTION, hms, huawei, hwProblem } from "./huawei";
 
@@ -143,6 +143,8 @@ export async function stopBilling(): Promise<void> {
 
 export type Plan = {
   id: string;
+  /** الباقةُ: آثار+ أو «آثار لايت» (القاعدة ٥٨٣). */
+  tier: "plus" | "lite";
   /** السعر بعملة المشتري وبصيغة متجره — لا نكتبه نحن. */
   price: string;
   yearly: boolean;
@@ -182,6 +184,7 @@ export async function plans(): Promise<Plan[]> {
       return [
         {
           id,
+          tier: "plus" as const,
           price: one.price,
           yearly,
           perMonth: yearly ? `${(one.micros / 12 / 1e6).toFixed(2)} ${one.currency}` : null,
@@ -193,11 +196,20 @@ export async function plans(): Promise<Plan[]> {
   if (!purchases) return [];
 
   const offerings = await purchases.getOfferings();
-  const packages = offerings.current?.availablePackages ?? [];
+  /*
+    «آثار لايت» (القاعدة ٥٨٣): حزمتاه في عرضٍ اسمه `lite` في RevenueCat، أو في العرض الحاليّ نفسه —
+    ويُعرف بمعرّف منتجه (`athar_lite_monthly`/`athar_lite_yearly`). ومعرّفُ الحزمة في عرض لايت
+    يتكرّر مع آثار+ (`$rc_monthly`)، فحزمةُ لايت تُعرف بمعرّف منتجها.
+  */
+  const isLite = (item: Package) => /(^|_)lite(_|$)/.test(item.product.identifier);
+  const current = offerings.current?.availablePackages ?? [];
+  const extra = (offerings.all?.lite?.availablePackages ?? []).filter((item) => !current.some((one) => one.product.identifier === item.product.identifier));
+  const packages = [...current, ...extra];
   cached = packages;
 
   return packages.map((item) => ({
-    id: item.identifier,
+    id: isLite(item) ? item.product.identifier : item.identifier,
+    tier: isLite(item) ? ("lite" as const) : ("plus" as const),
     price: item.product.priceString,
     yearly: item.packageType === "ANNUAL",
     perMonth: item.packageType === "ANNUAL" ? (item.product.pricePerMonthString ?? null) : null,
@@ -214,16 +226,18 @@ export async function buy(planId: string): Promise<{ active: boolean; cancelled:
   // بلا متجرٍ لا شراء — وكان يردّ «لم يُلغَ» فتقول الشاشة «تمّ الشراء».
   if (!purchases) throw new Error("المتجر غير متاح في هذه النسخة");
 
-  let item = cached.find((one) => one.identifier === planId);
+  const match = (one: Package) => one.product.identifier === planId || (one.identifier === planId && !/(^|_)lite(_|$)/.test(one.product.identifier));
+  let item = cached.find(match);
   if (!item) {
     await plans();
-    item = cached.find((one) => one.identifier === planId);
+    item = cached.find(match);
   }
   if (!item) throw new Error("الباقة غير موجودة في المتجر — تحقّق من العرض في RevenueCat");
 
   try {
     const { customerInfo } = await purchases.purchasePackage(item);
-    return { active: Boolean(customerInfo.entitlements.active[PLUS_ENTITLEMENT]), cancelled: false };
+    const lite = /(^|_)lite(_|$)/.test(item.product.identifier);
+    return { active: Boolean(customerInfo.entitlements.active[lite ? LITE_ENTITLEMENT : PLUS_ENTITLEMENT]), cancelled: false };
   } catch (problem) {
     // إلغاءُ المشتري لنافذة الدفع ليس خطأً يُعرض له.
     const cancelled = Boolean((problem as { userCancelled?: boolean }).userCancelled);
@@ -313,7 +327,7 @@ export async function restore(): Promise<boolean> {
   const purchases = await load();
   if (!purchases) return false;
   const info = await purchases.restorePurchases();
-  return Boolean(info.entitlements.active[PLUS_ENTITLEMENT]);
+  return Boolean(info.entitlements.active[PLUS_ENTITLEMENT] || info.entitlements.active[LITE_ENTITLEMENT]);
 }
 
 /**

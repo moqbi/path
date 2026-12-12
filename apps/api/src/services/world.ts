@@ -298,6 +298,7 @@ const CARD_SELECT = {
   coverY: true,
   coverZoom: true,
   isPlus: true,
+  isLite: true,
   plusUntil: true,
   tag: { select: { name: true, bg: true, fg: true } },
   frame: { select: { spec: true, mediaId: true, frameHole: true, fit: true } },

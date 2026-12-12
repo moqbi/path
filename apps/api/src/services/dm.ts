@@ -1,5 +1,6 @@
 import { prisma } from "@athar/db";
 import { push } from "./push";
+import { tierOfUser } from "./lite";
 import { dropMedia } from "./media";
 import { guard } from "../lib/moderation";
 import { MESSAGE_KEEP_DAYS, VOICE_SECONDS } from "@athar/shared";
@@ -26,6 +27,7 @@ const PERSON = {
   id: true,
   name: true,
   isPlus: true,
+  isLite: true,
   lastSeenAt: true,
   // وضعُ التخفّي — يُقرأ ليُحجب به الحضور ثمّ يُحذف من الردّ (`maskPresence`).
   hideOnline: true,
@@ -297,16 +299,14 @@ export async function send(
 
     // الحدّ عشرون ثانية ومئةٌ وعشرون للمشترك — يُفحص هنا لأنّ الشاشة
     // ليست حدّاً، والمدّة الحقيقية قيست من الملف عند اعتماده.
-    const me = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { isPlus: true },
-    });
-    const cap = me?.isPlus ? VOICE_SECONDS.plus : VOICE_SECONDS.free;
+    // ولآثار لايت ستّون (القاعدة ٥٨٣).
+    const tier = await tierOfUser(userId);
+    const cap = VOICE_SECONDS[tier];
     seconds = Math.round(input.seconds ?? 0);
     if (seconds < 1) throw badRequest("التسجيل قصير جداً");
     if (seconds > cap) {
       throw badRequest(
-        me?.isPlus ? `الحدّ ${cap} ثانية` : `الحدّ ${cap} ثانية — ومع آثار+ ${VOICE_SECONDS.plus}`,
+        tier === "plus" ? `الحدّ ${cap} ثانية` : `الحدّ ${cap} ثانية — ومع آثار+ ${VOICE_SECONDS.plus}`,
       );
     }
   } else {

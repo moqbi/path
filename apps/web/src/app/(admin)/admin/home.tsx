@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ar } from "@/lib/format";
-import { setVisitorsOpen } from "@/app/actions";
+import { setLiteOpen, setVisitorsOpen } from "@/app/actions";
 import { Saver } from "./saver";
 
 /*
@@ -221,6 +221,7 @@ export async function HomeSection() {
 
   const hour = new Date(Date.now() + OFFSET).getUTCHours();
   const visitorsOn = (await prisma.siteText.findUnique({ where: { key: "visitors.open" } }).catch(() => null))?.value === "1";
+  const liteOn = (await prisma.siteText.findUnique({ where: { key: "lite.open" } }).catch(() => null))?.value === "1";
   return (
     <>
       <header className="mb-4">
@@ -258,6 +259,7 @@ export async function HomeSection() {
       </div>
 
       <VisitorsSwitch open={visitorsOn} />
+      <LiteSwitch open={liteOn} />
 
       <section className="overflow-hidden rounded-2xl border border-line bg-card">
         <h2 className="flex items-center justify-between border-b border-line px-4 py-3 text-[15px] font-bold">
@@ -343,6 +345,43 @@ function VisitorsSwitch({ open }: { open: boolean }) {
           style={open ? { border: "1px solid var(--color-line)" } : { background: "var(--color-clay)", color: "var(--color-on-brand)" }}
         >
           {open ? "أطفئها" : "فعّلها"}
+        </button>
+      </Saver>
+    </section>
+  );
+}
+
+/**
+ * «آثار لايت» (القاعدة ٥٨٣) — **بقرار المالك**: مخفيّةٌ حتى تعتمد آبل منتجَيها. مطفأً يراها المالكُ وممنوحو
+ * اللوحة كلّها وحدهم ليجرّبوها، ومفعّلاً تظهر للجميع في المتجر وصفحة الاشتراك.
+ */
+function LiteSwitch({ open }: { open: boolean }) {
+  return (
+    <section className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3.5">
+      <div className="min-w-0 grow">
+        <h2 className="flex items-center gap-2 text-[14.5px] font-bold">
+          آثار لايت — ظاهرة للجميع
+          <span
+            className="rounded-full px-2 text-[11px] font-bold"
+            style={open ? { background: "#3fc07e", color: "#0e1a24" } : { background: "var(--color-ground)", color: "var(--color-muted)" }}
+          >
+            {open ? "ظاهرة" : "مخفية"}
+          </span>
+        </h2>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
+          {open
+            ? "الباقةُ الأخفّ تظهر لكلّ أحد بجانب آثار+ في المتجر وصفحة الاشتراك."
+            : "مخفيّةً: تراها أنت وممنوحو اللوحة كلّها لتجرّبوها. افتحها بعد أن تعتمد آبل منتجَي athar_lite_monthly وathar_lite_yearly."}
+        </p>
+      </div>
+      <Saver action={setLiteOpen}>
+        <input type="hidden" name="open" value={open ? "0" : "1"} />
+        <button
+          type="submit"
+          className="h-10 rounded-xl px-4 text-[13px] font-bold"
+          style={open ? { border: "1px solid var(--color-line)" } : { background: "var(--color-clay)", color: "var(--color-on-brand)" }}
+        >
+          {open ? "أخفِها" : "أظهِرها"}
         </button>
       </Saver>
     </section>

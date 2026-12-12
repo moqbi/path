@@ -57,6 +57,7 @@ export default async function CirclePage() {
       memberNo: true,
       name: true,
       isPlus: true,
+      isLite: true,
       city: true,
       lastSeenAt: true,
       hideOnline: true,

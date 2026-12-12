@@ -3038,6 +3038,29 @@ export async function setVisitorsOpen(_prev: AdminResult, formData: FormData): P
   return { ok: on ? "فُعّلت — من زار المكان اليوم يظهر للجميع" : "أُطفئت — عاد الوضع كما كان" };
 }
 
+// ───────────────────────── «آثار لايت» (القاعدة ٥٨٣) ─────────────────────────
+
+/**
+ * مفتاحُ «آثار لايت» في الرئيسيّة — **بقرار المالك**: الباقةُ مخفيّةٌ عن الناس حتى تعتمد آبل منتجَيها،
+ * والمالكُ وممنوحُ اللوحة كلّها يرونها قبله ليجرّبوها. صفٌّ في `SiteText` يقرؤه الخادمُ نصف دقيقةٍ في
+ * الذاكرة، والإطفاءُ حذفُه.
+ */
+export async function setLiteOpen(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const on = formData.get("open") === "1";
+  if (on) {
+    await prisma.siteText.upsert({
+      where: { key: "lite.open" },
+      create: { key: "lite.open", value: "1" },
+      update: { value: "1" },
+    });
+  } else {
+    await prisma.siteText.deleteMany({ where: { key: "lite.open" } });
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: on ? "فُتحت — «آثار لايت» تظهر للجميع في المتجر وصفحة الاشتراك" : "أُخفيت — تظهر لكم وحدكم" };
+}
+
 // ─────────────────────────────── المدونة ───────────────────────────────
 // القاعدة ٤٩٠: يكتب فيها المالكُ وممنوحُ اللوحة كلّها ومن مُنح «المدونة» (`canBlog`).
 // والدرجةُ من الصفّ في كلّ إجراء لا من الجلسة (القاعدة ١٣).

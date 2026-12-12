@@ -56,6 +56,11 @@ export type Me = {
   suspendedUntil: string | null;
   suspendedReason: string | null;
   isPlus: boolean;
+  /** «آثار لايت» قائمٌ (القاعدة ٥٨٣) — وخادمٌ قديم لا يرسله. */
+  isLite?: boolean;
+  tier?: "plus" | "lite" | "free";
+  /** الباقةُ ظاهرةٌ لهذا الحساب: مفتوحةٌ من اللوحة، أو هو المالكُ أو ممنوحُ اللوحة كلّها. */
+  liteOpen?: boolean;
   /** متى انتهى آخرُ اشتراكٍ في آثار+ — منه تُعرض نافذة التجديد مرّةً. */
   plusEndedAt?: string | null;
   coins: number;

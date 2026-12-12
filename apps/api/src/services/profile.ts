@@ -1,5 +1,6 @@
 import { visitorsOpen } from "./place-visitors";
 import { accessFrom } from "./world";
+import { liteOn, liteOpen, tierOf, tierOfUser } from "./lite";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@athar/db";
 import { BIO_MAX, INTERESTS_MAX, INTERESTS_MIN, SITE_URL, cleanInterests, hasSite, type NotifyInput } from "@athar/shared";
@@ -39,6 +40,8 @@ export async function me(userId: string) {
       suspendedUntil: true,
       suspendedReason: true,
       isPlus: true,
+      isLite: true,
+      liteUntil: true,
       plusUntil: true,
       plusEndedAt: true,
       coins: true,
@@ -107,6 +110,11 @@ export async function me(userId: string) {
     canPanel: hasPanelPower(user),
     // «من كان هنا» مفتوحةٌ من اللوحة (القاعدة ٤٨٥) — بها يظهر مفتاحُ «أظهرني» في الخصوصية.
     visitorsOpen: await visitorsOpen(),
+    // «آثار لايت» (القاعدة ٥٨٣): قائمٌ بتاريخه لا بعلامته، و`tier` ما تقرؤه الشاشات.
+    isLite: liteOn(user),
+    tier: tierOf(user),
+    // الباقةُ مخفيّةٌ حتى تُفتح من اللوحة، والمالكُ وممنوحُ اللوحة كلّها يرونها قبله ليجرّبوها.
+    liteOpen: (await liteOpen()) || user.role === "ADMIN" || user.adminScope === "ALL",
   };
 }
 
@@ -208,8 +216,8 @@ export async function savePrivacy(
   // التخفّي لمشتركي آثار+ وحدهم — يُفحص هنا لا في الشاشة: الطلبُ يُرسل بيد.
   // وإطفاؤه مسموحٌ دائماً، فمن انتهى اشتراكُه يستطيع أن يُطفئه.
   if (input.hideOnline) {
-    const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
-    if (!me?.isPlus) throw forbidden("وضع التخفي لمشتركي آثار+");
+    // ووضعُ التخفّي لآثار لايت أيضاً (القاعدة ٥٨٣).
+    if ((await tierOfUser(userId)) === "free") throw forbidden("وضع التخفي لمشتركي آثار+ وآثار لايت");
   }
   const groups = await prisma.friendGroup.findMany({
     where: { ownerId: userId },

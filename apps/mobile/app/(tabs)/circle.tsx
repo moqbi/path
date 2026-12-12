@@ -379,7 +379,7 @@ export function Circle() {
                 >
                   {friend.name}
                 </Text>
-                <NameTag isPlus={friend.isPlus} tag={friend.tag} size={10} userId={friend.id} />
+                <NameTag isPlus={friend.isPlus} isLite={friend.isLite} tag={friend.tag} size={10} userId={friend.id} />
               </View>
               <Text style={{ color: colors.faint, fontSize: 11.5 }}>
                 {/* والتصنيفُ معهما — تصنيفُك أنت له، لا يراه غيرُك (القاعدة ٢٢). */}

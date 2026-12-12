@@ -37,6 +37,7 @@ type Row = {
     id: string;
     name: string;
     isPlus: boolean;
+    isLite?: boolean;
     lastSeenAt: string | null;
     avatarMediaId: string | null;
     frame: { spec: string; mediaId: string | null; frameHole?: number | null } | null;
@@ -373,7 +374,7 @@ export function Messages() {
                 >
                   {item.other.name}
                 </Text>
-                <NameTag isPlus={item.other.isPlus} tag={item.other.tag} size={10} userId={item.other.id} />
+                <NameTag isPlus={item.other.isPlus} isLite={item.other.isLite} tag={item.other.tag} size={10} userId={item.other.id} />
                 {item.pinned ? <StarIcon size={12} color={colors.gold} /> : null}
                 <Text style={{ color: colors.groundFaint, fontSize: 10.5 }}>
                   {item.last ? relative(new Date(item.last.createdAt)) : presence(item.other.lastSeenAt)}

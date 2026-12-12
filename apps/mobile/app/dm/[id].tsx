@@ -232,7 +232,8 @@ export default function Conversation() {
   const recorder = useRef<Audio.Recording | null>(null);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const maxSeconds = me?.isPlus ? 120 : 20;
+  // ولآثار لايت ستّون (القاعدة ٥٨٣) — والخادمُ يفحص الحدّ نفسه.
+  const maxSeconds = me?.isPlus ? 120 : me?.isLite ? 60 : 20;
 
   const thread = useQuery({
     queryKey: keys.thread(id),

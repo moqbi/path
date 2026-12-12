@@ -16,6 +16,7 @@ const PERSON = {
   handle: true,
   city: true,
   isPlus: true,
+  isLite: true,
   lastSeenAt: true,
   // وضعُ التخفّي — يُقرأ ليُحجب به الحضور ثمّ يُحذف من الردّ (`maskPresence`).
   hideOnline: true,

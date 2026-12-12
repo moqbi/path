@@ -78,7 +78,7 @@ export default function Settings() {
   const [interact, setInteract] = useState<string | null>(me?.interactGroupId ?? null);
   const [place, setPlace] = useState(me?.shareLocation !== false);
   // وضعُ التخفّي — مطفأٌ افتراضاً، ولمشتركي آثار+ وحدهم (القاعدة ٢٥١).
-  const [hidden, setHidden] = useState(Boolean(me?.hideOnline && me?.isPlus));
+  const [hidden, setHidden] = useState(Boolean(me?.hideOnline && (me?.isPlus || me?.isLite)));
   // «أظهرني في من زار الموقع» (القاعدة ٤٨٥) — مفعّلٌ افتراضاً، ولا يظهر إلا والخاصيّةُ مفتوحةٌ من اللوحة.
   const [visible, setVisible] = useState(me?.showInVisitors !== false);
   // «يلقاني أهل مدينتي» (القاعدة ٥٣٣) — مطفأٌ افتراضاً.
@@ -225,14 +225,14 @@ export default function Settings() {
             />
             <View style={{ height: 1, backgroundColor: colors.line, marginHorizontal: 16 }} />
             <Toggle
-              title="وضع التخفي — آثار+"
+              title={me.liteOpen ? "وضع التخفي — آثار+ ولايت" : "وضع التخفي — آثار+"}
               note="لا يظهر لأصدقائك إن كنت متصلاً ولا آخر ظهورك"
               value={hidden}
               onChange={(next) => {
                 // غيرُ المشترك لا يُفعّله: يرتدّ المفتاحُ مطفأً ويُؤخذ إلى صفحة الاشتراك.
-                if (next && !me.isPlus) {
+                if (next && !me.isPlus && !me.isLite) {
                   setHidden(false);
-                  router.push("/subscribe" as never);
+                  router.push((me.liteOpen ? "/subscribe?tier=lite" : "/subscribe") as never);
                   return;
                 }
                 setHidden(next);

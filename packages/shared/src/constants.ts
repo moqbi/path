@@ -33,7 +33,7 @@ export const POLL_DAYS_DEFAULT = 3;
 export const BIO_MAX = 100;
 
 /** الرسالة الصوتية بالثواني: للجميع، ولمشتركي آثار+. */
-export const VOICE_SECONDS = { free: 20, plus: 120 } as const;
+export const VOICE_SECONDS = { free: 20, lite: 60, plus: 120 } as const;
 
 /** القصة: عمرها بالساعات، وأقصى مدّة لفيديوها بالثواني. */
 export const STORY_HOURS = 24;
@@ -149,6 +149,10 @@ export const TOKEN = { accessMinutes: 15, refreshDays: 30 } as const;
  * أيّ متجر. وتغيير هذا الاسم يعني تغييره في لوحة RevenueCat معه.
  */
 export const PLUS_ENTITLEMENT = "athr_pro";
+/** استحقاقُ «آثار لايت» في RevenueCat (القاعدة ٥٨٣) — بجانب `athr_pro` لا بدله، ولا يُغيَّر بعد أوّل شراء. */
+export const LITE_ENTITLEMENT = "athr_lite";
+/** خصمُ المتجر بالنقاط لكلّ باقة. */
+export const STORE_DISCOUNT = { lite: 0.1, plus: 0.2 } as const;
 
 /**
  * النقاط عملةُ المتجر الوحيدة.
@@ -221,3 +225,5 @@ export const UNVERIFIED_MINUTES = 10;
  * وألوانُه كما طلبها المالك: خلفيةٌ صفراء (كهرمانيّ العلامة) ونصٌّ أبيض.
  */
 export const SUPPORTER_TAG = { name: "داعم", bg: "#F6B93B", fg: "#FFFFFF" } as const;
+/** وسمُ مشترك «آثار لايت» (القاعدة ٥٨٣) — فضّيّ، فلا يُخلط بكهرمانيّ آثار+ (القاعدة ٧). */
+export const LITE_TAG = { name: "لايت", bg: "#5E6E7E", fg: "#FFFFFF" } as const;

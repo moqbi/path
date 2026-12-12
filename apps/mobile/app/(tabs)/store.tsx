@@ -124,6 +124,7 @@ export default function Store() {
         owned={data.owned}
         expires={data.expires ?? {}}
         isPlus={data.isPlus}
+        discount={data.discount}
         coins={data.coins}
         daysHere={data.daysHere}
         equipped={data.equipped}
@@ -272,6 +273,7 @@ export default function Store() {
             owned={data.owned}
             expires={data.expires ?? {}}
             isPlus={data.isPlus}
+            discount={data.discount}
             coins={data.coins}
             daysHere={data.daysHere}
             equipped={data.equipped}

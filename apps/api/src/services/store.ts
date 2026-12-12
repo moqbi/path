@@ -1,5 +1,7 @@
 import { canRunGroups } from "./groups";
 import { env } from "../env";
+import { TIER_SELECT, tierOf } from "./lite";
+import { STORE_DISCOUNT } from "@athar/shared";
 import { prisma } from "@athar/db";
 import { endPlus } from "./plus";
 import { PLUS_COINS } from "@athar/shared";
@@ -167,7 +169,7 @@ export async function storefront(userId: string, known: Known = { gallery: false
       where: { id: userId },
       select: {
         coins: true,
-        isPlus: true,
+        ...TIER_SELECT,
         createdAt: true,
         frameId: true,
         backgroundId: true,
@@ -241,6 +243,8 @@ export async function storefront(userId: string, known: Known = { gallery: false
     rows: { fresh, charms, frames, themes, bundles, limited, ...(gallery ? { halls } : {}), ...(known.book ? { books } : {}) },
     coins: user?.coins ?? 0,
     isPlus: user?.isPlus ?? false,
+    // خصمُ صاحب الحساب (القاعدة ٥٨٣) — الجوّالُ يقرؤه بدل أن يحسبه من `isPlus`، ونسخةٌ قديمة تبقى على `isPlus`.
+    discount: discountOf(tierOf(user)),
     daysHere: user ? Math.floor((Date.now() - +user.createdAt) / 86_400_000) : 0,
     equipped: { frame: user?.frameId, theme: user?.backgroundId, charm: user?.charmId, hall: user?.hallId },
   };
@@ -307,11 +311,11 @@ export async function history(userId: string, known: Known = { gallery: false, b
 
 // ───────────────────────────── الشراء واللبس ─────────────────────────────
 
-/** خصمُ المشترك على كل صنف. */
-const PLUS_DISCOUNT = 0.2;
+/** خصمُ المشترك على كل صنف: ٢٠٪ لآثار+ و١٠٪ لآثار لايت (القاعدة ٥٨٣). */
+const discountOf = (tier: "plus" | "lite" | "free") => (tier === "free" ? 0 : STORE_DISCOUNT[tier]);
 
-const priceFor = (item: { priceCoins: number }, isPlus: boolean) =>
-  isPlus ? Math.round(item.priceCoins * (1 - PLUS_DISCOUNT)) : item.priceCoins;
+const priceFor = (item: { priceCoins: number }, tier: "plus" | "lite" | "free") =>
+  Math.round(item.priceCoins * (1 - discountOf(tier)));
 
 /**
  * الشراء.
@@ -360,7 +364,7 @@ export async function buy(userId: string, itemId: string, planId?: string) {
   const [me, item] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { isPlus: true, coins: true, createdAt: true },
+      select: { ...TIER_SELECT, coins: true, createdAt: true },
     }),
     prisma.storeItem.findUnique({ where: { id: itemId } }),
   ]);
@@ -386,7 +390,7 @@ export async function buy(userId: string, itemId: string, planId?: string) {
     return { ok: "عندك هذا الصنف" };
   }
 
-  const price = priceFor({ priceCoins: terms.list }, me.isPlus);
+  const price = priceFor({ priceCoins: terms.list }, tierOf(me));
   if (me.coins < price) throw badRequest("رصيدك لا يكفي");
   const expiresAt = terms.days === null ? null : extend(current?.expiresAt, terms.days);
 
@@ -441,7 +445,7 @@ export async function gift(userId: string, itemId: string, toUserId: string, pla
   if (!circle.includes(toUserId) && !(await canRunGroups(userId))) throw forbidden("الإهداء للأصدقاء فقط");
 
   const [me, item, friend] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true, coins: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { ...TIER_SELECT, coins: true } }),
     prisma.storeItem.findUnique({ where: { id: itemId } }),
     prisma.user.findUnique({ where: { id: toUserId }, select: { name: true, isPlus: true } }),
   ]);
@@ -459,7 +463,7 @@ export async function gift(userId: string, itemId: string, toUserId: string, pla
     throw badRequest(`${friend.name} يملكه أصلاً`);
   }
 
-  const price = priceFor({ priceCoins: terms.list }, me.isPlus);
+  const price = priceFor({ priceCoins: terms.list }, tierOf(me));
   if (me.coins < price) throw badRequest("رصيدك لا يكفي");
   const expiresAt = terms.days === null ? null : extend(owned?.expiresAt, terms.days);
 

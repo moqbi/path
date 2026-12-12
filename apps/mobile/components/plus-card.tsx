@@ -4,6 +4,10 @@ import { useRouter } from "expo-router";
 import { Text } from "./type";
 import { CameraIcon, CoinIcon, SparkIcon, StickerIcon } from "./icons";
 import { billingReady, openManage, plans, type Plan } from "../lib/billing";
+import { huawei } from "../lib/huawei";
+import { useSession } from "../lib/session";
+import { MicIcon, PrivateIcon, StoreIcon } from "./icons";
+import { LITE_INK, LITE_SOFT } from "./plus-perks";
 import { colors } from "../theme/tokens";
 
 /** أقراصُ المزايا تحت العنوان — النقاط، والصورة المتحركة، والملصقات، وآثار+ نفسُه.
@@ -68,13 +72,19 @@ function FloatingPerks({ offset }: { offset: number }) {
  * ويبدأ شراءَ باقته (`/subscribe?plan=`) و«المزيد» يفتح صفحةَ مزايا آثار+ كما هي.
  */
 export function PlusCards({ isPlus }: { isPlus: boolean }) {
+  const liteShown = useSession((st) => Boolean(st.me?.liteOpen)) && !huawei();
+  if (liteShown) return <TierCards isPlus={isPlus} />;
+  return <PlanCards isPlus={isPlus} />;
+}
+
+function PlanCards({ isPlus }: { isPlus: boolean }) {
   const router = useRouter();
   const [offers, setOffers] = useState<Plan[] | null>(null);
 
   useEffect(() => {
     if (isPlus || !billingReady()) return;
     plans()
-      .then(setOffers)
+      .then((all) => setOffers(all.filter((one) => one.tier === "plus")))
       .catch(() => setOffers([]));
   }, [isPlus]);
 
@@ -152,4 +162,83 @@ export function PlusCards({ isPlus }: { isPlus: boolean }) {
       })}
     </View>
   );
+}
+
+const LITE_ICONS = [PrivateIcon, MicIcon, StoreIcon];
+
+/**
+ * «آثار لايت» وآثار+ جنباً إلى جنب أوّلَ «المميز» (القاعدة ٥٨٣) — **بقرار المالك**، مكانَ بطاقتَي الشهريّ
+ * والسنويّ ما دامت لايت ظاهرة: لكلٍّ وسمُه وأقراصُ مزاياه وسعرُ شهره من المتجر، والضغطةُ تفتح صفحةَ
+ * الاشتراك على باقتها — الشهريُّ والسنويُّ والتجديدُ والشروطُ هناك (3.1.2).
+ */
+function TierCards({ isPlus }: { isPlus: boolean }) {
+  const router = useRouter();
+  const isLite = useSession((st) => Boolean(st.me?.isLite));
+  const [offers, setOffers] = useState<Plan[] | null>(null);
+
+  useEffect(() => {
+    if (!billingReady()) return;
+    plans()
+      .then(setOffers)
+      .catch(() => setOffers([]));
+  }, []);
+
+  const card = (lite: boolean) => {
+    const monthly = offers?.find((one) => one.tier === (lite ? "lite" : "plus") && !one.yearly) ?? null;
+    const ink = lite ? LITE_INK : colors.goldInk;
+    const soft = lite ? LITE_SOFT : colors.goldSoft;
+    const Icons = lite ? LITE_ICONS : PERK_ICONS;
+    // ما يقوله الزرّ بحسب ما عند صاحبه: آثار+ فوق لايت.
+    const action = lite
+      ? isPlus
+        ? { label: "مشمول في آثار+", go: () => router.push("/subscribe" as never), quiet: true }
+        : isLite
+          ? { label: "إدارة الاشتراك", go: () => void openManage(), quiet: true }
+          : { label: "اشتراك", go: () => router.push("/subscribe?tier=lite" as never), quiet: false }
+      : isPlus
+        ? { label: "إدارة الاشتراك", go: () => void openManage(), quiet: true }
+        : { label: isLite ? "رقّ إلى آثار+" : "اشتراك", go: () => router.push("/subscribe?tier=plus" as never), quiet: false };
+    return (
+      <View
+        key={lite ? "lite" : "plus"}
+        style={{ flex: 1, borderRadius: 16, borderWidth: 1.5, borderColor: lite ? LITE_INK : colors.gold, backgroundColor: colors.card, padding: 12 }}
+      >
+        {!lite ? (
+          <View style={{ position: "absolute", top: -9, left: 10, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: colors.gold }}>
+            <Text style={{ color: "#1B1406", fontSize: 10.5, fontWeight: "700" }}>الأكثر قيمة</Text>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
+          <SparkIcon size={15} color={lite ? LITE_INK : colors.gold} />
+          <Text style={{ flex: 1, color: colors.ink, fontSize: 14, fontWeight: "700" }}>{lite ? "آثار لايت" : "آثار+"}</Text>
+        </View>
+        <View style={{ flexDirection: "row", gap: 5, paddingTop: 4, marginBottom: 10 }}>
+          {Icons.map((Icon, i) => (
+            <View key={i} style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: soft }}>
+              <Icon size={14} color={ink} />
+            </View>
+          ))}
+        </View>
+        {/* السعرُ والمدّةُ معاً (3.1.2) — من المتجر لا من الكود. */}
+        <Text style={{ color: colors.ink, fontSize: 16, fontWeight: "700", writingDirection: "auto" }}>{monthly?.price ?? " "}</Text>
+        <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>{monthly ? "كل شهر · وسنوي بخصم" : "شهري وسنوي"}</Text>
+        <Pressable
+          onPress={action.go}
+          style={({ pressed }) => ({
+            marginTop: "auto",
+            height: 38,
+            borderRadius: 10,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: action.quiet ? soft : lite ? LITE_INK : colors.clay,
+            opacity: pressed ? 0.85 : 1,
+          })}
+        >
+          <Text style={{ color: action.quiet ? ink : lite ? "#FFFFFF" : colors.onBrand, fontSize: 13, fontWeight: "700" }}>{action.label}</Text>
+        </Pressable>
+      </View>
+    );
+  };
+
+  return <View style={{ flexDirection: "row", gap: 10, marginBottom: 22 }}>{[card(true), card(false)]}</View>;
 }

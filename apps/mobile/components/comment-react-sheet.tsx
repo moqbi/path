@@ -1,3 +1,4 @@
+import { useSession } from "../lib/session";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -35,6 +36,8 @@ function CommentReactSheetHere() {
 function Body({ target, close }: { target: Target; close: () => void }) {
   const router = useRouter();
   const [board, setBoard] = useState(false);
+  // الإيموجي الحرّ لآثار لايت أيضاً (القاعدة ٥٨٣).
+  const lite = useSession((st) => Boolean(st.me?.isLite));
   const choose = (pick: Pick) => {
     close();
     target.onPick(pick);
@@ -70,7 +73,7 @@ function Body({ target, close }: { target: Target; close: () => void }) {
           ))}
         </ScrollView>
 
-        {target.isPlus ? (
+        {target.isPlus || lite ? (
           <>
             <Pressable
               onPress={() => setBoard((v) => !v)}

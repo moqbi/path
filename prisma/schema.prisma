@@ -178,6 +178,10 @@ model User {
   isOpen              Boolean         @default(false)
   isPlus              Boolean         @default(false)
   plusUntil           DateTime?
+  /// «آثار لايت» (القاعدة ٥٨٣): باقةٌ أخفّ من آثار+ في مجموعة الاشتراك نفسها عند آبل.
+  /// الصلاحيةُ من `liteUntil`، و`isLite` يُطفئه الكنسُ بعد الانتهاء — ومن له الاثنان فآثار+ أعلى.
+  isLite              Boolean         @default(false)
+  liteUntil           DateTime?
   /// متى انتهى آخرُ اشتراكٍ في آثار+ — تُكتب عند إنهائه (`endPlus`)، ومنها
   /// تعرف الشاشة أن تعرض «انتهى اشتراكك» مرّةً لكل انتهاء.
   plusEndedAt         DateTime?

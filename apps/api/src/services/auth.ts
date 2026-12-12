@@ -47,6 +47,7 @@ const PUBLIC_USER = {
   memberNo: true,
   role: true,
   isPlus: true,
+  isLite: true,
   avatarMediaId: true,
 } as const;
 

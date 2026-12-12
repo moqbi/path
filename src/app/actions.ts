@@ -1524,8 +1524,8 @@ export async function savePrivacy(formData: FormData): Promise<void> {
       viewGroupId: pick("viewGroupId"),
       interactGroupId: pick("interactGroupId"),
       shareLocation: formData.get("shareLocation") === "on",
-      // وضعُ التخفّي لمشتركي آثار+ وحدهم (القاعدة ٢٥١): يُفحص هنا لا في الشاشة.
-      hideOnline: formData.get("hideOnline") === "on" && user.isPlus,
+      // وضعُ التخفّي لمشتركي آثار+ وآثار لايت (القاعدتان ٢٥١ و٥٨٣): يُفحص هنا لا في الشاشة.
+      hideOnline: formData.get("hideOnline") === "on" && (user.isPlus || Boolean(user.isLite && user.liteUntil && user.liteUntil.getTime() > Date.now())),
       // «أظهرني في من زار الموقع» (القاعدة ٤٨٥): لا يُكتب إلا والحقلُ في النموذج.
       ...(formData.has("showInVisitorsField") ? { showInVisitors: formData.get("showInVisitors") === "on" } : {}),
       // «يلقاني أهل مدينتي» (القاعدة ٥٣٣) — لا يُكتب إلا والحقلُ في النموذج.

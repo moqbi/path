@@ -28,6 +28,7 @@ import { dripPlusCredit } from "./services/billing";
 import { sweepHuaweiSubs } from "./services/huawei";
 import { billingRoutes } from "./routes/v1/billing";
 import { expirePlus } from "./services/plus";
+import { expireLite } from "./services/lite";
 import { sweepModerationLog } from "./services/reports";
 import { bellCapReset, sweepConsents } from "./services/world";
 import { pushCoinGrants } from "./services/coin-grants";
@@ -159,6 +160,7 @@ setInterval(() => void pushTicketReplies().catch((error) => console.error("✗ �
 setInterval(
   () => {
     void expirePlus().catch((error) => console.error("✗ انتهاء آثار+", error));
+    void expireLite().catch((error) => console.error("✗ انتهاء لايت", error));
     // واشتراكاتُ هواوي يُسأل عن تجديدها (القاعدة ٤٤٦) — لا حدثَ يصلنا منها.
     void sweepHuaweiSubs().catch((error) => console.error("✗ اشتراكات هواوي", error));
     // وما اشتُري بمدّةٍ وانتهت يُنزع ممّن يلبسه.

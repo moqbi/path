@@ -13,7 +13,7 @@ export function maskPresence<T>(value: T): T {
   const out: Record<string, unknown> = {};
   for (const [key, inner] of Object.entries(value as Record<string, unknown>)) out[key] = maskPresence(inner);
   if ("hideOnline" in out) {
-    if (out.hideOnline && out.isPlus && "lastSeenAt" in out) out.lastSeenAt = null;
+    if (out.hideOnline && (out.isPlus || out.isLite) && "lastSeenAt" in out) out.lastSeenAt = null;
     delete out.hideOnline;
   }
   return out as T;

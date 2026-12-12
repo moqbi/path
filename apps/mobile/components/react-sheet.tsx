@@ -65,6 +65,8 @@ function ReactSheetHere() {
 function Body({ target, close }: { target: ReactTarget; close: () => void }) {
   const { momentId, momentKind, mine, isPlus, author, moderate } = target;
   const staff = useSession((s) => Boolean(s.me?.canGroups || s.me?.canModerate));
+  // الإيموجي الحرّ لآثار لايت أيضاً (القاعدة ٥٨٣) — والملصقاتُ لآثار+ وحده.
+  const emojiOpen = useSession((s) => Boolean(isPlus || s.me?.isLite));
   const router = useRouter();
   const client = useQueryClient();
   const [board, setBoard] = useState(false);
@@ -193,8 +195,8 @@ function Body({ target, close }: { target: ReactTarget; close: () => void }) {
               })}
             </ScrollView>
 
-            {/* الإيموجي الحرّ — لمشتركي آثار+، ولغيرهم بابُ الاشتراك. */}
-            {isPlus ? (
+            {/* الإيموجي الحرّ — لمشتركي آثار+ وآثار لايت، ولغيرهم بابُ الاشتراك. */}
+            {emojiOpen ? (
               <View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   {CUSTOM.slice(0, 6).map((emoji) => (

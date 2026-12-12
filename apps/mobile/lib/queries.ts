@@ -31,6 +31,8 @@ export type Person = {
   id: string;
   name: string;
   isPlus: boolean;
+  /** «آثار لايت» (القاعدة ٥٨٣) — لوسمه الفضّيّ. */
+  isLite?: boolean;
   avatarMediaId: string | null;
   frame: { spec: string; mediaId: string | null; frameHole?: number | null } | null;
   charm: { spec: string; mediaId: string | null } | null;
@@ -248,6 +250,7 @@ export type Moment = {
       name: string;
       avatarMediaId: string | null;
       isPlus?: boolean;
+      isLite?: boolean;
       tag?: { name: string; bg: string; fg: string } | null;
       frame?: { spec: string; mediaId: string | null; frameHole?: number | null } | null;
       charm?: { spec: string; mediaId: string | null } | null;
@@ -472,6 +475,8 @@ export const useStore = () =>
         };
         coins: number;
         isPlus: boolean;
+        /** خصمُ صاحب الحساب (القاعدة ٥٨٣) — وخادمٌ قديم لا يرسله. */
+        discount?: number;
         daysHere: number;
         equipped: { frame: string | null; theme: string | null; charm: string | null; hall?: string | null };
       }>("/v1/store"),

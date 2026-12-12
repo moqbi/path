@@ -254,7 +254,7 @@ function PlaceVisitorsHere() {
                         <Text numberOfLines={1} style={{ color: "#fff", fontSize: 14.5, fontWeight: "700", flexShrink: 1, writingDirection: "auto" }}>
                           {person.name}
                         </Text>
-                        <NameTag isPlus={person.isPlus} tag={person.tag} size={10} userId={person.id} />
+                        <NameTag isPlus={person.isPlus} isLite={person.isLite} tag={person.tag} size={10} userId={person.id} />
                       </View>
                       <Text style={{ color: "rgba(255,255,255,.58)", fontSize: 12, marginTop: 2 }}>
                         {`زاره ${relative(new Date(person.visitedAt))}`}

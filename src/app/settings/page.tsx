@@ -234,7 +234,7 @@ export default async function SettingsPage() {
                   لا يظهر لأصدقائك إن كنت متصلاً ولا آخر ظهورك
                 </span>
               </span>
-              <IncognitoBox initial={settings?.hideOnline === true} isPlus={user.isPlus} />
+              <IncognitoBox initial={settings?.hideOnline === true} isPlus={user.isPlus || user.isLite} />
             </label>
 
             {/* «يلقاني أهل مدينتي» (القاعدة ٥٣٣): «من حولك» في التطبيق يُري من في المدينة وفعّله. */}
