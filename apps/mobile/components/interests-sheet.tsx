@@ -76,7 +76,7 @@ function InterestsLine({ label, a11y, open, onPress }: { label: string; a11y: st
       style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14, paddingHorizontal: 4 }}
     >
       <Rings open={open} />
-      <Text style={{ flex: 1, color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
+      <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
       <Svg width={16} height={16} viewBox="0 0 24 24">
         <Path d="M15 5 8 12l7 7" stroke={colors.groundInk} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.6} />
       </Svg>

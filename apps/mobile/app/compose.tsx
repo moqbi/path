@@ -622,13 +622,17 @@ export default function Compose() {
                     onActive={setFraming}
                   />
                   {editing.mime === "image/gif" ? null : (
-                    // محرّرُ الصور (القاعدة ٥٧٠): قصٌّ وتدويرٌ وقلبٌ وفلاترُ وتعديل — والناتجُ يحلّ محلّها.
+                    // محرّرُ الصور (القاعدة ٥٧٠) زرٌّ زجاجيّ «تعديل» على ركن الصورة نفسها (القاعدة ٥٧٧) — **بقرار المالك**:
+                    // كان سطراً «تعديل · قص · فلاتر» تحتها بعيداً عمّا يعدّله. ألوانُه ثابتة فيُقرأ على أيّ صورة.
                     <Pressable
                       onPress={() => setPhotoEdit(editing)}
-                      style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.night }}
+                      accessibilityRole="button"
+                      accessibilityLabel="تعديل الصورة"
+                      hitSlop={6}
+                      style={{ position: "absolute", top: 10, left: 10, flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(14,26,36,.72)", borderWidth: 1, borderColor: "rgba(255,255,255,.22)" }}
                     >
-                      <PencilIcon size={14} color={colors.chromeInk} />
-                      <Text style={{ color: colors.chromeInk, fontSize: 12.5, fontWeight: "700" }}>تعديل · قص · فلاتر</Text>
+                      <PencilIcon size={14} color="#fff" />
+                      <Text style={{ color: "#fff", fontSize: 12.5, fontWeight: "700" }}>تعديل</Text>
                     </Pressable>
                   )}
                 </View>

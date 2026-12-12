@@ -22,6 +22,7 @@ import { brandGradient, colors } from "../../theme/tokens";
 import { FollowRow } from "../../components/social";
 import { versionLine } from "../../lib/version";
 import { showToast } from "../../components/accounts-sheet";
+import { GlassSheet, SheetScrollView } from "../../components/glass-sheet";
 
 type Group = { id: string; name: string; count: number };
 
@@ -700,7 +701,7 @@ function ChangeEmail({
 }
 
 /**
- * إيقافُ الحساب شهرين (القاعدة ٥٤٨) — **بقرار المالك**: يُخفى عن الجميع ويُخرَج من كلّ جهاز،
+ * إيقافُ الحساب ستين يوماً (القاعدة ٥٤٨) — **بقرار المالك**: يُخفى عن الجميع ويُخرَج من كلّ جهاز،
  * ويرجع كما كان بالدخول من جديد، وإن لم يرجع في شهرين يُحذف نهائياً. مطويٌّ كالحذف، والتأكيدُ
  * كلمةُ المرور، أو البريدُ أو الاسمُ لمن لا كلمةَ له.
  */
@@ -729,60 +730,132 @@ function DeactivateAccount() {
     }
   }
 
+  const fieldName = hasPassword ? "كلمة المرور" : me?.email ? "البريد" : "الاسم";
+  const close = () => {
+    setOpen(false);
+    setPassword("");
+    setError(null);
+  };
+  const lines = [
+    "يختفي حسابك عن الجميع: لا يراك أحد في دائرته، ولا تُرى لحظاتك ولا ملفّك.",
+    "تخرج من كل أجهزتك في الحال.",
+    "يُطفأ ظهورك في «اكتشف العالم»، وتشغّله بيدك إن رجعت.",
+    "ادخل من جديد خلال الستين يوماً ويرجع كل شي كما كان: لحظاتك وأصدقاؤك ورصيدك.",
+    me?.email ? "قبل نهاية المدّة بأسبوع يصلك بريد يذكّرك." : "ما عندك بريد مربوط، فلن يصلك تذكير قبل نهاية المدّة.",
+  ];
+
+  // لا «شهرين» على الصفّ — **بقرار المالك**: المدّةُ وما يجري تُقال في نافذة التأكيد الزجاجيّة
+  // ساعةَ يضغط، من `deactivate.ts` نفسه (القاعدة ٥٧٧).
   return (
     <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, marginBottom: 12, overflow: "hidden" }}>
       <Pressable
-        onPress={() => setOpen((was) => !was)}
+        onPress={() => setOpen(true)}
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}
       >
         <Text style={{ color: colors.ink, fontSize: 13.5, fontWeight: "600" }}>إيقاف الحساب</Text>
-        <Text style={{ color: colors.muted, fontSize: 11.5 }}>شهرين</Text>
+        <Text style={{ color: colors.faint, fontSize: 18 }}>‹</Text>
       </Pressable>
 
       {open ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.line, padding: 16, gap: 12 }}>
-          <Text style={{ color: colors.muted, fontSize: 12.5, lineHeight: 21, textAlign: "right" }}>
-            يختفي حسابك عن الجميع وتخرج من كل أجهزتك: لا يراك أحد في دائرته ولا تُرى لحظاتك.
-            ادخل من جديد متى شئت ويرجع كل شي كما كان. وإن ما رجعت خلال شهرين يُحذف نهائياً،
-            ويصلك بريد قبلها بأسبوع.{" "}
-            {hasPassword ? "اكتب كلمة مرورك للتأكيد." : me?.email ? "اكتب بريدك للتأكيد:" : "اكتب اسمك للتأكيد:"}
-          </Text>
-          {!hasPassword && answer ? (
-            <Text selectable style={{ color: colors.ink, fontSize: 13, fontWeight: "600", textAlign: "right" }}>
-              {answer}
-            </Text>
-          ) : null}
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder={hasPassword ? "كلمة المرور" : me?.email ? "البريد" : "الاسم"}
-            placeholderTextColor={colors.faint}
-            secureTextEntry={hasPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType={!hasPassword && me?.email ? "email-address" : "default"}
-            style={SETTING_FIELD}
-          />
-          {error ? (
-            <Text accessibilityRole="alert" style={{ color: colors.live, fontSize: 12, textAlign: "right" }}>
-              {error}
-            </Text>
-          ) : null}
-          <Pressable
-            onPress={() => void pause()}
-            disabled={busy || !password.trim()}
-            style={{
-              height: 48,
-              borderRadius: 12,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: colors.ink,
-              opacity: busy || !password.trim() ? 0.6 : 1,
-            }}
+        <GlassSheet title="إيقاف الحساب" subtitle="مؤقّت — وترجع متى شئت" onClose={close}>
+          <SheetScrollView
+            name="deactivate"
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 14, gap: 12 }}
           >
-            <Text style={{ color: colors.card, fontSize: 14, fontWeight: "700" }}>{busy ? "نوقف…" : "أوقف حسابي"}</Text>
-          </Pressable>
-        </View>
+            <View
+              style={{
+                alignSelf: "flex-start",
+                flexDirection: "row",
+                alignItems: "baseline",
+                gap: 6,
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                backgroundColor: "rgba(255,255,255,.12)",
+              }}
+            >
+              <Text style={{ color: "#fff", fontSize: 20, fontWeight: "800" }}>{ar(60)}</Text>
+              <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 13 }}>يوماً يبقى فيها حسابك موقوفاً</Text>
+            </View>
+            {lines.map((line) => (
+              <View key={line} style={{ flexDirection: "row", gap: 8 }}>
+                <Text style={{ color: "rgba(255,255,255,.55)", fontSize: 13, lineHeight: 21 }}>•</Text>
+                <Text style={{ flex: 1, color: "rgba(255,255,255,.88)", fontSize: 13, lineHeight: 21, textAlign: "right" }}>{line}</Text>
+              </View>
+            ))}
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Text style={{ color: "#FF9A80", fontSize: 13, lineHeight: 21 }}>•</Text>
+              <Text style={{ flex: 1, color: "#FFB8A6", fontSize: 13, lineHeight: 21, textAlign: "right" }}>
+                إن ما رجعت خلال الستين يوماً يُحذف حسابك نهائياً بكل ما فيه، ولا يُستعاد.
+              </Text>
+            </View>
+            {hasSite() ? (
+              <Pressable onPress={() => openIn(`${SITE_URL}/privacy`)}>
+                <Text style={{ color: "rgba(255,255,255,.6)", fontSize: 12, textAlign: "right", textDecorationLine: "underline" }}>
+                  التفاصيل في سياسة الخصوصية وشروط الاستخدام
+                </Text>
+              </Pressable>
+            ) : null}
+            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "right" }}>
+              {hasPassword ? "اكتب كلمة مرورك للتأكيد" : me?.email ? "اكتب بريدك كما هو للتأكيد:" : "اكتب اسمك كما هو للتأكيد:"}
+            </Text>
+            {!hasPassword && answer ? (
+              <Text selectable style={{ color: "rgba(255,255,255,.85)", fontSize: 13, textAlign: "right" }}>
+                {answer}
+              </Text>
+            ) : null}
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder={fieldName}
+              placeholderTextColor="rgba(255,255,255,.45)"
+              secureTextEntry={hasPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType={!hasPassword && me?.email ? "email-address" : "default"}
+              style={{
+                height: 48,
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                backgroundColor: "rgba(255,255,255,.1)",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,.18)",
+                color: "#fff",
+                fontSize: 14,
+                textAlign: "right",
+              }}
+            />
+            {error ? (
+              <Text accessibilityRole="alert" style={{ color: "#FFB8A6", fontSize: 12.5, textAlign: "right" }}>
+                {error}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Pressable
+                onPress={close}
+                style={{ flex: 1, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,.12)" }}
+              >
+                <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600" }}>تراجع</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void pause()}
+                disabled={busy || !password.trim()}
+                style={{
+                  flex: 1.4,
+                  height: 48,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: colors.live,
+                  opacity: busy || !password.trim() ? 0.55 : 1,
+                }}
+              >
+                <Text style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>{busy ? "نوقف…" : "أوقف حسابي"}</Text>
+              </Pressable>
+            </View>
+          </SheetScrollView>
+        </GlassSheet>
       ) : null}
     </View>
   );

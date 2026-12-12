@@ -4,8 +4,9 @@ import { bookSkinOf, cleanBookPrefs, DEFAULT_BOOK_PREFS, storeCoverId, type Book
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { guard } from "../lib/moderation";
 import { dayKey, riyadhDay } from "../lib/riyadh-day";
-import { circleLines, circleYear, echoOf, echoText, leadOf } from "../lib/book-story";
+import { circleLines, circleYear, echoOf, echoText, gameLead, leadOf } from "../lib/book-story";
 import { blockedWith, circleIds } from "./visibility";
+import { OUTCOME_SELECT, outcomeOf } from "./game-stats";
 
 /**
  * «أرشيفي» و«سنتك في كتاب» (القاعدة ٢٤٤) — لصاحبها وحده: لا معرّفَ حسابٍ في
@@ -43,6 +44,41 @@ async function since(userId: string): Promise<Date | null> {
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
   if (!me) throw notFound("الحساب غير موجود");
   return me.isPlus ? null : new Date(Date.now() - FREE_ARCHIVE_DAYS * 86_400_000);
+}
+
+/**
+ * الألعابُ في الكتاب والمعرض (القاعدة ٥٧٧): ما نشره صاحبُها من لعبةٍ **انتهت** — بطاقةُ نتيجةٍ
+ * أفقيّة، فاز أو خسر أو تعادل. ولمن يقول إنّه يرسمها (`x-archive-games`) وحده: نسخةٌ قبلها ترسم
+ * نوعاً لا تعرفه لوحةً فارغة. وما لم ينتهِ — انتظارٌ أو جولةٌ تُلعب — ليس لحظةً تُحفظ بعد.
+ */
+function kindsWhere(games: boolean) {
+  return games
+    ? { OR: [{ kind: { in: [...KINDS] } }, { kind: "GAME" as const, game: { is: { status: "DONE" as const } } }] }
+    : { kind: { in: [...KINDS] } };
+}
+
+/** بطاقةُ النتيجة لكلّ لعبة — الخصومُ بأسمائهم من دائرته اليوم بلا محجوب (كالقاعدة ٢٥٩). */
+async function gameCards(
+  userId: string,
+  rows: { id: string; game?: Parameters<typeof outcomeOf>[0] | null }[],
+) {
+  const out = new Map<string, ReturnType<typeof outcomeOf> & { with: (string | null)[] }>();
+  const games = rows.filter((row) => row.game);
+  if (!games.length) return out;
+  const outcomes = games.map((row) => ({ id: row.id, outcome: outcomeOf(row.game!, userId) }));
+  const ids = [...new Set(outcomes.flatMap((one) => one.outcome.others))];
+  const [circle, blocked, people] = await Promise.all([
+    circleIds(userId),
+    blockedWith(userId),
+    prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }),
+  ]);
+  const known = new Set(circle);
+  for (const id of blocked) known.delete(id);
+  const names = new Map(people.map((p) => [p.id, p.name]));
+  for (const { id, outcome } of outcomes) {
+    out.set(id, { ...outcome, with: outcome.others.map((other) => (known.has(other) ? names.get(other) ?? null : null)) });
+  }
+  return out;
 }
 
 /** غلافٌ من المتجر يملكه صاحبُه الآن (القاعدة ٤٠٥). */
@@ -100,15 +136,16 @@ const HALL = {
     take: 12,
   },
   _count: { select: { reactions: true, comments: true } },
+  game: { select: OUTCOME_SELECT },
 } as const;
 
 /** صفحةٌ من الأرشيف، الأحدثُ أوّلاً، بمؤشّرٍ كالخطّ الزمنيّ. */
-export async function archive(userId: string, options: { cursor?: string; limit: number }) {
+export async function archive(userId: string, options: { cursor?: string; limit: number; games?: boolean }) {
   const from = await since(userId);
   const [found, blocked] = await Promise.all([prisma.moment.findMany({
     where: {
       authorId: userId,
-      kind: { in: [...KINDS] },
+      ...kindsWhere(Boolean(options.games)),
       ...(from ? { createdAt: { gte: from } } : {}),
     },
     select: HALL,
@@ -118,12 +155,14 @@ export async function archive(userId: string, options: { cursor?: string; limit:
   }), blockedWith(userId)]);
   // المحجوبُ لا يُعدّ ولا يُرى وجهُه (القاعدة ٢٥٩)، والحقولُ مسطّحةٌ فيقرؤها الجوّالُ القديم كما كانت.
   const hidden_ = new Set(blocked);
-  const rows = found.map(({ photos, reactions, _count, ...rest }) => {
+  const cards = await gameCards(userId, found);
+  const rows = found.map(({ photos, reactions, _count, game: _game, ...rest }) => {
     const faces = reactions.filter((one) => !hidden_.has(one.userId));
     return {
       ...rest,
       morePhotos: photos.map((photo) => photo.mediaId),
       morePhotoPos: photos.map((photo) => ({ x: photo.x, y: photo.y })),
+      ...(cards.has(rest.id) ? { game: cards.get(rest.id) } : {}),
       echo: {
         reactions: Math.max(0, _count.reactions - (reactions.length - faces.length)),
         comments: _count.comments,
@@ -203,7 +242,7 @@ export async function years(userId: string) {
  * مقدّمته — كم لحظة، وكم صورة، والمدن، وأكثرُ مكانٍ عاد إليه، وأغانيه.
  * والسنةُ سنةُ الرياض (القاعدة ٢٣٥).
  */
-export async function book(userId: string, year: number) {
+export async function book(userId: string, year: number, games = false) {
   if (!Number.isInteger(year) || year < 2024 || year > 2100) throw badRequest("سنة غير صالحة");
   const free = (await since(userId)) !== null;
   const start = new Date(Date.UTC(year, 0, 1, -3));
@@ -219,9 +258,10 @@ export async function book(userId: string, year: number) {
       select: { name: true, memberNo: true, avatarMediaId: true, gender: true },
     }),
     prisma.moment.findMany({
-      where: { authorId: userId, kind: { in: [...KINDS] }, createdAt: { gte: lower, lt: end } },
+      where: { authorId: userId, ...kindsWhere(games), createdAt: { gte: lower, lt: end } },
       select: {
         ...select,
+        game: { select: OUTCOME_SELECT },
         audience: true,
         audienceGroup: { select: { name: true } },
         viewers: { select: { user: { select: { name: true } } } },
@@ -268,8 +308,10 @@ export async function book(userId: string, year: number) {
       },
     ]),
   );
-  const rows = found.map(({ audience, audienceGroup, viewers, tags, reactions: _r, comments: _c, ...moment }) => {
+  const cards = await gameCards(userId, found);
+  const rows = found.map(({ audience, audienceGroup, viewers, tags, reactions: _r, comments: _c, game: _game, ...moment }) => {
     const entry = raw.get(moment.id)!;
+    const card = cards.get(moment.id);
     const echo = echoOf(entry.reactions, entry.comments, circle, blocked);
     const withNames = tags.map((tag) => tag.user.name);
     return {
@@ -277,7 +319,8 @@ export async function book(userId: string, year: number) {
       with: withNames,
       echo,
       /** ما فعله صاحبُها بلسان الراوي: «كنت تسمع…»، «رحت إلى… وكان معك…». */
-      story: leadOf({ ...moment, with: withNames }, me.gender),
+      story: card ? gameLead(card, me.gender) : leadOf({ ...moment, with: withNames }, me.gender),
+      ...(card ? { game: card } : {}),
       /** ما جرى حولها: من تفاعل وبماذا، وما كُتب له — والاقتباسُ في `echo.quote`. */
       echoText: echo ? echoText(echo, me.gender) : null,
       private:

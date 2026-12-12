@@ -17,6 +17,7 @@ import { BackIcon, BookIcon, CalendarIcon, ClockIcon, CloseIcon, LockIcon, Messa
 import { api } from "../../../lib/api";
 import { useMoment } from "../../../lib/queries";
 import { ar, MONTHS, relative, timeOfDay } from "../../../lib/format";
+import { GameResultCard } from "../../../components/game-result-card";
 import { FREE_DAYS, momentLine, type ArchiveMoment, type ArchivePage, type HallEcho, type HallImages } from "../../../lib/archive";
 import { HALL_SKIN, hallSkinOf, type HallSkin } from "../../../lib/gallery-skin";
 import { ReactionGlyph } from "../../../components/reactions";
@@ -1660,6 +1661,15 @@ function Piece({
         <View style={{ width: cardW, borderRadius: 14, backgroundColor: moment.mood.color ?? skin.photo.frame, ...SHADOW }}>
           <MoodArt mood={moment.mood} text={moment.text ?? null} style={{ borderRadius: 14, maxHeight: undefined }} />
         </View>
+      </View>
+    );
+  }
+
+  // اللعبةُ بطاقةُ نتيجتها الأفقيّة (القاعدة ٥٧٧) بلا إطار، كالمود — بعرض اللوحة أو بما يسعه ارتفاعُها.
+  if (moment.kind === "GAME" && moment.game) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <GameResultCard game={moment.game} style={{ width: Math.min(w * 1.25, h * 2.4) }} />
       </View>
     );
   }

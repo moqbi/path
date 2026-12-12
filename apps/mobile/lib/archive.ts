@@ -22,6 +22,31 @@ export type ArchiveMoment = {
   echo?: HallEcho;
   /** المود (القاعدة ٤٨٤) — خادمٌ قديم لا يرسله. */
   mood?: { emoji: string; name: string; color?: string | null; mediaId?: string | null } | null;
+  /** نتيجةُ لعبةٍ نشرها وانتهت (القاعدة ٥٧٧) — لمن يرسل `x-archive-games`. */
+  game?: ArchiveGame;
+};
+
+const GAME_TITLES: Record<string, string> = {
+  XO: "اكس او",
+  CONNECT4: "كونكت فور",
+  DOTS: "النقاط والمربعات",
+  LETTERS: "إنسان حيوان جماد",
+  JACKAROO: "جاكارو",
+  LUDO: "لودو",
+  BALOOT: "بلوت",
+};
+
+/** بطاقةُ نتيجة اللعبة: الجولاتُ في اللعبتين الثنائيّتين، والمركزُ في الجماعيّة. */
+export type ArchiveGame = {
+  kind: string;
+  result: "WIN" | "LOSS" | "DRAW";
+  mine?: number;
+  theirs?: number;
+  score?: number;
+  place?: number;
+  of: number;
+  /** الخصوم — `null` لمن لا يُسمّى (خارج دائرته اليوم أو محجوب). */
+  with: (string | null)[];
 };
 
 /** صدى اللحظة في القاعة: كم تفاعلاً وتعليقاً، وأحدثُ من تفاعل بوجهه. */
@@ -122,6 +147,10 @@ export function momentLine(moment: ArchiveMoment): string {
       return "صحيت";
     case "MOOD":
       return [moment.mood ? `${moment.mood.emoji} ${moment.mood.name}` : "مود", moment.text].filter(Boolean).join(" — ");
+    case "GAME":
+      return moment.game
+        ? `${GAME_TITLES[moment.game.kind] ?? "لعبة"} · ${moment.game.result === "WIN" ? "فوز" : moment.game.result === "LOSS" ? "خسارة" : "تعادل"}`
+        : "لعبة";
     default:
       return moment.text ?? "";
   }

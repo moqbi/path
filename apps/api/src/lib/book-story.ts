@@ -334,3 +334,50 @@ export function circleLines(year: CircleYear, gender?: Gender): string[] {
   if (year.loudest) lines.push(`وأكثرُ لحظةٍ حرّكت ${yours}: «${year.loudest.line}».`);
   return lines;
 }
+
+/** أسماءُ الألعاب في الكتاب — نسخةُ `GAMES` في `services/games.ts` (والكتابُ لا يستورد الخدمات). */
+export const GAME_TITLES: Record<string, string> = {
+  XO: "اكس او",
+  CONNECT4: "كونكت فور",
+  DOTS: "النقاط والمربعات",
+  LETTERS: "إنسان حيوان جماد",
+  JACKAROO: "جاكارو",
+  LUDO: "لودو",
+  BALOOT: "بلوت",
+};
+
+export type GameCard = {
+  kind: string;
+  result: "WIN" | "LOSS" | "DRAW";
+  mine?: number;
+  theirs?: number;
+  score?: number;
+  place?: number;
+  of: number;
+  with: (string | null)[];
+};
+
+/**
+ * جملةُ الراوي للعبة (القاعدة ٥٧٧): «لعبت اكس او مع نورة وفزت ٣–١». الخصمُ الذي لا يُسمّى
+ * (خارج دائرته اليوم أو محجوب) يُقال «لاعب»، والجماعيّةُ بعدد من لعب معه.
+ */
+export function gameLead(card: GameCard, gender?: Gender): string {
+  const v = voiceOf(gender);
+  const title = GAME_TITLES[card.kind] ?? "لعبة";
+  const named = card.with.filter((name): name is string => Boolean(name));
+  const rest = card.with.length - named.length;
+  const people = named.length
+    ? `${listNames(named)}${rest ? ` و${rest === 1 ? "لاعبٍ آخر" : `${ar(rest)} آخرين`}` : ""}`
+    : card.with.length === 1
+      ? "لاعبٍ آخر"
+      : `${ar(card.with.length)} لاعبين`;
+  const played = `${pick(v, "لعبت", "لعبتِ", "جولةُ")} ${title} مع ${people}`;
+  const score = card.mine != null && card.theirs != null ? ` ${ar(card.mine)}–${ar(card.theirs)}` : "";
+  const outcome =
+    card.result === "WIN"
+      ? pick(v, "وفزت", "وفزتِ", "والفوزُ لك")
+      : card.result === "LOSS"
+        ? pick(v, "وخسرت", "وخسرتِ", "والفوزُ لغيرك")
+        : "وانتهت بالتعادل";
+  return `${played}، ${outcome}${score}.`;
+}

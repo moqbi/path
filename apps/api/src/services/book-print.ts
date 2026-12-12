@@ -4,6 +4,10 @@ import sharp from "sharp";
 import { book, type OwnedCover } from "./archive";
 import { BOOK_SECTION_LABEL, bookBlocks, bookPalette, bookPatternSvg, type BookPalette, SITE_URL, storeCoverId, type BookCover, type BookSection, type BookSkin } from "@athar/shared";
 import { ar } from "../lib/riyadh-day";
+import { GAME_TITLES, type GameCard } from "../lib/book-story";
+
+/** نردٌ مائل — رمزُ الألعاب في «العابي» (القاعدة ٥٧٦). */
+const DICE = `<svg viewBox="0 0 24 24"><g transform="rotate(-16 12 12)"><rect x="4" y="4" width="16" height="16" rx="4" fill="#F6B93B"/><circle cx="8.5" cy="8.5" r="1.5" fill="#0E1A24"/><circle cx="15.5" cy="8.5" r="1.5" fill="#0E1A24"/><circle cx="12" cy="12" r="1.5" fill="#0E1A24"/><circle cx="8.5" cy="15.5" r="1.5" fill="#0E1A24"/><circle cx="15.5" cy="15.5" r="1.5" fill="#0E1A24"/></g></svg>`;
 
 /**
  * «سنتك في كتاب» ملفّاً يُحفظ (القاعدة ٢٥٦) — **بقرار المالك**.
@@ -225,6 +229,19 @@ h2 { font-size: 26px; font-weight: 800; margin-top: 3mm; }
 .mood .l { font-size: 11px; font-weight: 600; opacity: .85; }
 .mood .n { font-family: "Tajawal", sans-serif; font-size: 22px; font-weight: 800; }
 .mood .t { font-size: 13px; line-height: 1.7; margin-top: 1mm; }
+.game { display: flex; align-items: center; gap: 12px; width: 100%; aspect-ratio: 2.4; border-radius: 12px; padding: 0 18px;
+  margin: 0 auto 2.5mm; color: #fff; background: linear-gradient(135deg, #16303D, #0E1A24); box-shadow: 0 6px 16px rgba(14,26,36,.14); }
+.game .gi { flex: none; width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.08); }
+.game .gi svg { width: 28px; height: 28px; }
+.game .gt { flex: 1; min-width: 0; }
+.game .k { font-family: "Tajawal", sans-serif; font-size: 20px; font-weight: 800; }
+.game .w { font-size: 12px; opacity: .78; margin-top: 2px; }
+.game .gs { flex: none; text-align: center; }
+.game .r { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 99px; background: #F6B93B; color: #0E1A24; }
+.game.loss .r { background: rgba(255,255,255,.16); color: #fff; }
+.game.draw .r { background: #E7DCC3; color: #0E1A24; }
+.game .sc { font-family: "Tajawal", sans-serif; font-size: 22px; font-weight: 800; margin-top: 4px; white-space: nowrap; }
 .vid { display: flex; align-items: center; justify-content: center; gap: 1.5mm; margin: -1mm auto 2.5mm;
   font-size: 10.5px; font-weight: 700; color: #6a5420; }
 .vid i { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; background: #0E1A24; color: #F6B93B;
@@ -450,9 +467,28 @@ function moodCard(
   return `<div class="mood" style="background:${color}">${img ? `<img src="${img.src}">` : ""}<div class="shade"></div><div class="in"><div class="e">${esc(mood.emoji)}</div><div class="l">مودي اليوم</div><div class="n">${esc(mood.name)}</div>${moment.text ? `<div class="t">${esc(moment.text)}</div>` : ""}</div></div>`;
 }
 
+/**
+ * بطاقةُ نتيجة اللعبة الأفقيّة (القاعدة ٥٧٧) — كالبطاقة في الكتاب على الجوّال والمعرض: اسمُ اللعبة
+ * ومن لعب معه، والنتيجةُ بلونها، والجولاتُ أو المركز.
+ */
+function gameCard(moment: { game?: GameCard }): string {
+  const card = moment.game;
+  if (!card) return "";
+  const word = card.result === "WIN" ? "فوز" : card.result === "LOSS" ? "خسارة" : "تعادل";
+  const named = card.with.filter((name): name is string => Boolean(name));
+  const who = named.length ? `مع ${named.join(" و")}` : card.with.length ? `مع ${ar(card.with.length)} ${card.with.length === 1 ? "لاعب" : "لاعبين"}` : "";
+  const big =
+    card.mine != null && card.theirs != null
+      ? `${ar(card.mine)} – ${ar(card.theirs)}`
+      : (card.kind === "DOTS" || card.kind === "LETTERS") && card.place
+        ? `المركز ${ar(card.place)} من ${ar(card.of)}`
+        : `${ar(card.of)} لاعبين`;
+  return `<div class="game ${card.result.toLowerCase()}"><div class="gi">${DICE}</div><div class="gt"><div class="k">${esc(GAME_TITLES[card.kind] ?? "لعبة")}</div>${who ? `<div class="w">${esc(who)}</div>` : ""}</div><div class="gs"><div class="r">${word}</div><div class="sc">${big}</div></div></div>`;
+}
+
 /** الكتابُ صفحةَ HTML واحدة، والجوّالُ يطبعها. */
-export async function bookHtml(userId: string, year: number): Promise<{ html: string; name: string }> {
-  const data = await book(userId, year);
+export async function bookHtml(userId: string, year: number, games = false): Promise<{ html: string; name: string }> {
+  const data = await book(userId, year, games);
   const s = data.stats;
   const photoIds = data.moments.filter((m) => m.mediaId).map((m) => m.mediaId!).slice(0, MAX_PHOTOS);
   // صورُ المود بطاقاتُه (القاعدة ٤٩٩) — من الحدّ نفسه.
@@ -562,6 +598,7 @@ export async function bookHtml(userId: string, year: number): Promise<{ html: st
               <div class="meta">${clock(moment.createdAt)}${where}</div>
               ${moment.story ? `<div class="story">${esc(moment.story)}</div>` : ""}
               ${moodCard(moment, moodArt)}
+              ${gameCard(moment)}
               ${photo ? `<img class="photo" src="${photo.src}" width="${photo.w}" height="${photo.h}" style="${photoStyle(photo)}">` : ""}
               ${photo && moment.videoId ? `<div class="vid"><i>▶</i>مقطع فيديو — يُشاهَد في التطبيق</div>` : ""}
               ${own ? `<div class="text${photo ? "" : " big"}">${esc(own)}</div>` : ""}

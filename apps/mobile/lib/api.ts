@@ -184,6 +184,8 @@ export async function api<T>(path: string, options: ApiInit = {}, retry = true):
       "x-moment-kinds": "8",
       // الألعابُ التي يرسمها هذا البناء (القاعدة ٥٤٣) — الخادمُ لا يعرض في النافذة غيرَها.
       "x-game-kinds": "XO,CONNECT4,DOTS,LETTERS,JACKAROO,LUDO,BALOOT",
+      // بطاقةُ نتيجة اللعبة في الكتاب والمعرض (القاعدة ٥٧٧): نسخةٌ قبلها لا تُعطى الألعابَ هناك.
+      "x-archive-games": "1",
       // صنفُ «المعرض» في المتجر (القاعدة ٣٤٨) لمن يعرف رسمَه — نسخةُ التطوير وحدها الآن.
       ...(DEV_FEATURES ? { "x-store-kinds": "gallery,book" } : {}),
       ...init.headers,

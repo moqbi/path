@@ -357,9 +357,17 @@ function Profile() {
 
               <View style={{ alignItems: "stretch", marginTop: 14, marginBottom: 18 }}>
                 {/* الاهتماماتُ المشتركة (القاعدة ٣٧٤) — للصديق وحده، والخادمُ لا يرسلها لغيره. */}
-                {person.data?.friend && who.id !== me?.id ? <SharedInterests name={who.name} data={person.data.interests} /> : null}
-                {/* ألعابُه هو لا ما بينكما وحده (القاعدة ٥٥١) — والخادمُ لا يرسلها لغير الصديق. */}
-                {person.data?.friend && who.id !== me?.id ? <GamesLine userId={who.id} name={who.name} self={false} /> : null}
+                {/* و«العاب فلان» جنب الاهتمامات المشتركة في سطرٍ واحد (القاعدة ٥٧٧) — للصديق وحده. */}
+                {person.data?.friend && who.id !== me?.id ? (
+                  <View style={{ flexDirection: "row", gap: 12 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <SharedInterests name={who.name} data={person.data.interests} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <GamesLine userId={who.id} name={who.name} self={false} />
+                    </View>
+                  </View>
+                ) : null}
                 {/*
                   ويُقال للمشرف إنّه يقرأ بصلاحية: من يرى لحظات من ليس في
                   دائرته بلا خبرٍ يظنّ الحدّ قد سقط عن الجميع.

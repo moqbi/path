@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           iPhone وAndroid، وعلى الموقع atharmts.com وتطبيق الويب فيه.
         </p>
 
-        <EnglishSummary title="ATHAR Moments — Privacy Policy (English summary)" updated="November 2026">
+        <EnglishSummary title="ATHAR Moments — Privacy Policy (English summary)" updated="December 2026">
           <p>
             This Privacy Policy applies to the <strong>ATHAR Moments</strong> app (&ldquo;ATHAR&rdquo;,
             &ldquo;we&rdquo;) for iPhone and Android, and to the website atharmts.com. ATHAR Moments is a
@@ -92,8 +92,10 @@ export default function PrivacyPage() {
             <li>
               <strong>Your rights:</strong> delete your account at any time in the app or at{" "}
               <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link> (immediate
-              and permanent), or deactivate it for up to two months — hidden from everyone and restored when you
-              sign in again, then deleted permanently if you don&apos;t; edit your profile in the app; request a copy of
+              and permanent), or deactivate it from Settings for 60 days — hidden from everyone, signed out of every device,
+              removed from Discover the World, and fully restored when you sign in again within the 60 days (with an
+              email reminder a week before the end if your account has an email); if you don&apos;t sign in, it is
+              deleted permanently; edit your profile in the app; request a copy of
               your data via{" "}
               <Link href="/contact" className="underline">atharmts.com/contact</Link>.
             </li>
@@ -125,7 +127,7 @@ export default function PrivacyPage() {
         </EnglishSummary>
 
         <DocIndex
-          updated="نوفمبر ٢٠٢٦"
+          updated="ديسمبر ٢٠٢٦"
           sections={[
             { id: "privacy-1", title: "ما نجمعه" },
             { id: "privacy-2", title: "لماذا نجمعه" },
@@ -299,9 +301,12 @@ export default function PrivacyPage() {
               ولا صاحبُ اللحظة. ويرى الجميعُ عددَ من حفظ اللحظة، بلا أسماء.
             </li>
             <li>
-              إيقاف الحساب: إن أوقفت حسابك يختفي عن الجميع وتبقى بياناتك كما هي شهرين، ويرجع كل شيء
-              بدخولك من جديد. وإن لم ترجع خلالها يُحذف حسابك نهائياً بكل ما فيه، ويصلك بريدٌ قبلها
-              بأسبوع إن كان لحسابك بريد.
+              إيقاف الحساب: تستطيع إيقاف حسابك من الإعدادات ستين يوماً بعد تأكيده بكلمة مرورك (أو ببريدك
+              أو اسمك إن لم تكن لك كلمة). خلالها يختفي حسابك عن الجميع — لا يظهر في دائرة أحد ولا تُرى
+              لحظاتك ولا ملفّك — وتخرج من كل أجهزتك، ويُطفأ ظهورك في «اكتشف العالم» ويُسجَّل ذلك سحباً
+              لموافقتك. وتبقى بياناتك كما هي، ويرجع كل شيء بدخولك من جديد خلال المدّة (وظهورك في «اكتشف
+              العالم» تشغّله بيدك). ويصلك بريدٌ قبل نهايتها بأسبوع إن كان لحسابك بريد. وإن لم ترجع خلالها
+              يُحذف حسابك نهائياً بكل ما فيه كحذف الحساب، ولا يُستعاد.
             </li>
             <li>
               البلاغات: يبقى صفُّ البلاغ سجلّاً بعد حذف المحتوى المُبلَّغ عنه،

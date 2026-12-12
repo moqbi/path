@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, PanResponder, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  Canvas, ColorMatrix, Group, Image as SkiaImage, ImageFormat, RadialGradient, Rect, Skia, vec, type SkImage, type SkMatrix,
-} from "@shopify/react-native-skia";
+  Canvas, ColorMatrix, Group, Image as SkiaImage, ImageFormat, RadialGradient, Rect, Skia, vec, type SkImage, type SkMatrix, useCanvasRef } from "@shopify/react-native-skia";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { File, Paths } from "expo-file-system";
 import { Text } from "./type";
@@ -13,6 +12,30 @@ import { ar } from "../lib/format";
 import { RtlStrip } from "./rtl-strip";
 import { EDITOR_FILTERS, NO_ADJUST, editMatrix, filterOf, type Adjust } from "../lib/filters";
 import { colors } from "../theme/tokens";
+
+/**
+ * لوحةُ Skia داخل نافذة (`Modal`) لا ترسم أوّلَ مرّةٍ حتى يتغيّر شيء (القاعدة ٥٧٧): الرسمُ يُطلب قبل أن تُعلَّق
+ * طبقتُها في النافذة فيضيع، فكانت الصورةُ سوداء حتى تُلمس الشاشة — وكذلك بعد تبديل الفلتر أو التعديل. فتُطلب
+ * إعادةُ الرسم بعد إطارين، وبعد أن تنتهي حركةُ النافذة، كلّما تغيّر ما يُرسم.
+ */
+function useRedraw(deps: unknown[]) {
+  const ref = useCanvasRef();
+  useEffect(() => {
+    let a = 0;
+    let b = 0;
+    a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => ref.current?.redraw());
+    });
+    const late = setTimeout(() => ref.current?.redraw(), 350);
+    return () => {
+      cancelAnimationFrame(a);
+      cancelAnimationFrame(b);
+      clearTimeout(late);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
 
 /**
  * محرّرُ الصور (القاعدة ٥٧٠) — **بقرار المالك**: حيث تُختار صورةٌ في التطبيق — صورةُ العرض،
@@ -130,6 +153,7 @@ function Body({
   const cy = (rh - crop.h) * pan.y;
   const matrix = useMemo(() => editMatrix(filter, adjust), [filter, adjust]);
   const vignette = filterOf(filter).vignette ?? 0;
+  const canvas = useRedraw([image, stage.w, stage.h, tab, filter, adjust, aspect, turns, flip, zoom, pan.x, pan.y]);
 
   // المعاينةُ بأكبر ما يتّسع في مساحتها بنسبة القصّ.
   const view = stage.w && stage.h ? (stage.w / stage.h > ratio ? { w: stage.h * ratio, h: stage.h } : { w: stage.w, h: stage.w / ratio }) : { w: 0, h: 0 };
@@ -262,7 +286,7 @@ function Body({
           failed ? <Text style={{ color: "#fff" }}>تعذّر فتح الصورة</Text> : <Spinner color={colors.clay} />
         ) : (
           <View style={{ width: view.w, height: view.h }} {...responder.panHandlers}>
-            <Canvas style={{ width: view.w, height: view.h }} pointerEvents="none">
+            <Canvas ref={canvas} style={{ width: view.w, height: view.h }} pointerEvents="none">
               <Group matrix={transform(scale)}>
                 <SkiaImage image={image} x={0} y={0} width={W} height={H}>
                   <ColorMatrix matrix={matrix} />
@@ -370,8 +394,9 @@ function Thumb({ image, filterKey }: { image: SkImage; filterKey: string }) {
   const h = image.height();
   const s = side / Math.min(w, h);
   const matrix = useMemo(() => editMatrix(filterKey, NO_ADJUST), [filterKey]);
+  const ref = useRedraw([image, filterKey]);
   return (
-    <Canvas style={{ width: side, height: side }} pointerEvents="none">
+    <Canvas ref={ref} style={{ width: side, height: side }} pointerEvents="none">
       <SkiaImage image={image} x={(side - w * s) / 2} y={(side - h * s) / 2} width={w * s} height={h * s}>
         <ColorMatrix matrix={matrix} />
       </SkiaImage>
