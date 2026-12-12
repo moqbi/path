@@ -311,6 +311,11 @@ input { font: inherit; }
   }
   .xo-board, .paper, .board-wrap, .felt-table, .ludo-stage, .wood-rim { width: min(100%, calc(100vh - var(--head) - var(--top) - var(--bottom) - 60px)); }
   .wood-rim .felt-table { width: 100%; }
+  /*
+    لودو: المسرحُ لوحٌ وصفّا لاعبين فوقه وتحته (٦٢ لكلٍّ وفجوتان)، فعرضُه بالارتفاع ناقصاً الصفّين — كان بعرض
+    الارتفاع كلّه، فيطول عن الشاشة ويتوسّط فيُقصّ صفُّ الأسماء العلويّ على الآيباد الأفقيّ والقابل للطي مفتوحاً.
+  */
+  .ludo-stage { width: min(100%, calc(100vh - var(--head) - var(--top) - var(--bottom) - 60px - 140px)); }
   .c4-wrap { width: min(100%, calc((100vh - var(--head) - var(--top) - var(--bottom) - 60px) * 1.16)); }
 }
 
