@@ -387,6 +387,7 @@ export default function Compose() {
     }
     if (!picked.length) return;
     if (more) {
+      if (!items.length) resetFraming();
       addItems(picked);
       return;
     }
@@ -1020,7 +1021,9 @@ export default function Compose() {
           setAsking(false);
           router.push(`/camera?mode=video&seconds=${MOMENT_VIDEO_SECONDS}&square=1` as never);
         }}
-        onLibrary={() => void pickImage()}
+        // الاستديو يُضيف إلى ما اختير لا يستبدله (القاعدة ٥٧٨): كانت الدفعةُ الثانية تمحو الأولى،
+        // فمن أراد خمساً لزمه أن يختارها كلَّها مرّةً واحدة.
+        onLibrary={() => void pickImage(true)}
       />
       <StickerPlusOnly
         open={plusOnly}

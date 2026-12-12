@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { cancelPlus, subscribe } from "@/app/actions";
 import { BookIcon, PencilIcon, CameraIcon, CircleIcon, MicIcon, SparkIcon, PrivateIcon, StickerIcon, StoreIcon, WithIcon, GlobeIcon } from "@/components/icons";
 import { canTryStickers } from "@/lib/stickers";
 import { TagPill } from "@/components/ui";
@@ -87,8 +86,6 @@ export default async function SubscribePage() {
   if (!user) redirect("/login");
 
   const perks = canTryStickers(user) ? [...PERKS.slice(0, 3), STICKERS, ...PERKS.slice(3)] : PERKS;
-  const monthly = subscribe.bind(null, "MONTHLY");
-  const yearly = subscribe.bind(null, "YEARLY");
 
   return (
     /*
@@ -133,56 +130,27 @@ export default async function SubscribePage() {
           </div>
         ))}
 
+        {/* عرضٌ لا شراء (القاعدة ٥٧٨): نافذةُ المتجر لا تُفتح في متصفّح، كشحن النقاط (القاعدة ٧٣ج). */}
         {user.isPlus ? (
-          <form action={cancelPlus} className="pt-4">
-            <p className="mb-3 text-[13px] text-ground-muted">أنت مشترك في آثار+ حالياً.</p>
-            <button
-              type="submit"
-              className="w-full rounded-xl border border-ground-line text-[14px] font-semibold text-ground-muted"
-              style={{ height: 50 }}
-            >
-              إلغاء الاشتراك
-            </button>
-          </form>
+          <div className="mt-2 rounded-2xl border border-line bg-card p-4">
+            <p className="mb-1 text-[14px] font-bold">أنت مشترك في آثار+</p>
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              إدارة الاشتراك وإلغاؤه من إعدادات متجر جوّالك (App Store أو AppGallery)، لا من هنا.
+            </p>
+          </div>
         ) : (
-          <div className="flex gap-2.5 pt-2">
-            <form action={monthly} className="grow">
-              <button
-                type="submit"
-                className="w-full rounded-2xl border border-line bg-card px-3 py-4 text-center"
-              >
-                <span className="mb-1.5 block text-[11.5px] text-muted">شهري</span>
-                <span className="block text-[26px] font-bold">٢٥</span>
-                <span className="block text-[11px] text-faint">ريال / شهر</span>
-              </button>
-            </form>
-
-            <form action={yearly} className="grow">
-              <button
-                type="submit"
-                className="relative w-full rounded-2xl px-3 py-4 text-center"
-                style={{
-                  border: "1.5px solid var(--color-gold)",
-                  background: "var(--color-gold-soft)",
-                }}
-              >
-                <span
-                  className="absolute -top-2.5 right-1/2 translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-[9.5px] font-bold"
-                  style={{ background: "var(--color-gold)", color: "var(--color-on-brand)" }}
-                >
-                  وفّر ٣٣٪
-                </span>
-                <span className="mb-1.5 block text-[11.5px] text-gold">سنوي</span>
-                <span className="block text-[26px] font-bold">١٩٩</span>
-                <span className="block text-[11px] text-faint">ريال / سنة</span>
-              </button>
-            </form>
+          <div className="mt-2 rounded-2xl border border-line bg-card p-4">
+            <p className="mb-1 text-[14px] font-bold">الاشتراك من تطبيق آثار مومنتس</p>
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              افتح التطبيق على جوّالك واشترك من «آثار+» — يفتح المتجرُ نافذةَ الدفع، ويصلك الاشتراك على حسابك
+              نفسه أينما دخلتَ منه.
+            </p>
           </div>
         )}
       </main>
 
       <p className="px-6 pb-8 pt-5 text-center text-[10.5px] leading-loose text-ground-faint">
-        في النسخة الحقيقية يمر الدفع عبر متجر آبل أو جوجل إلزامياً · هنا تفعيل تجريبي فقط
+        الدفع يمرّ بمتجر جوّالك وحده
       </p>
     </div>
   );

@@ -359,13 +359,20 @@ function Profile() {
                 {/* الاهتماماتُ المشتركة (القاعدة ٣٧٤) — للصديق وحده، والخادمُ لا يرسلها لغيره. */}
                 {/* و«العاب فلان» جنب الاهتمامات المشتركة في سطرٍ واحد (القاعدة ٥٧٧) — للصديق وحده. */}
                 {person.data?.friend && who.id !== me?.id ? (
+                  // بلا اهتماماتٍ مسجّلة «العاب فلان» في اليمين (أوّل الصفّ) ونصفُه الآخر فارغ — كان صندوقُ
+                  // الاهتمامات الفارغ يأخذ اليمين فتنزاح الألعابُ يساراً.
                   <View style={{ flexDirection: "row", gap: 12 }}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <SharedInterests name={who.name} data={person.data.interests} />
-                    </View>
+                    {person.data.interests && person.data.interests.shared.length + person.data.interests.theirs.length > 0 ? (
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <SharedInterests name={who.name} data={person.data.interests} />
+                      </View>
+                    ) : null}
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <GamesLine userId={who.id} name={who.name} self={false} />
                     </View>
+                    {person.data.interests && person.data.interests.shared.length + person.data.interests.theirs.length > 0 ? null : (
+                      <View style={{ flex: 1 }} />
+                    )}
                   </View>
                 ) : null}
                 {/*
