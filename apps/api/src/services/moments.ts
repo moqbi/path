@@ -189,9 +189,8 @@ export async function createMoment(userId: string, input: MomentInput) {
   */
   const poll = input.poll?.map((option) => option.trim()).filter(Boolean) ?? [];
   if (poll.length) {
-    // واللحظةُ بلا صورٍ من الزائد تصير خاطرة (القاعدة ٥٤٢) — فالاستطلاعُ عليها كذلك.
-    const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
-    if (!textOnly) throw badRequest("الاستطلاع على اللحظة النصية");
+    // على الخاطرة واللحظة بصورها (القاعدة ٥٨٤) — **بقرار المالك**، وكان على النصّيّة وحدها.
+    if (input.kind !== "THOUGHT" && input.kind !== "PHOTO") throw badRequest("الاستطلاع على اللحظة");
     // للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده (القاعدة ٢٨٩).
     if (poll.length < 2) throw badRequest("اكتب خيارين على الأقل");
     if (new Set(poll).size !== poll.length) throw badRequest("الخيارات مكرّرة");
@@ -204,8 +203,8 @@ export async function createMoment(userId: string, input: MomentInput) {
   */
   let stickerId: string | null = null;
   if (input.stickerId) {
-    const textOnly = input.kind === "THOUGHT" || (input.kind === "PHOTO" && !input.items?.length && !input.mediaId && !input.videoId);
-    if (!textOnly) throw badRequest("الملصق على اللحظة النصية");
+    // وعلى اللحظة بصورها أيضاً (القاعدة ٥٨٤) — **بقرار المالك**.
+    if (input.kind !== "THOUGHT" && input.kind !== "PHOTO") throw badRequest("الملصق على اللحظة");
     stickerId = await assertSticker(userId, input.stickerId);
   }
   if (input.kind === "PLACE" && (input.lat === undefined || input.lng === undefined)) {

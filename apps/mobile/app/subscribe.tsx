@@ -170,14 +170,14 @@ export default function Subscribe() {
 
         <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: lite ? LITE_SOFT : colors.goldSoft, marginBottom: 16 }}>
           <SparkIcon size={14} color={lite ? LITE_INK : colors.gold} />
-          <Text face="latin" style={{ color: lite ? LITE_INK : colors.goldInk, fontSize: 12, fontWeight: "700" }}>{lite ? "ATHAR LITE" : "ATHAR+"}</Text>
+          <Text face="latin" style={{ color: lite ? colors.groundInk : colors.goldInk, fontSize: 12, fontWeight: "700" }}>{lite ? "ATHAR LITE" : "ATHAR+"}</Text>
         </View>
 
         {lite ? (
           <>
             <Text style={{ color: colors.groundInk, fontSize: 30, fontWeight: "700", lineHeight: 42, marginBottom: 10 }}>
               عبّر عن نفسك أكثر{"\n"}
-              <Text style={{ color: LITE_INK }}>بسعر أخف</Text>
+              <Text style={{ color: colors.clayInk }}>بسعر أخف</Text>
             </Text>
             <Text style={{ color: colors.groundMuted, fontSize: 13, lineHeight: 26, marginBottom: 22 }}>
               الإيموجي والتخفي والوسم — وترقّي لآثار+ متى ما بغيت.
@@ -197,7 +197,7 @@ export default function Subscribe() {
 
         {(lite ? LITE_PERKS : PERKS).map((perk) => (
           <View key={perk.title} style={{ flexDirection: "row", gap: 14, marginBottom: 18 }}>
-            <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: lite ? LITE_SOFT : colors.goldSoft }}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: lite ? colors.card : colors.goldSoft }}>
               {perk.icon}
             </View>
             <View style={{ flex: 1 }}>

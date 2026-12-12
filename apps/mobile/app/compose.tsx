@@ -98,7 +98,8 @@ export default function Compose() {
   const [items, setItems] = useState<Item[]>([]);
   const [photoEdit, setPhotoEdit] = useState<Item | null>(null);
   // الاستطلاعُ للجميع (القاعدة ٥٦٧) — **بقرار المالك**، وكان للمشرف وحده — ومعه الملصق.
-  const canPoll = kind === "THOUGHT" || (kind === "PHOTO" && items.length === 0);
+  // التصويتُ والملصقُ على اللحظة بصورها أيضاً (القاعدة ٥٨٤) — **بقرار المالك**: كانا يختفيان ساعةَ تُختار صورة.
+  const canPoll = kind === "THOUGHT" || kind === "PHOTO";
   const isPlusMe = useSession((state) => Boolean(state.me?.isPlus));
   const [sticker, setSticker] = useState<{ id: string; mediaId: string } | null>(null);
   const [stickerOpen, setStickerOpen] = useState(false);

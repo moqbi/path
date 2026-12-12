@@ -93,16 +93,20 @@ export function PlusCards({ isPlus, coins }: { isPlus: boolean; coins?: number }
             paddingHorizontal: 16,
             paddingVertical: 12,
             borderRadius: 16,
-            backgroundColor: colors.chrome,
+            // بلون الثيم — **بقرار المالك**: لمسةُ الثيم الفاتحة وحدُّها وحبرُها، والزرُّ لمستُه.
+            backgroundColor: colors.goldSoft,
+            borderWidth: 1,
+            borderColor: colors.goldLine,
             opacity: pressed ? 0.9 : 1,
           })}
         >
+          <SparkIcon size={18} color={colors.gold} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.chromeInk, fontSize: 14, fontWeight: "700" }}>رصيدك {coinText(coins)}</Text>
-            <Text style={{ color: colors.chromeMuted, fontSize: 12 }}>اشحن من باقات النقاط</Text>
+            <Text style={{ color: colors.goldInk, fontSize: 14, fontWeight: "700" }}>رصيدك {coinText(coins)}</Text>
+            <Text style={{ color: colors.goldInk, opacity: 0.8, fontSize: 12 }}>اشحن من باقات النقاط</Text>
           </View>
-          <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.gold }}>
-            <Text style={{ color: "#1B1406", fontSize: 13, fontWeight: "700" }}>اشحن</Text>
+          <View style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.clay }}>
+            <Text style={{ color: colors.onBrand, fontSize: 13, fontWeight: "700" }}>اشحن</Text>
           </View>
         </Pressable>
       ) : null}

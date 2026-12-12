@@ -204,21 +204,7 @@ export default function Store() {
           <Text style={{ color: colors.chromeInk, fontSize: 16, fontWeight: "700" }}>المتجر</Text>
         </View>
 
-        {/*
-          الرصيد زرٌّ لا لافتة: من يقرأ رصيده هو من يريد شحنه، فالطريق
-          إلى الشحن من مكان السؤال لا من قائمةٍ أخرى.
-        */}
-        <Pressable
-          accessibilityLabel="شحن النقاط"
-          onPress={() => router.push("/coins" as never)}
-          style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine }}
-        >
-          <SparkIcon size={14} color={colors.gold} />
-          <Text style={{ color: colors.goldInk, fontSize: 12.5, fontWeight: "600" }}>
-            رصيدك {coinText(data?.coins ?? 0)}
-          </Text>
-          <Text style={{ color: colors.goldInk, fontSize: 15, fontWeight: "700", marginTop: -1 }}>＋</Text>
-        </Pressable>
+        {/* الرصيدُ في لافتته تحت الباقات لا في الرأس — **بقرار المالك**: كان في المكانين (القاعدة ٥٨٤). */}
       </View>
 
       <NoticeBanner />
