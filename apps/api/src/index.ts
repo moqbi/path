@@ -163,7 +163,7 @@ setInterval(
     void sweepHuaweiSubs().catch((error) => console.error("✗ اشتراكات هواوي", error));
     // وما اشتُري بمدّةٍ وانتهت يُنزع ممّن يلبسه.
     void expireRentals().catch((error) => console.error("✗ انتهاء المدد", error));
-    // ولعبةٌ ما انضمّ لها أحد في ساعة تُحذف لحظتُها (القاعدة ٥٧٦).
+    // ولعبةٌ ما انضمّ لها أحد في ربع ساعة تُحذف لحظتُها (القاعدة ٥٧٦).
     void sweepAbandoned().catch((error) => console.error("✗ كنس الألعاب المهجورة", error));
     // إيقافُ الحساب (القاعدة ٥٤٨): بريدُ الأسبوع الأخير، ثمّ الحذفُ في موعده.
     void sweepDeactivated().catch((error) => console.error("✗ كنس الموقوفين", error));

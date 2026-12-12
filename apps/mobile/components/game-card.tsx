@@ -104,8 +104,8 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
             {line}
           </Text>
           {waiting && game.host.id === meId && people.length <= 1 ? (
-            // اللعبةُ المهجورة تُحذف بعد ساعة (القاعدة ٥٧٦) — يُقال لصاحبها قبل أن تختفي.
-            <Text style={{ color: "#C9D2D9", fontSize: 11.5, marginTop: 2 }}>تنحذف بعد ساعة إذا ما انضمّ أحد</Text>
+            // اللعبةُ المهجورة تُحذف بعد ربع ساعة (القاعدة ٥٧٦) — يُقال لصاحبها قبل أن تختفي.
+            <Text style={{ color: "#C9D2D9", fontSize: 11.5, marginTop: 2 }}>تنحذف بعد ١٥ دقيقة إذا ما انضمّ أحد</Text>
           ) : null}
           {!done && (game.kind === "XO" ? game.status === "PLAYING" : game.round > 1 && game.kind === "CONNECT4") ? (
             // اكس او من خمس جولات (القاعدة ٥٧٥): رقمُ الجولة من خمس والنتيجةُ من أوّلها.

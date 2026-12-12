@@ -502,12 +502,12 @@ export async function beginGame(userId: string, momentId: string) {
 }
 
 /**
- * لعبةٌ ما انضمّ إليها أحد تنتهي وتُحذف لحظتُها بعد ساعة (القاعدة ٥٧٦) — **بقرار المالك**: كانت الجلسةُ تبقى
+ * لعبةٌ ما انضمّ إليها أحد تنتهي وتُحذف لحظتُها بعد ربع ساعة (القاعدة ٥٧٦) — **بقرار المالك**: كانت الجلسةُ تبقى
  * مفتوحةً في الخطّ بلا نهاية. «ما انضمّ أحد» = بلا خصمٍ في لعبتَي الاثنين، وبلا مقعدٍ غيرِ مقعد صاحبها في
  * الجماعيّة — والشرطُ في الحذف نفسه، فمن جلس في آخر لحظةٍ لا تُحذف لعبتُه. والحذفُ من اللحظة يأخذ اللعبةَ
  * وتفاعلاتِها وتعليقاتِها (`Cascade`). يجري مع كنس الخمس دقائق.
  */
-export const ABANDON_MINUTES = 60;
+export const ABANDON_MINUTES = 15;
 export async function sweepAbandoned() {
   const cutoff = new Date(Date.now() - ABANDON_MINUTES * 60_000);
   const lonely = { status: "WAITING" as const, guestId: null, createdAt: { lt: cutoff }, players: { none: { seat: { gt: 0 } } } };

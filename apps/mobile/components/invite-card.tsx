@@ -91,7 +91,7 @@ export function InviteCard() {
             </Text>
           </View>
           {/* نصُّ المالك بحروفه (القاعدة ٥٧٦). */}
-          <Text style={{ color: colors.muted, fontSize: 11.5, lineHeight: 17 }}>كل واحد يفتح رابطك ينحسبلك وكل ١٠ يوصلوك لـ ٥٠٠ نقطة</Text>
+          <Text style={{ color: colors.muted, fontSize: 11.5, lineHeight: 17 }}>كل ١٠ ينضموا لآثار وينشروا لحظة، ينحسبلك ويعطيك٥٠٠ نقطة</Text>
         </View>
       ) : null}
 
