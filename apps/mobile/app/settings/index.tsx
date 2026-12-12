@@ -1,6 +1,6 @@
 import { Spinner } from "../../components/spinner";
 import { useEffect, useRef, useState } from "react";
-import { Image, View, Pressable, Switch, ScrollView, type ScrollViewInstance, type ViewInstance } from "react-native";
+import { View, Pressable, Switch, ScrollView, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text, TextInput } from "../../components/type";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -23,6 +23,7 @@ import { FollowRow } from "../../components/social";
 import { versionLine } from "../../lib/version";
 import { showToast } from "../../components/accounts-sheet";
 import { GlassSheet, SheetScrollView } from "../../components/glass-sheet";
+import { EngravedMark } from "../../components/engraved-mark";
 
 type Group = { id: string; name: string; count: number };
 
@@ -435,14 +436,11 @@ export default function Settings() {
         <FollowRow />
 
         {/*
-          شعارُ آثار محفوراً في أرضيّة الصفحة بين «تابعنا» ورقم النسخة (القاعدة ٥٨٠) — **بقرار المالك**: ثلاثُ
-          نسخٍ من رسمه بلونٍ واحد، حافّةٌ مضيئةٌ تحته وظلٌّ فوقه والوجهُ بينهما باهت — فيُقرأ غائراً في الورق
-          لا ملصقاً عليه. بحبر الأرضيّة فيتبع الثيم.
+          شعارُ آثار محفورٌ في أرضيّة الصفحة بين «تابعنا» ورقم النسخة (القاعدة ٥٨٠) — **بقرار المالك**: بحفر
+          طاولات الألعاب نفسه، غائرٌ في الأرض لا ملصقٌ عليها.
         */}
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: "center", width: 64, height: 64, marginTop: 22 }}>
-          <Image source={require("../../assets/athr-mark.png")} resizeMode="contain" style={{ position: "absolute", top: 1.2, left: 0, width: 64, height: 64, tintColor: "#FFFFFF", opacity: 0.55 }} />
-          <Image source={require("../../assets/athr-mark.png")} resizeMode="contain" style={{ position: "absolute", top: -1, left: 0, width: 64, height: 64, tintColor: "#000000", opacity: 0.22 }} />
-          <Image source={require("../../assets/athr-mark.png")} resizeMode="contain" style={{ position: "absolute", top: 0, left: 0, width: 64, height: 64, tintColor: colors.groundInk, opacity: 0.16 }} />
+        <View style={{ alignSelf: "center", marginTop: 22 }}>
+          <EngravedMark size={124} />
         </View>
 
         {/* رقمُ النسخة للدعم: من الجهاز نفسه، فيتبدّل مع كلّ بناءٍ وتحديث (القاعدة ٣٠٨). */}
