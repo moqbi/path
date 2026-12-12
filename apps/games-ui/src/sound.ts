@@ -12,7 +12,8 @@ let musicBus: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 export const prefs: SoundPrefs = { music: true, sfx: true };
 /** مستوى الموسيقى تحت المؤثّرات — أخفضُ من الحلقة الحماسيّة (٠٫٢) بقرار المالك (القاعدة ٥٦٨). */
-const MUSIC_LEVEL = 0.15;
+// أعلى بنحو ٩ ديسيبل (القاعدة ٥٧٥) — **بقرار المالك**: «جدّاً منخفض». والأصواتُ القصيرة على حالها.
+const MUSIC_LEVEL = 0.42;
 let kind = "XO";
 let last = 0;
 

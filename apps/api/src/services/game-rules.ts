@@ -16,6 +16,18 @@ const XO_LINES = [
 ];
 
 /** فائزٌ بخطّه، أو «=» تعادلٌ بلوحةٍ ممتلئة، أو `null` والجولةُ مستمرّة. */
+/**
+ * اكس او من خمس جولات (القاعدة ٥٧٥) — **بقرار المالك**: تنتهي الجولةُ فتبدأ التي بعدها وحدها، ومن فاز
+ * بأكثر يفوز. وتُحسم مبكراً حين يبلغ أحدُهما ثلاثاً — لا يلحقه الآخرُ فيما بقي. والتعادلُ جولةٌ تُعدّ.
+ * `round` رقمُ الجولة التي انتهت للتوّ، والفوزان بعدها.
+ */
+export const XO_ROUNDS = 5;
+export function xoMatch(hostWins: number, guestWins: number, round: number) {
+  const need = Math.floor(XO_ROUNDS / 2) + 1;
+  const over = hostWins >= need || guestWins >= need || round >= XO_ROUNDS;
+  return { over, winner: !over || hostWins === guestWins ? null : hostWins > guestWins ? ("host" as const) : ("guest" as const) };
+}
+
 export function judgeXO(board: string) {
   for (const line of XO_LINES) {
     const [a, b, c] = line;

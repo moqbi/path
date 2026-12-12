@@ -11,6 +11,7 @@ import {
   edgeBoxes,
   judgeC4,
   judgeXO,
+  xoMatch,
   pickLetter,
   scoreLetters,
   startsWithLetter,
@@ -294,5 +295,20 @@ describe("من يبدأ اللعبة الجماعيّة (القاعدة ٥٦٤)"
   it("انضمامٌ جديد يعيد العدّ", () => {
     const joined = [...players, { seat: 3, userId: "d", createdAt: new Date(at.getTime() + BEGIN_PASS_MS) }];
     expect(beginners(joined, at.getTime() + BEGIN_PASS_MS + 1).ids).toEqual(["host"]);
+  });
+});
+
+describe("اكس او من خمس جولات (القاعدة ٥٧٥)", () => {
+  it("تستمرّ حتى تُحسم", () => {
+    expect(xoMatch(1, 0, 1)).toEqual({ over: false, winner: null });
+    expect(xoMatch(2, 1, 3)).toEqual({ over: false, winner: null });
+  });
+  it("تُحسم بثلاث", () => {
+    expect(xoMatch(3, 0, 3)).toEqual({ over: true, winner: "host" });
+    expect(xoMatch(1, 3, 4)).toEqual({ over: true, winner: "guest" });
+  });
+  it("بعد الخامسة الأكثرُ فوزاً، والتساوي تعادل", () => {
+    expect(xoMatch(2, 1, 5)).toEqual({ over: true, winner: "host" });
+    expect(xoMatch(2, 2, 5)).toEqual({ over: true, winner: null });
   });
 });

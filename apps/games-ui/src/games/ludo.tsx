@@ -289,10 +289,26 @@ function track(ludo: LudoView) {
   seenLast = lastKey;
 }
 
+const IDLE_LUDO: LudoView = {
+  v: "idle",
+  colors: [0, 1, 2, 3],
+  pos: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]),
+  turn: 0,
+  roll: null,
+  die: 0,
+  log: "",
+  last: null,
+  over: null,
+  canRoll: false,
+  moves: null,
+};
+
 export function Ludo({ game }: { game: Game }) {
-  const ludo = game.ludo as LudoView | null | undefined;
-  if (game.status === "WAITING" || !ludo) return <div className="game"><Lobby game={game} /><ErrorLine /></div>;
-  track(ludo);
+  // الطاولةُ تظهر من أوّل ما تُنشر (القاعدة ٥٧٤): قبل البدء لوحٌ بأحجاره في بيوتها، والانتظارُ تحته.
+  const waiting = game.status === "WAITING";
+  const ludo = (game.ludo as LudoView | null | undefined) ?? (waiting ? IDLE_LUDO : null);
+  if (!ludo) return <div className="game"><Lobby game={game} /><ErrorLine /></div>;
+  if (!waiting) track(ludo);
   const players = [...(game.players ?? [])].sort((a, b) => a.seat - b.seat);
   const byColor = (c: number) => {
     const idx = ludo.colors.indexOf(c);
@@ -332,7 +348,7 @@ export function Ludo({ game }: { game: Game }) {
     ludo.over !== null
       ? players[ludo.over]?.user.id === store.me ? "فزت — وصّلت أحجارك الأربعة" : `فاز ${players[ludo.over]?.user.name ?? ""}`
       : ludo.canRoll ? "دورك — اضغط النرد" : moves ? `طلع ${ar(ludo.roll ?? ludo.die)} — اضغط الحجر اللي تبغى تحرّكه` : `دور ${players[ludo.turn]?.user.name ?? ""}`;
-  const slot = (c: number) => (
+  const slot = (c: number) => waiting ? null : (
     <div className={`pslot side-${c}`}>
       <Card game={game} p={byColor(c)} c={c} ludo={ludo} on={!over && turnColor === c} />
     </div>
@@ -340,7 +356,7 @@ export function Ludo({ game }: { game: Game }) {
   // نردٌ واحدٌ طائرٌ يسارَ الشاشة بلا صينيّة (القاعدة ٥٦١): يحوم في مكانه وظلُّه تحته، ويتدحرج حيث هو،
   // وحلقتُه بلون صاحب الدور. وبجانبه من عليه الدور.
   const turnName = byColor(turnColor)?.user.id === store.me ? "أنت" : byColor(turnColor)?.user.name ?? "";
-  const tray = over ? null : (
+  const tray = over || waiting ? null : (
     <div className="dice-fly" style={{ "--tint": tint(turnColor) }}>
       <div key="cube" className={`cube-float on hover${theDie.raf ? " rolling" : ""}`}>
         <Cube c={turnColor} ready={ludo.canRoll && !store.busy} onRoll={roll} />
@@ -416,7 +432,7 @@ export function Ludo({ game }: { game: Game }) {
         <div className="prow">{slot(3)}{slot(2)}</div>
         {tray}
       </div>
-      <Hint text={hint} strong={myTurn} />
+      {waiting ? <Lobby game={game} /> : <Hint text={hint} strong={myTurn} />}
       {ludo.log ? <p className="sub">{ludo.log}</p> : null}
       <End game={game} />
       <ErrorLine />

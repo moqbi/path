@@ -94,6 +94,9 @@ export type Game = {
   beginBy?: string[];
   beginNextAt?: number;
   closedAt?: string | null;
+  /** اكس او من خمس جولات (القاعدة ٥٧٥): آخرُ جولةٍ انتهت وعددُ جولات المباراة — خادمٌ أقدم لا يرسلهما. */
+  lastRound?: { board: string; line: number[]; winnerId: string | null; round: number } | null;
+  rounds?: number;
   jack?: JackView | null;
   ludo?: LudoView | null;
   baloot?: BalootView | null;

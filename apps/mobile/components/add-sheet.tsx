@@ -72,10 +72,8 @@ function Body({ mode, close }: { mode: Mode; close: () => void }) {
   );
 
   const title = mode === "near" ? "من حولك" : "إضافة صديق";
-  const subtitle =
-    mode === "near"
-      ? "افتحوها معاً وأنتم قريبين"
-      : "بالمعرّف أو الاسم الكامل، أو من حولك";
+  // نصوصُ المالك بحروفها (القاعدة ٥٧٦): «من حولك» بلا سطرٍ تحته.
+  const subtitle = mode === "near" ? undefined : "بالمعرّف أو الاسم الكامل، أو من حولك";
 
   return (
     <GlassSheet
@@ -225,7 +223,7 @@ function Home({ go, row }: { go: (mode: Mode) => void; row: (p: FoundPerson) => 
         )
       ) : null}
 
-      <Door label="من حولك" hint="لمن يقف جنبك الحين" icon={<PinIcon size={19} color="#fff" />} to="near" />
+      <Door label="من حولك" hint="شغل من حولك وشوف مين جنبك" icon={<PinIcon size={19} color="#fff" />} to="near" />
     </SheetScrollView>
   );
 }
@@ -519,7 +517,7 @@ function Near({ row }: { row: (p: FoundPerson, alias?: boolean) => React.ReactNo
             }}
             style={{ ...glassRow, marginTop: 16, padding: 12, borderRadius: 14 }}
           >
-            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center" }}>شوف من في مدينتك</Text>
+            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center" }}>شوف مين في مدينتك</Text>
             <Text style={{ color: "rgba(255,255,255,.65)", fontSize: 11.5, textAlign: "center", marginTop: 3, lineHeight: 18 }}>
               فعّل «يلقاني أهل مدينتي» من الخصوصية — تظهر لمن فعّله في مدينتك ويظهرون لك.
             </Text>

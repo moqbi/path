@@ -3,7 +3,7 @@ import { h } from "../dom";
 import { act, haptic, rerender, store } from "../store";
 import { Button, End, ErrorLine, Hint, Lobby, Stage, ar, seatedIn } from "../ui";
 import { Card } from "../cards";
-import type { Game, JackMove } from "../types";
+import type { Game, JackMove, JackView } from "../types";
 
 /**
  * جاكارو على طاولةٍ بشكل X (القاعدة ٥٧٢) — **بقرار المالك**: أربعُ أذرعٍ إلى الزوايا، والمسارُ يدور
@@ -38,6 +38,20 @@ const LANE = [0, 1, 2, 3].map((s) => [0.86, 0.73, 0.6, 0.47].map((f) => px(turn(
 const YARD_AT: P = [100, 350];
 const YARD = [0, 1, 2, 3].map((s) => ([[0, -50], [50, 0], [-50, 0], [0, 50]] as P[]).map(([dx, dy]) => px(turn([YARD_AT[0] + dx, YARD_AT[1] + dy], s))));
 const at = (p: P) => p;
+const IDLE_JACK: JackView = {
+  v: "idle",
+  marbles: [0, 1, 2, 3].map(() => [0, 1, 2, 3].map(() => ({ at: "yard" as const, t: 0 }))),
+  turn: 0,
+  over: null,
+  log: "",
+  last: null,
+  deck: 0,
+  counts: [0, 0, 0, 0],
+  owner: 0,
+  hands: [],
+  moves: null,
+  burn: false,
+};
 const pathOf = (pts: P[]) => `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
 const TRACK = pathOf(RING);
 const whatOf = (card: string) => {
@@ -47,9 +61,11 @@ const whatOf = (card: string) => {
 
 export function Jackaroo({ game }: { game: Game }) {
   const players = game.players ?? [];
-  const jack = game.jack;
-  if (game.status === "WAITING" || !jack)
-    return <div className="game"><Lobby game={game} block={players.length === 3} note={players.length === 3 ? "جاكارو باثنين (كلٌّ بلونين) أو أربعة بفريقين — انتظروا رابعاً" : undefined} /><ErrorLine /></div>;
+  // الطاولةُ تظهر من أوّل ما تُنشر (القاعدة ٥٧٤): قبل البدء لوحٌ بأحجاره في ساحاتها، والانتظارُ تحته.
+  const waiting = game.status === "WAITING";
+  const jack = game.jack ?? (waiting ? IDLE_JACK : null);
+  const lobby = <Lobby game={game} block={players.length === 3} note={players.length === 3 ? "جاكارو باثنين (كلٌّ بلونين) أو أربعة بفريقين — انتظروا رابعاً" : undefined} />;
+  if (!jack) return <div className="game">{lobby}<ErrorLine /></div>;
   const ui = store.ui as { card?: number | null; marble?: { s: number; i: number } | null; choices?: { move: JackMove; index: number }[] | null };
   const seats = [...players].sort((a, b) => a.seat - b.seat);
   const colorUser = [0, 1, 2, 3].map((c) => seats[c % Math.max(seats.length, 1)]);
@@ -193,7 +209,9 @@ export function Jackaroo({ game }: { game: Game }) {
           )}
         </svg>
       </div>
-      <Hint text={hint} strong={myTurn} />
+      {waiting ? lobby : null}
+      {waiting ? <ErrorLine /> : null}
+      {waiting ? null : <Hint text={hint} strong={myTurn} />}
       {jack.log ? <p className="sub">{jack.log}</p> : null}
       {ui.choices ? (
         <div className="choices">
@@ -222,9 +240,9 @@ export function Jackaroo({ game }: { game: Game }) {
         </div>
       ) : null}
       {myTurn && jack.burn ? <Button label="احرق الورقة" tag="jack" onClick={() => send(-1, card ?? 0)} /> : null}
-      <p className="sub">الرزمة {ar(jack.deck)} · أوراق كل لون {jack.counts.map((n) => ar(n)).join(" / ")}</p>
+      {waiting ? null : <p className="sub">الرزمة {ar(jack.deck)} · أوراق كل لون {jack.counts.map((n) => ar(n)).join(" / ")}</p>}
       <End game={game} />
-      <ErrorLine />
+      {waiting ? null : <ErrorLine />}
       {seatedIn(game) ? null : null}
     </div>
   );

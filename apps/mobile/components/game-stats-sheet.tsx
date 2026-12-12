@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { create } from "zustand";
 import { useQuery } from "@tanstack/react-query";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
 import { Spinner } from "./spinner";
@@ -95,14 +95,21 @@ const TAG: Record<Recent["result"], { label: string; color: string }> = {
   DRAW: { label: "تعادل", color: "#C9D2D9" },
 };
 
-/** سطرُ الألعاب على الأرضيّة — في «أنا» وملفّ الصديق، بلا شيءٍ لمن لم يلعب. */
+/**
+ * سطرُ الألعاب على الأرضيّة — في «أنا» وملفّ الصديق، **ولمن لم يلعب أيضاً** (القاعدة ٥٧٤ — بقرار المالك)،
+ * ورمزُه نردٌ بلون لمسة الثيم (القاعدة ٥٧٥). ورموزُ الألعاب في النافذة قبل كلّ اسم لا في الملفّ.
+ */
+const ALL_KINDS: Kind[] = ["XO", "CONNECT4", "DOTS", "LETTERS", "JACKAROO", "LUDO", "BALOOT"];
+
 export function GamesLine({ userId, name, self }: { userId: string; name: string; self: boolean }) {
   const stats = useGameStats(userId);
   const data = stats.data;
-  if (!data || !data.total.played) return null;
+  if (!data) return null;
   const t = data.together;
-  const label = self ? "ألعابي" : `ألعاب ${name}`;
-  const sub = `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
+  const label = self ? "العابي" : `العاب ${name}`;
+  const sub = !data.total.played
+    ? self ? "ما لعبت بعد — انشر لعبة من الزايد" : "ما لعب بعد"
+    : `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -110,10 +117,17 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
       onPress={() => openGameStats(userId, name)}
       style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14, paddingHorizontal: 4 }}
     >
-      <Svg width={32} height={22} viewBox="0 0 32 22">
-        <Path d="M9 3h14v4c0 5-3 8-7 8.5C12 15 9 12 9 7z" fill={colors.clay} />
-        <Path d="M9 5H5c0 4 2 6 5 6.5M23 5h4c0 4-2 6-5 6.5" fill="none" stroke={colors.clay} strokeWidth={1.8} strokeLinecap="round" />
-        <Path d="M14 15.5h4v2.5h-4zM11 18.5h10v2h-10z" fill={colors.groundInk} />
+      {/* نردٌ مائلٌ بعمق (القاعدة ٥٧٦): وجهٌ بلون اللمسة وجانبٌ أغمق تحته، ونقاطُ الخمسة. */}
+      <Svg width={32} height={32} viewBox="0 0 32 32">
+        <G rotation={-16} origin="16, 16">
+          <Rect x={6} y={8} width={21} height={21} rx={5.5} fill={colors.clay} />
+          <Rect x={6} y={8} width={21} height={21} rx={5.5} fill="#000" opacity={0.28} />
+          <Rect x={5} y={5} width={21} height={21} rx={5.5} fill={colors.clay} />
+          <Rect x={5} y={5} width={21} height={10} rx={5.5} fill="#fff" opacity={0.16} />
+          {[[10.5, 10.5], [20.5, 10.5], [15.5, 15.5], [10.5, 20.5], [20.5, 20.5]].map(([cx, cy]) => (
+            <Circle key={`${cx}${cy}`} cx={cx} cy={cy} r={2.1} fill={colors.onBrand} />
+          ))}
+        </G>
       </Svg>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
@@ -173,7 +187,7 @@ export function GameStatsSheet() {
   const his = self ? "ترتيبك" : `ترتيب ${open.name}`;
 
   return (
-    <GlassSheet title={self ? "ألعابي" : `ألعاب ${open.name}`} subtitle={self ? "كل لعبة لعبتها" : `ما لعبه ${open.name} مع دائرته`} onClose={close}>
+    <GlassSheet title={self ? "العابي" : `العاب ${open.name}`} subtitle={self ? "كل لعبة لعبتها" : `ما لعبه ${open.name} مع دائرته`} onClose={close}>
       <SheetScrollView name="game-stats" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 16, gap: 16 }}>
         {!data ? (
           <View style={{ height: 160, alignItems: "center", justifyContent: "center" }}>
@@ -216,8 +230,17 @@ export function GameStatsSheet() {
 
             {!one ? (
               <View style={{ gap: 8 }}>
-                {data.kinds.length ? (
-                  data.kinds.map((k) => (
+                {/* الألعابُ السبع كلّها برموزها قبل أسمائها (القاعدة ٥٧٥)، وما لم يُلعب باهتٌ بلا ضغطة. */}
+                {ALL_KINDS.map((kind) => data.kinds.find((k) => k.kind === kind) ?? kind).map((k) =>
+                  typeof k === "string" ? (
+                    <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 16, backgroundColor: "rgba(255,255,255,.04)", opacity: 0.55 }}>
+                      <Glyph kind={k} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ color: "#fff", fontSize: 14, fontWeight: "800" }}>{GAME_NAMES[k]}</Text>
+                        <Text style={{ color: "rgba(255,255,255,.72)", fontSize: 12, marginTop: 1 }}>{self ? "ما لعبتها بعد" : "ما لعبها بعد"}</Text>
+                      </View>
+                    </View>
+                  ) : (
                     <Pressable
                       key={k.kind}
                       onPress={() => setPick(k.kind)}
@@ -236,9 +259,7 @@ export function GameStatsSheet() {
                         </View>
                       ) : null}
                     </Pressable>
-                  ))
-                ) : (
-                  <Text style={{ color: "rgba(255,255,255,.75)", textAlign: "center", paddingVertical: 20 }}>ما فيه ألعاب منتهية بعد</Text>
+                  ),
                 )}
               </View>
             ) : (

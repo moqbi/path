@@ -111,7 +111,7 @@ export function ComposerFan() {
   const items = [
     // اكتب أو صوّر أو اختر: نصٌّ وحده، أو معه صورٌ ومقاطع حتى خمس (القاعدة ٥٤٢).
     { key: "post", label: "لحظة", run: () => router.push("/compose?kind=PHOTO" as never) },
-    { key: "games", label: "ألعاب", run: openGamesSheet },
+    { key: "games", label: "العاب", run: openGamesSheet },
     { key: "place", label: "مكان", run: () => router.push("/compose?kind=PLACE" as never) },
     { key: "music", label: "أغنية", run: () => router.push("/compose?kind=MUSIC" as never) },
     // «مود» و«سؤال» مكانَ النوم والصحو (القاعدة ٤٨٤): نافذتان في الجذر لا شاشتان.
