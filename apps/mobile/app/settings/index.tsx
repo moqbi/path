@@ -439,13 +439,14 @@ export default function Settings() {
           شعارُ آثار محفورٌ في أرضيّة الصفحة بين «تابعنا» ورقم النسخة (القاعدة ٥٨٠) — **بقرار المالك**: بحفر
           طاولات الألعاب نفسه، غائرٌ في الأرض لا ملصقٌ عليها.
         */}
-        <View style={{ alignSelf: "center", marginTop: 22 }}>
+        {/* النقطةُ تثقل جهتَها، فالقمّةُ تُزاح يميناً قليلاً لتقع في منتصف سطر النسخة تحتها. */}
+        <View style={{ alignSelf: "center", marginTop: 22, transform: [{ translateX: 11 }] }}>
           <EngravedMark size={124} />
         </View>
 
         {/* رقمُ النسخة للدعم: من الجهاز نفسه، فيتبدّل مع كلّ بناءٍ وتحديث (القاعدة ٣٠٨). */}
         {/* قريبٌ جداً من الشعار — **بقرار المالك**: في لوحة الحفر هامشٌ شفّاف تحته (~١١)، فالسطرُ يصعد إليه. */}
-        <Text selectable style={{ color: colors.groundInk, fontSize: 11, textAlign: "center", marginTop: -8, writingDirection: "ltr" }}>
+        <Text selectable style={{ color: colors.groundInk, fontSize: 11, textAlign: "center", marginTop: -26, writingDirection: "ltr" }}>
           ATHAR Moments {versionLine()}
         </Text>
       </ScrollView>

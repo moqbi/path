@@ -3,6 +3,7 @@ import { Animated, Platform, Pressable, View, type LayoutChangeEvent, type ViewS
 import { BlurView } from "expo-blur";
 import { Text } from "./type";
 import { LiquidContainer, LiquidGlass } from "../lib/liquid-glass";
+import { NativeSegments } from "../lib/native-segments";
 
 export type Segment = { key: string; label: string; on: boolean; sub?: string | null; onPress: () => void };
 
@@ -17,6 +18,12 @@ const INSET = 4;
  * وزجاجُ آبل لا يُرسم تحت `opacity` ولا داخل `overflow: hidden` (القاعدة ٢٢٨)، فلا يُلبس أيّاً منهما.
  */
 export function GlassSegments({ items, style }: { items: Segment[]; style?: ViewStyle }) {
+  // شريطُ آبل نفسُه حيث تُبنى الوحدة (القاعدة ٥٨٢) — وبعده ما يلي احتياطٌ لبناءٍ قبلها ولأندرويد.
+  if (NativeSegments) return <NativeSegments items={items} style={style} />;
+  return <DrawnSegments items={items} style={style} />;
+}
+
+function DrawnSegments({ items, style }: { items: Segment[]; style?: ViewStyle }) {
   const [rowW, setRowW] = useState(0);
   const slot = (rowW - INSET * 2) / Math.max(1, items.length);
   const index = items.findIndex((one) => one.on);
