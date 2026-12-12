@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { create } from "zustand";
 import { useQuery } from "@tanstack/react-query";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 import { Text } from "./type";
 import { Avatar } from "./avatar";
 import { Spinner } from "./spinner";
@@ -106,7 +106,7 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
   const data = stats.data;
   if (!data) return null;
   const t = data.together;
-  const label = self ? "ألعابي" : `ألعاب ${name}`;
+  const label = self ? "العابي" : `العاب ${name}`;
   const sub = !data.total.played
     ? self ? "ما لعبت بعد — انشر لعبة من الزايد" : "ما لعب بعد"
     : `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
@@ -117,11 +117,17 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
       onPress={() => openGameStats(userId, name)}
       style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14, paddingHorizontal: 4 }}
     >
-      <Svg width={28} height={28} viewBox="0 0 28 28">
-        <Rect x={3} y={3} width={22} height={22} rx={6} fill={colors.clay} />
-        {[[9, 9], [19, 9], [14, 14], [9, 19], [19, 19]].map(([cx, cy]) => (
-          <Circle key={`${cx}${cy}`} cx={cx} cy={cy} r={2.2} fill={colors.onBrand} />
-        ))}
+      {/* نردٌ مائلٌ بعمق (القاعدة ٥٧٦): وجهٌ بلون اللمسة وجانبٌ أغمق تحته، ونقاطُ الخمسة. */}
+      <Svg width={32} height={32} viewBox="0 0 32 32">
+        <G rotation={-16} origin="16, 16">
+          <Rect x={6} y={8} width={21} height={21} rx={5.5} fill={colors.clay} />
+          <Rect x={6} y={8} width={21} height={21} rx={5.5} fill="#000" opacity={0.28} />
+          <Rect x={5} y={5} width={21} height={21} rx={5.5} fill={colors.clay} />
+          <Rect x={5} y={5} width={21} height={10} rx={5.5} fill="#fff" opacity={0.16} />
+          {[[10.5, 10.5], [20.5, 10.5], [15.5, 15.5], [10.5, 20.5], [20.5, 20.5]].map(([cx, cy]) => (
+            <Circle key={`${cx}${cy}`} cx={cx} cy={cy} r={2.1} fill={colors.onBrand} />
+          ))}
+        </G>
       </Svg>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
@@ -181,7 +187,7 @@ export function GameStatsSheet() {
   const his = self ? "ترتيبك" : `ترتيب ${open.name}`;
 
   return (
-    <GlassSheet title={self ? "ألعابي" : `ألعاب ${open.name}`} subtitle={self ? "كل لعبة لعبتها" : `ما لعبه ${open.name} مع دائرته`} onClose={close}>
+    <GlassSheet title={self ? "العابي" : `العاب ${open.name}`} subtitle={self ? "كل لعبة لعبتها" : `ما لعبه ${open.name} مع دائرته`} onClose={close}>
       <SheetScrollView name="game-stats" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 16, gap: 16 }}>
         {!data ? (
           <View style={{ height: 160, alignItems: "center", justifyContent: "center" }}>

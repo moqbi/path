@@ -43,6 +43,7 @@ import { storyRoutes } from "./routes/v1/stories";
 import { siteRoutes } from "./routes/v1/site";
 import { placeRoutes } from "./routes/v1/places";
 import { sweep as sweepStories } from "./services/stories";
+import { sweepAbandoned } from "./services/games";
 import { morningBell } from "./services/morning";
 import { memoryRoutes, recapRoutes } from "./routes/v1/memories";
 import { inviteRoutes } from "./routes/v1/invites";
@@ -162,6 +163,8 @@ setInterval(
     void sweepHuaweiSubs().catch((error) => console.error("✗ اشتراكات هواوي", error));
     // وما اشتُري بمدّةٍ وانتهت يُنزع ممّن يلبسه.
     void expireRentals().catch((error) => console.error("✗ انتهاء المدد", error));
+    // ولعبةٌ ما انضمّ لها أحد في ساعة تُحذف لحظتُها (القاعدة ٥٧٦).
+    void sweepAbandoned().catch((error) => console.error("✗ كنس الألعاب المهجورة", error));
     // إيقافُ الحساب (القاعدة ٥٤٨): بريدُ الأسبوع الأخير، ثمّ الحذفُ في موعده.
     void sweepDeactivated().catch((error) => console.error("✗ كنس الموقوفين", error));
     // وما انتهت مدّةُ عرضه في المتجر يُخفى (`hideAt`).

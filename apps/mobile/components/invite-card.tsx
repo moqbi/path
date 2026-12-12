@@ -47,6 +47,7 @@ export function InviteCard() {
         gap: 8,
       }}
     >
+      {/* الزرُّ في سطر العنوان (القاعدة ٥٧٦) — **بقرار المالك** — فيأخذ الوصفُ العرضَ كلَّه تحته ويقع في سطرين. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable
           accessibilityRole="button"
@@ -56,39 +57,41 @@ export function InviteCard() {
         >
           <UserPlusIcon size={18} color={colors.clay} />
         </Pressable>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 14.5, fontWeight: "800" }}>ادعُ أصحابك</Text>
-          <Text numberOfLines={3} style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
-            آثار احلى مع اصحابك، ارسلهم رابط ملفك يحملون التطبيق ويضيفونك وتشوفون لحظات بعض
-          </Text>
-        </View>
+        <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: colors.ink, fontSize: 14.5, fontWeight: "800" }}>ادعُ أصحابك</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => void Share.share({ message })}
           style={({ pressed }) => ({
-            height: 34,
-            paddingHorizontal: 12,
-            borderRadius: 17,
+            height: 30,
+            paddingHorizontal: 10,
+            borderRadius: 15,
             backgroundColor: colors.clay,
             opacity: pressed ? 0.85 : 1,
             flexDirection: "row",
             alignItems: "center",
-            gap: 6,
+            gap: 5,
           })}
         >
-          <ShareIcon size={15} color={colors.onBrand} />
-          <Text style={{ color: colors.onBrand, fontSize: 13, fontWeight: "800" }}>أرسل رابطي</Text>
+          <ShareIcon size={13} color={colors.onBrand} />
+          <Text style={{ color: colors.onBrand, fontSize: 12, fontWeight: "800" }}>أرسل رابطي</Text>
         </Pressable>
       </View>
+      <Text style={{ marginStart: 46, marginTop: -6, color: colors.muted, fontSize: 12, lineHeight: 18 }}>
+        آثار احلى مع اصحابك، ارسلهم رابط ملفك يحملون التطبيق ويضيفونك وتشوفون لحظات بعض
+      </Text>
 
       {s?.enabled ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line, overflow: "hidden" }}>
-            <View style={{ width: `${Math.round((done / Math.max(s.every, 1)) * 100)}%`, height: 5, borderRadius: 3, backgroundColor: colors.clay }} />
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line, overflow: "hidden" }}>
+              <View style={{ width: `${Math.round((done / Math.max(s.every, 1)) * 100)}%`, height: 5, borderRadius: 3, backgroundColor: colors.clay }} />
+            </View>
+            <Text style={{ color: colors.muted, fontSize: 11.5, fontWeight: "700" }}>
+              {ar(done)} من {ar(s.every)}
+            </Text>
           </View>
-          <Text style={{ color: colors.muted, fontSize: 11.5, fontWeight: "700" }}>
-            {ar(done)} من {ar(s.every)}
-          </Text>
+          {/* نصُّ المالك بحروفه (القاعدة ٥٧٦). */}
+          <Text style={{ color: colors.muted, fontSize: 11.5, lineHeight: 17 }}>كل واحد يفتح رابطك ينحسبلك وكل ١٠ يوصلوك لـ ٥٠٠ نقطة</Text>
         </View>
       ) : null}
 

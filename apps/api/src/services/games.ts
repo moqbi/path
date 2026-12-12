@@ -501,6 +501,23 @@ export async function beginGame(userId: string, momentId: string) {
   return stateOf(momentId, userId);
 }
 
+/**
+ * لعبةٌ ما انضمّ إليها أحد تنتهي وتُحذف لحظتُها بعد ساعة (القاعدة ٥٧٦) — **بقرار المالك**: كانت الجلسةُ تبقى
+ * مفتوحةً في الخطّ بلا نهاية. «ما انضمّ أحد» = بلا خصمٍ في لعبتَي الاثنين، وبلا مقعدٍ غيرِ مقعد صاحبها في
+ * الجماعيّة — والشرطُ في الحذف نفسه، فمن جلس في آخر لحظةٍ لا تُحذف لعبتُه. والحذفُ من اللحظة يأخذ اللعبةَ
+ * وتفاعلاتِها وتعليقاتِها (`Cascade`). يجري مع كنس الخمس دقائق.
+ */
+export const ABANDON_MINUTES = 60;
+export async function sweepAbandoned() {
+  const cutoff = new Date(Date.now() - ABANDON_MINUTES * 60_000);
+  const lonely = { status: "WAITING" as const, guestId: null, createdAt: { lt: cutoff }, players: { none: { seat: { gt: 0 } } } };
+  const stale = await prisma.game.findMany({ where: lonely, select: { momentId: true }, take: 200 });
+  if (!stale.length) return 0;
+  const gone = await prisma.moment.deleteMany({ where: { id: { in: stale.map((g) => g.momentId) }, game: { is: lonely } } });
+  if (gone.count) console.log(`[الألعاب] حُذفت ${gone.count} لعبة ما انضمّ لها أحد خلال ${ABANDON_MINUTES} دقيقة`);
+  return gone.count;
+}
+
 // ── الحركة ─────────────────────────────────────────────────────────────
 
 export async function playMove(userId: string, momentId: string, cell: number) {
