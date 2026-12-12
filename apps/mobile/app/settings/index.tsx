@@ -444,7 +444,8 @@ export default function Settings() {
         </View>
 
         {/* رقمُ النسخة للدعم: من الجهاز نفسه، فيتبدّل مع كلّ بناءٍ وتحديث (القاعدة ٣٠٨). */}
-        <Text selectable style={{ color: colors.groundInk, fontSize: 11, textAlign: "center", marginTop: 10, writingDirection: "ltr" }}>
+        {/* قريبٌ جداً من الشعار — **بقرار المالك**: في لوحة الحفر هامشٌ شفّاف تحته (~١١)، فالسطرُ يصعد إليه. */}
+        <Text selectable style={{ color: colors.groundInk, fontSize: 11, textAlign: "center", marginTop: -8, writingDirection: "ltr" }}>
           ATHAR Moments {versionLine()}
         </Text>
       </ScrollView>

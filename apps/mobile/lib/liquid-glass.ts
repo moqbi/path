@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import type { ComponentType } from "react";
-import type { GlassViewProps } from "expo-glass-effect";
+import type { GlassContainerProps, GlassViewProps } from "expo-glass-effect";
 
 /**
  * زجاجُ آبل الحقيقيّ (Liquid Glass) — iOS 26 وما بعده، ببناءٍ يحمل `expo-glass-effect`.
@@ -12,18 +12,24 @@ import type { GlassViewProps } from "expo-glass-effect";
  * فيُسأل `isGlassEffectAPIAvailable` أيضاً.
  */
 let view: ComponentType<GlassViewProps> | null = null;
+let container: ComponentType<GlassContainerProps> | null = null;
 
 if (Platform.OS === "ios" && requireOptionalNativeModule("ExpoGlassEffect")) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const glass = require("expo-glass-effect") as typeof import("expo-glass-effect");
-    if (glass.isLiquidGlassAvailable() && glass.isGlassEffectAPIAvailable()) view = glass.GlassView;
+    if (glass.isLiquidGlassAvailable() && glass.isGlassEffectAPIAvailable()) {
+      view = glass.GlassView;
+      container = glass.GlassContainer;
+    }
   } catch {
     view = null;
   }
 }
 
 export const LiquidGlass = view;
+/** حاويةُ زجاج آبل: زجاجاتٌ متجاورةٌ فيها تندمج وتنفصل كقوائم النظام (القاعدة ٥٨١). */
+export const LiquidContainer = container;
 
 /**
  * عدسةُ الشريط زجاجٌ فوق زجاج — وعلى آيفون ١٢ وما قبله (A14، `iPhone13,x`) يرسمها
