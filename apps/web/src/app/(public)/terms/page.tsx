@@ -22,7 +22,7 @@ export default function TermsPage() {
           وAndroid، والموقع atharmts.com وتطبيق الويب فيه.
         </p>
 
-        <EnglishSummary title="ATHAR Moments — Terms of Service (English summary)" updated="November 2026">
+        <EnglishSummary title="ATHAR Moments — Terms of Service (English summary)" updated="December 2026">
           <p>
             These Terms govern your use of the <strong>ATHAR Moments</strong> app (&ldquo;ATHAR&rdquo;,
             &ldquo;we&rdquo;) for iPhone and Android and the website atharmts.com. By creating an account or
@@ -74,8 +74,10 @@ export default function TermsPage() {
             </li>
             <li>
               <strong>Termination:</strong> you may delete your account at any time in the app or at{" "}
-              <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link>. We may
-              suspend accounts that break these Terms and will tell you why.
+              <Link href="/delete-account" className="underline">atharmts.com/delete-account</Link>. You may also
+              deactivate your account from Settings for 60 days: it is hidden from everyone and restored when you
+              sign in again, and deleted permanently if you don&apos;t. We may suspend accounts that break these
+              Terms and will tell you why.
             </li>
             <li>
               <strong>No absolute warranties:</strong> we work to keep the service available and your data
@@ -92,7 +94,7 @@ export default function TermsPage() {
         </EnglishSummary>
 
         <DocIndex
-          updated="نوفمبر ٢٠٢٦"
+          updated="ديسمبر ٢٠٢٦"
           sections={[
             { id: "terms-1", title: "حسابك" },
             { id: "terms-2", title: "ما لا يُنشر" },
@@ -217,6 +219,11 @@ export default function TermsPage() {
               من هنا
             </Link>
             . ونستطيع إيقاف حسابٍ يخالف هذه الشروط، ونخبرك بالسبب حين نفعل.
+          </p>
+          <p>
+            ولك أن توقف حسابك مؤقّتاً من الإعدادات بدل حذفه: يبقى موقوفاً ستين يوماً، يختفي فيها عن الجميع
+            وتخرج من كل أجهزتك، ويرجع كما كان بدخولك من جديد. وإن لم ترجع خلالها يُحذف نهائياً ولا يُستعاد،
+            ويصلك بريدٌ قبل ذلك بأسبوع إن كان لحسابك بريد. وإيقافُنا نحن لحسابٍ مخالف شيءٌ آخر: له مدّةٌ نحدّدها، ولا يرفعه الدخول.
           </p>
         </DocSection>
 

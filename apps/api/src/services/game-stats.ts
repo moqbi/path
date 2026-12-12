@@ -264,3 +264,51 @@ export async function gameStats(viewerId: string, targetId: string) {
   const xp = rows.filter((row) => seated(row, targetId)).reduce((sum, row) => sum + xpOf(row, targetId), 0);
   return { user: target, total, together, kinds, xp };
 }
+
+/**
+ * نتيجةُ لعبةٍ لاعبٍ بعينه — بطاقتُها الأفقيّة في الكتاب والمعرض (القاعدة ٥٧٧). اكس او وكونكت فور
+ * بجولاتهما، والجماعيّةُ بمركزه ونقاطه. و`others` معرّفاتٌ: من يُسمّى منها يقرّره من ينادي.
+ */
+export type GameOutcome = {
+  kind: GameKind;
+  result: "WIN" | "LOSS" | "DRAW";
+  mine?: number;
+  theirs?: number;
+  score?: number;
+  place?: number;
+  of: number;
+  others: string[];
+};
+export const OUTCOME_SELECT = {
+  id: true, kind: true, hostId: true, guestId: true, winnerId: true, hostWins: true, guestWins: true, draws: true, updatedAt: true,
+  status: true,
+  players: { select: { userId: true, seat: true, score: true } },
+} as const;
+
+export function outcomeOf(row: Row, uid: string): GameOutcome {
+  if (DUEL(row.kind)) {
+    const host = row.hostId === uid;
+    const other = host ? row.guestId : row.hostId;
+    const mine = host ? row.hostWins : row.guestWins;
+    const theirs = host ? row.guestWins : row.hostWins;
+    return {
+      kind: row.kind,
+      result: mine > theirs ? "WIN" : mine < theirs ? "LOSS" : "DRAW",
+      mine,
+      theirs,
+      of: 2,
+      others: other ? [other] : [],
+    };
+  }
+  const wins = winnersOf(row);
+  const sorted = [...row.players].sort((a, b) => b.score - a.score);
+  const me = row.players.find((p) => p.userId === uid);
+  return {
+    kind: row.kind,
+    result: !wins.size ? "DRAW" : wins.has(uid) ? "WIN" : "LOSS",
+    score: me?.score ?? 0,
+    place: sorted.findIndex((p) => p.userId === uid) + 1,
+    of: row.players.length,
+    others: row.players.filter((p) => p.userId !== uid).map((p) => p.userId),
+  };
+}

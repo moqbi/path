@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Modal, PanResponder, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
+import { Image, Modal, PanResponder, PixelRatio, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  Canvas, ColorMatrix, Group, Image as SkiaImage, ImageFormat, RadialGradient, Rect, Skia, vec, type SkImage, type SkMatrix,
-} from "@shopify/react-native-skia";
+  Canvas, ColorMatrix, Group, Image as SkiaImage, ImageFormat, RadialGradient, Rect, Skia, vec, type SkImage, type SkMatrix, useCanvasRef } from "@shopify/react-native-skia";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { File, Paths } from "expo-file-system";
 import { Text } from "./type";
@@ -13,6 +12,30 @@ import { ar } from "../lib/format";
 import { RtlStrip } from "./rtl-strip";
 import { EDITOR_FILTERS, NO_ADJUST, editMatrix, filterOf, type Adjust } from "../lib/filters";
 import { colors } from "../theme/tokens";
+
+/**
+ * لوحةُ Skia داخل نافذة (`Modal`) لا ترسم أوّلَ مرّةٍ حتى يتغيّر شيء (القاعدة ٥٧٧): الرسمُ يُطلب قبل أن تُعلَّق
+ * طبقتُها في النافذة فيضيع، فكانت الصورةُ سوداء حتى تُلمس الشاشة — وكذلك بعد تبديل الفلتر أو التعديل. فتُطلب
+ * إعادةُ الرسم بعد إطارين، وبعد أن تنتهي حركةُ النافذة، كلّما تغيّر ما يُرسم.
+ */
+function useRedraw(deps: unknown[]) {
+  const ref = useCanvasRef();
+  useEffect(() => {
+    let a = 0;
+    let b = 0;
+    a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => ref.current?.redraw());
+    });
+    const late = setTimeout(() => ref.current?.redraw(), 350);
+    return () => {
+      cancelAnimationFrame(a);
+      cancelAnimationFrame(b);
+      clearTimeout(late);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
 
 /**
  * محرّرُ الصور (القاعدة ٥٧٠) — **بقرار المالك**: حيث تُختار صورةٌ في التطبيق — صورةُ العرض،
@@ -130,6 +153,8 @@ function Body({
   const cy = (rh - crop.h) * pan.y;
   const matrix = useMemo(() => editMatrix(filter, adjust), [filter, adjust]);
   const vignette = filterOf(filter).vignette ?? 0;
+  const canvas = useRedraw([image, stage.w, stage.h, tab, filter, adjust, aspect, turns, flip, zoom, pan.x, pan.y]);
+  const thumbs = useThumbs(image, tab === "filter");
 
   // المعاينةُ بأكبر ما يتّسع في مساحتها بنسبة القصّ.
   const view = stage.w && stage.h ? (stage.w / stage.h > ratio ? { w: stage.h * ratio, h: stage.h } : { w: stage.w, h: stage.w / ratio }) : { w: 0, h: 0 };
@@ -262,7 +287,7 @@ function Body({
           failed ? <Text style={{ color: "#fff" }}>تعذّر فتح الصورة</Text> : <Spinner color={colors.clay} />
         ) : (
           <View style={{ width: view.w, height: view.h }} {...responder.panHandlers}>
-            <Canvas style={{ width: view.w, height: view.h }} pointerEvents="none">
+            <Canvas ref={canvas} style={{ width: view.w, height: view.h }} pointerEvents="none">
               <Group matrix={transform(scale)}>
                 <SkiaImage image={image} x={0} y={0} width={W} height={H}>
                   <ColorMatrix matrix={matrix} />
@@ -311,7 +336,11 @@ function Body({
               <Pressable key={key || "none"} onPress={() => setFilter(key)} style={{ alignItems: "center", gap: 6 }}>
                 <View style={{ borderRadius: 12, borderWidth: 2, borderColor: filter === key ? colors.clay : "transparent", overflow: "hidden" }}>
                   {/* كلُّ فلترٍ على صورة صاحبها نفسها، من وسطها. */}
-                  {image ? <Thumb image={image} filterKey={key} /> : <View style={{ width: 68, height: 68 }} />}
+                  {thumbs[key] ? (
+                    <Image source={{ uri: thumbs[key] }} style={{ width: THUMB, height: THUMB }} />
+                  ) : (
+                    <View style={{ width: THUMB, height: THUMB, backgroundColor: "rgba(255,255,255,.08)" }} />
+                  )}
                 </View>
                 <Text style={{ color: filter === key ? colors.clay : "rgba(255,255,255,.8)", fontSize: 11.5, fontWeight: "600" }}>{filterOf(key).name}</Text>
               </Pressable>
@@ -364,19 +393,53 @@ function Grid() {
   );
 }
 
-function Thumb({ image, filterKey }: { image: SkImage; filterKey: string }) {
-  const side = 68;
-  const w = image.width();
-  const h = image.height();
-  const s = side / Math.min(w, h);
-  const matrix = useMemo(() => editMatrix(filterKey, NO_ADJUST), [filterKey]);
-  return (
-    <Canvas style={{ width: side, height: side }} pointerEvents="none">
-      <SkiaImage image={image} x={(side - w * s) / 2} y={(side - h * s) / 2} width={w * s} height={h * s}>
-        <ColorMatrix matrix={matrix} />
-      </SkiaImage>
-    </Canvas>
-  );
+/**
+ * أقراصُ الفلاتر صورٌ ثابتة لا لوحاتٌ حيّة (القاعدة ٥٧٨): ستٌّ وثلاثون لوحةَ Skia داخل `Modal` كانت
+ * تخرج سوداء حتى يُختار فلترٌ فتُعاد رسمتُها — `redraw()` لا يكفي ما دامت طبقتُها لم تُلصق. فكلُّ قرصٍ
+ * يُرسم مرّةً على سطحٍ خارج الشاشة بمقاسه ويُعطى `Image` عاديّة — لا شيءَ يُنتظر لصقُه.
+ */
+const THUMB = 68;
+function useThumbs(image: SkImage | null, active: boolean) {
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!image || !active) return;
+    let gone = false;
+    const scale = PixelRatio.get();
+    const side = Math.round(THUMB * scale);
+    const w = image.width();
+    const h = image.height();
+    const s = side / Math.min(w, h);
+    // دفعاتٌ صغيرة بين إطارات الرسم: ستّةٌ وثلاثون قرصاً معاً تحبس الخيطَ لحظة يُفتح التبويب.
+    const keys = EDITOR_FILTERS.filter((key) => !(key in thumbs));
+    let at = 0;
+    const step = () => {
+      if (gone) return;
+      const batch: Record<string, string> = {};
+      for (const key of keys.slice(at, at + 6)) {
+        const surface = Skia.Surface.MakeOffscreen(side, side);
+        if (!surface) continue;
+        const paint = Skia.Paint();
+        paint.setColorFilter(Skia.ColorFilter.MakeMatrix(editMatrix(key, NO_ADJUST)));
+        surface.getCanvas().drawImageRect(
+          image,
+          Skia.XYWHRect(0, 0, w, h),
+          Skia.XYWHRect((side - w * s) / 2, (side - h * s) / 2, w * s, h * s),
+          paint,
+        );
+        surface.flush();
+        batch[key] = `data:image/jpeg;base64,${surface.makeImageSnapshot().encodeToBase64(ImageFormat.JPEG, 80)}`;
+      }
+      at += 6;
+      setThumbs((was) => ({ ...was, ...batch }));
+      if (at < keys.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [image, active]);
+  return thumbs;
 }
 
 /** شريطٌ من −١٠٠ إلى ١٠٠ وصفرُه في الوسط، ونقرتان تُعيدانه. */

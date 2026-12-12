@@ -1,6 +1,7 @@
 import { Spinner } from "../../../components/spinner";
 import { VideoBadge } from "../../../components/moment-video";
 import { MoodArt } from "../../../components/moment-card";
+import { GameResultCard } from "../../../components/game-result-card";
 import { createContext, useContext, useState } from "react";
 import { StudioPanel } from "../book-studio";
 import { WIDE_MIN } from "../../../lib/pane";
@@ -298,7 +299,7 @@ function DayMoment({ moment, n, last, onOpen }: { moment: BookMoment; n: number;
   const told = Boolean(moment.story);
   // المودُ بطاقتُه لا سطرُه (القاعدة ٤٩٩).
   const mood = moment.kind === "MOOD" ? moment.mood : null;
-  const line = mood
+  const line = mood || moment.game
     ? ""
     : told
     ? moment.kind === "PHOTO" || moment.kind === "THOUGHT"
@@ -334,6 +335,7 @@ function DayMoment({ moment, n, last, onOpen }: { moment: BookMoment; n: number;
           </View>
         ) : null}
         {mood ? <MoodArt mood={mood} text={moment.text ?? null} style={{ borderRadius: 10, marginBottom: 8 }} /> : null}
+        {moment.game ? <GameResultCard game={moment.game} style={{ marginBottom: 8 }} /> : null}
         {line ? (
           moment.mediaId ? (
             <Text style={{ color: P.ink, fontSize: 14, lineHeight: 25 }}>{line}</Text>

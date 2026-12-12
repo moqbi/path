@@ -108,8 +108,8 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
   const t = data.together;
   const label = self ? "العابي" : `العاب ${name}`;
   const sub = !data.total.played
-    ? self ? "ما لعبت بعد — انشر لعبة من الزايد" : "ما لعب بعد"
-    : `${data.xp !== undefined ? `${ar(data.xp)} نقطة خبرة · ` : ""}${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
+    ? self ? "ما لعبت بعد" : "ما لعب بعد"
+    : `${ar(data.total.played)} جولة · ${ar(data.total.won)} فوز${t && t.played ? ` · بينكما ${ar(t.mine)}–${ar(t.theirs)}` : ""}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -129,12 +129,8 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
           ))}
         </G>
       </Svg>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
-        <Text numberOfLines={1} style={{ color: colors.groundInk, fontSize: 12, opacity: 0.75, marginTop: 1 }}>
-          {sub}
-        </Text>
-      </View>
+      {/* بلا سطر وصفٍ تحته (القاعدة ٥٧٧) — **بقرار المالك**: الأرقامُ في النافذة. */}
+      <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
       <Svg width={16} height={16} viewBox="0 0 24 24">
         <Path d="M15 5 8 12l7 7" stroke={colors.groundInk} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.6} />
       </Svg>

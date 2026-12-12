@@ -363,9 +363,15 @@ export function Me() {
                 <StatLine s={s} />
                 {/* «اهتماماتي» في موضع سطر ملفّ الصديق (القاعدة ٣٨٢). */}
                 <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
-                  <MyInterests count={me.interests?.length ?? 0} />
-                  {/* إحصاءاتُ الألعاب (القاعدة ٥٥١) — لا تُرسم لمن لم يلعب. */}
-                  <GamesLine userId={me.id} name={me.name} self />
+                  {/* «العابي» جنب «اهتماماتي» في سطرٍ واحد (القاعدة ٥٧٧) — **بقرار المالك**. */}
+                  <View style={{ flexDirection: "row", gap: 12 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <MyInterests count={me.interests?.length ?? 0} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <GamesLine userId={me.id} name={me.name} self />
+                    </View>
+                  </View>
                 </View>
               </>
             ) : (

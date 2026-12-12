@@ -2634,39 +2634,13 @@ export async function unequip(kind: "FRAME" | "BACKGROUND" | "CHARM"): Promise<v
   revalidatePath("/");
 }
 
-/**
- * اشتراك تجريبي: يفعّل «آثار+» ويودع رصيد المتجر الشهري مباشرة.
- * الدفع الحقيقي يمر عبر IAP لآبل وGoogle Play — لا يمكن تنفيذه على الويب.
- */
-export async function subscribe(plan: "MONTHLY" | "YEARLY"): Promise<void> {
-  const user = await requireUser();
-
-  const days = plan === "YEARLY" ? 365 : 30;
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      isPlus: true,
-      plusUntil: new Date(Date.now() + days * 86_400_000),
-      coins: { increment: 3000 },
-    },
-  });
-
-  revalidatePath("/subscribe");
-  revalidatePath("/me");
-  revalidatePath("/store");
-  redirect("/me");
-}
-
-export async function cancelPlus(): Promise<void> {
-  const user = await requireUser();
-  await prisma.user.update({
-    where: { id: user.id },
-    // انتهاءٌ الآن يُكمله كنسُ الخادم (`endPlus`) — انظر `revokePlus` في اللوحة.
-    data: { plusUntil: new Date(Date.now() - 1000) },
-  });
-  revalidatePath("/me");
-  revalidatePath("/subscribe");
-}
+/*
+  لا تفعيلَ لآثار+ ولا إيداعَ نقاطٍ من الويب (القاعدة ٥٧٨) — **ثغرةٌ أُغلقت**: كان هنا `subscribe` يكتب
+  `isPlus` و`plusUntil` ويودع ٣٠٠٠ نقطة بلا أيّ دفع، وإجراءُ الخادم يُستدعى بـPOST مباشرةً (القاعدة ١٣)،
+  فكلُّ من ضغط «اشترك» في الويب صار مشتركاً. ومعه `cancelPlus`: كان يُنهي آثار+ والمتجرُ ما زال يفوتر.
+  الاشتراكُ والنقاطُ يُشتريان من التطبيق وحده بنافذة المتجر، ولا يفعّلهما إلا حدثٌ موثَّق من الخادم
+  (`/v1/webhooks/revenuecat` و`/v1/billing/huawei`). لا تُعِد إجراءً هنا يكتب `isPlus` أو `coins`.
+*/
 
 // ───────────────────────────── تغيير البريد ─────────────────────────────
 

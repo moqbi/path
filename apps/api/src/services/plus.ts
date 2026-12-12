@@ -146,9 +146,26 @@ export async function lapsedNow(ids: string[]): Promise<string[]> {
       })
     ).map((row) => row.appUserId),
   );
+  // النزعُ من اللوحة (`revokePlus`) ينتهي في الحال ولو كان له حدثُ فوترة (القاعدة ٥٧٨): مهلةُ المتجر
+  // لتجديدٍ قد يتأخّر حدثُه، لا لمشرفٍ أوقفه بيده — كان يبقى مشتركاً بوسم «داعم» يومين. ويُعرف
+  // النزعُ بسطره في السجلّ عند `plusUntil` نفسه (النزعُ يكتبه ماضياً بثانية)، فتجديدٌ بعده يُبطله.
+  const revoked = new Set(
+    (
+      await prisma.moderationLog.findMany({
+        where: { action: "PLUS_REVOKED", targetId: { in: rows.filter((row) => billed.has(row.id)).map((row) => row.id) } },
+        select: { targetId: true, createdAt: true },
+      })
+    )
+      .filter((log) => {
+        const row = rows.find((one) => one.id === log.targetId);
+        const gap = log.createdAt.getTime() - (row?.plusUntil?.getTime() ?? 0);
+        return gap >= 0 && gap < 60_000;
+      })
+      .map((log) => log.targetId),
+  );
   const edge = Date.now() - STORE_GRACE_MS;
   return rows
-    .filter((row) => !billed.has(row.id) || row.plusUntil!.getTime() < edge)
+    .filter((row) => !billed.has(row.id) || revoked.has(row.id) || row.plusUntil!.getTime() < edge)
     .map((row) => row.id);
 }
 
