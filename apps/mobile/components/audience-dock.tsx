@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Platform, Pressable, View } from "react-native";
-import { BlurView } from "expo-blur";
+import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Text, TextInput } from "./type";
 import { SearchIcon } from "./icons";
 import { Avatar } from "./avatar";
 import { GlassSheet, SheetScrollView } from "./glass-sheet";
 import { ar } from "../lib/format";
+import { GlassSegments } from "./glass-segments";
 import { colors } from "../theme/tokens";
 import type { Friend } from "./people-sheet";
 
@@ -85,7 +85,7 @@ export function AudienceDock({
 
   const segs = [
     { key: "all", label: "الكل", on: audience === "CIRCLE", sub: null as string | null, press: () => onPick({ audience: "CIRCLE", except: null }) },
-    { key: "group", label: "تصنيف", on: isGroup, sub: isGroup ? nameOf(audience) : null, press: () => setSheet("group") },
+    { key: "group", label: "دائرة", on: isGroup, sub: isGroup ? nameOf(audience) : null, press: () => setSheet("group") },
     { key: "except", label: "الكل ما عدا", on: audience === "EXCEPT", sub: audience === "EXCEPT" && except ? nameOf(except) : null, press: () => setSheet("except") },
     { key: "people", label: "أشخاص", on: audience === "PICKED", sub: audience === "PICKED" && viewers.length ? ar(viewers.length) : null, press: () => {
       onPeople();
@@ -96,46 +96,8 @@ export function AudienceDock({
 
   return (
     <>
-      <View style={{ borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,.16)" }}>
-        {Platform.OS === "ios" ? (
-          <BlurView intensity={50} tint="systemUltraThinMaterialDark" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} />
-        ) : null}
-        <View style={{ flexDirection: "row", gap: 3, padding: 5, backgroundColor: Platform.OS === "ios" ? "rgba(14,26,36,.55)" : "rgba(14,26,36,.92)" }}>
-          {segs.map((seg) => {
-            const tint = seg.on ? "#fff" : "rgba(255,255,255,.62)";
-            return (
-              <Pressable
-                key={seg.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: seg.on }}
-                onPress={seg.press}
-                style={{
-                  flex: 1,
-                  minHeight: 52,
-                  borderRadius: 17,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 3,
-                  paddingHorizontal: 2,
-                  backgroundColor: seg.on ? "rgba(255,255,255,.16)" : "transparent",
-                  borderWidth: seg.on ? 1 : 0,
-                  borderColor: "rgba(255,255,255,.22)",
-                }}
-              >
-                {icon[seg.key](tint)}
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: tint, fontSize: 11.5, fontWeight: seg.on ? "700" : "500" }}>
-                  {seg.label}
-                </Text>
-                {seg.sub ? (
-                  <Text numberOfLines={1} style={{ color: GOLD, fontSize: 10, fontWeight: "700", maxWidth: "100%" }}>
-                    {seg.sub}
-                  </Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      {/* شريطٌ زجاجيّ برسم المالك (القاعدة ٥٨٠) — بلا أيقونات، والمختارُ قرصٌ ممتلئ. */}
+      <GlassSegments items={segs.map((seg) => ({ key: seg.key, label: seg.label, on: seg.on, sub: seg.sub, onPress: seg.press }))} />
 
       {sheet === "people" ? (
         <GlassSheet title="أشخاص بأعيانهم" subtitle={viewers.length ? `اخترت ${ar(viewers.length)} — يراها هؤلاء وحدهم` : "اختر من يراها"} onClose={() => setSheet(null)}>
@@ -175,14 +137,14 @@ export function AudienceDock({
         </GlassSheet>
       ) : sheet ? (
         <GlassSheet
-          title={sheet === "group" ? "اختر تصنيفاً" : "الكل ما عدا…"}
-          subtitle={sheet === "group" ? "يراها أعضاؤه وحدهم" : "اختر التصنيف الذي لا يراها"}
+          title={sheet === "group" ? "اختر دائرة" : "الكل ما عدا…"}
+          subtitle={sheet === "group" ? "يشوفها اللي بهذه الدائرة" : "اختر الدائرة التي لا تراها"}
           onClose={() => setSheet(null)}
         >
           <SheetScrollView name="audience" style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 4, paddingHorizontal: 12, paddingBottom: 16 }}>
             {groups.length === 0 ? (
               <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 13, textAlign: "center", paddingVertical: 18 }}>
-                ما عندك تصنيفات بعد — صنّف أصدقاءك بسحب صفّ الصديق في تبويب الأصدقاء.
+                ما عندك دوائر بعد — أضف أصدقاءك لدائرة بسحب صفّ الصديق في تبويب الأصدقاء.
               </Text>
             ) : (
               groups.map((g) => {
