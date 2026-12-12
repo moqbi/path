@@ -324,7 +324,7 @@ export default function Store() {
           ) : (
             <>
               {/* بطاقةُ «اشتراك آثار+» أوّلَ «المميز» — **بقرار المالك** (القاعدة ٤٦٥). */}
-              {data ? <PlusCards isPlus={data.isPlus} /> : null}
+              {data ? <PlusCards isPlus={data.isPlus} coins={data.coins} /> : null}
               {/* ترتيبُ «المميز» — **بقرار المالك**: الجديد، فالمحدود، فالتشارمز، فالإطارات، فالثيمات، فالحزم. */}
               {shelf("وصل حديثاً", data?.rows.fresh ?? [], true)}
               {/* مجموعةُ ملصقاتٍ جديدة خبرٌ كالصنف الجديد — صفٌّ تحته في القسم نفسه. */}
