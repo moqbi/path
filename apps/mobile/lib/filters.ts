@@ -143,8 +143,27 @@ export const FILTERS: Filter[] = [
   { key: "noir", name: "نوار", matrix: chain(grayscale(1), contrast(1.6), brightness(0.9)), vignette: 0.5 },
 ];
 
+/**
+ * فلاترُ المحرّر وحده (القاعدة ٥٧٥) — **بقرار المالك**: «قليلة، زيدها». تُحرق في الصورة (القاعدة ٥٧٠)،
+ * فلا يحتاج الويبُ ترجمتَها كفلاتر القصّة، ولذلك لا تدخل شريطَ القصّة.
+ */
+export const EDITOR_EXTRA: Filter[] = [
+  { key: "amber", name: "كهرماني", matrix: chain(sepia(0.4), saturate(1.6), hueRotate(-5), contrast(1.08)), vignette: 0.2 },
+  { key: "dawn", name: "فجر", matrix: chain(sepia(0.2), hueRotate(15), brightness(1.1), saturate(1.1)) },
+  { key: "bloom", name: "زهري", matrix: chain(hueRotate(25), saturate(1.3), brightness(1.06)) },
+  { key: "palm", name: "نخيل", matrix: chain(hueRotate(30), saturate(1.2), contrast(1.05)) },
+  { key: "lagoon", name: "لاجون", matrix: chain(hueRotate(-55), saturate(1.25), brightness(1.03)) },
+  { key: "frost", name: "صقيع", matrix: chain(hueRotate(-30), saturate(0.8), brightness(1.1), contrast(0.95)) },
+  { key: "pastel", name: "باستيل", matrix: chain(saturate(0.6), brightness(1.12), contrast(0.9), hueRotate(8)) },
+  { key: "soft", name: "ناعم", matrix: chain(contrast(0.88), brightness(1.07), saturate(0.95)) },
+  { key: "neon", name: "نيون", matrix: chain(saturate(2), contrast(1.25), hueRotate(10)) },
+  { key: "cinema", name: "سينما", matrix: chain(contrast(1.3), saturate(0.9), brightness(0.95), hueRotate(-6)), vignette: 0.4 },
+  { key: "drama", name: "درامي", matrix: chain(contrast(1.45), saturate(1.1), brightness(0.92)), vignette: 0.45 },
+  { key: "sepia", name: "بني", matrix: chain(sepia(0.9), contrast(1.05)), vignette: 0.3 },
+];
+
 export const filterOf = (key: string | null | undefined): Filter =>
-  FILTERS.find((item) => item.key === (key ?? "")) ?? FILTERS[0];
+  FILTERS.find((item) => item.key === (key ?? "")) ?? EDITOR_EXTRA.find((item) => item.key === key) ?? FILTERS[0];
 
 export const filterMatrix = (key: string | null | undefined): Matrix => filterOf(key).matrix;
 
@@ -171,5 +190,5 @@ export function editMatrix(filterKey: string, a: Adjust): Matrix {
   return chain(filterMatrix(filterKey), adjustMatrix(a));
 }
 
-/** ثمانيةُ فلاتر المحرّر (القاعدة ٥٧٠) — من فلاتر القصّة بمفاتيحها، و«بلا» قبلها. */
-export const EDITOR_FILTERS = ["", "warm", "gold", "dusk", "vivid", "cool", "fade", "film", "mono"];
+/** فلاترُ المحرّر (القاعدتان ٥٧٠ و٥٧٥): فلاترُ القصّة كلُّها و«بلا» أوّلها، ثمّ فلاترُ المحرّر وحده — ٣٦. */
+export const EDITOR_FILTERS = [...FILTERS.map((item) => item.key), ...EDITOR_EXTRA.map((item) => item.key)];

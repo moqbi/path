@@ -10,6 +10,7 @@ import { Text } from "./type";
 import { Spinner } from "./spinner";
 import { ORIENTATIONS } from "../lib/stage";
 import { ar } from "../lib/format";
+import { RtlStrip } from "./rtl-strip";
 import { EDITOR_FILTERS, NO_ADJUST, editMatrix, filterOf, type Adjust } from "../lib/filters";
 import { colors } from "../theme/tokens";
 
@@ -304,7 +305,8 @@ function Body({
             <Text style={{ color: "rgba(255,255,255,.5)", fontSize: 11.5, textAlign: "center" }}>اسحب الصورة لتضبطها، وكبّرها بإصبعين</Text>
           </View>
         ) : tab === "filter" ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+          // ستّةٌ وثلاثون فلتراً (القاعدة ٥٧٥) في صفٍّ يبدأ من اليمين (القاعدة ٤٣٣) — «بلا» أوّلُها تحت الإبهام.
+          <RtlStrip contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
             {EDITOR_FILTERS.map((key) => (
               <Pressable key={key || "none"} onPress={() => setFilter(key)} style={{ alignItems: "center", gap: 6 }}>
                 <View style={{ borderRadius: 12, borderWidth: 2, borderColor: filter === key ? colors.clay : "transparent", overflow: "hidden" }}>
@@ -314,7 +316,7 @@ function Body({
                 <Text style={{ color: filter === key ? colors.clay : "rgba(255,255,255,.8)", fontSize: 11.5, fontWeight: "600" }}>{filterOf(key).name}</Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </RtlStrip>
         ) : (
           <View style={{ gap: 10, paddingHorizontal: 20 }}>
             {(

@@ -135,7 +135,15 @@ const DEVICE_NAME = [Device.modelName, [Device.osName, Device.osVersion].filter(
   .replace(/[^\x20-\x7e]/g, "")
   .slice(0, 60);
 
-export async function api<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+/**
+ * `timeout` لطلبٍ يعمل فيه الخادمُ طويلاً (القاعدة ٥٧٥): اعتمادُ مقطعٍ يقصّه ويضغطه ويطبع فلترَه بـffmpeg
+ * قد يتجاوز عشرين ثانية، فكانت المهلةُ تقطعه وتُعلن «لا يوجد اتصال» وهو يعمل. والسقفُ دون مئة ثانية —
+ * Cloudflare يقطع ما فوقها.
+ */
+export type ApiInit = RequestInit & { timeout?: number };
+
+export async function api<T>(path: string, options: ApiInit = {}, retry = true): Promise<T> {
+  const { timeout, ...init } = options;
   const token = access ?? (await getItem(ACCESS));
   if (token && !access) setAccess(token);
 
@@ -145,7 +153,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
     يحتاج وقته. ومهلةٌ انقضت أو طلبٌ لم يخرج فشلُ شبكة — يُعلَن ويُستعاد منه.
   */
   const abort = new AbortController();
-  const cut = setTimeout(() => abort.abort(), init.body instanceof FormData ? 120_000 : 20_000);
+  const cut = setTimeout(() => abort.abort(), timeout ?? (init.body instanceof FormData ? 120_000 : 20_000));
   const outer = init.signal;
   if (outer) {
     if (outer.aborted) abort.abort();
@@ -193,7 +201,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
   reportOnline();
 
   if (response.status === 401 && retry && (await renew())) {
-    return api<T>(path, init, false);
+    return api<T>(path, options, false);
   }
 
   const data = await response.json().catch(() => ({}));

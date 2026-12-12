@@ -195,8 +195,10 @@ async function send(
   if (!ok) throw new Error("تعذّر رفع الملف");
 
   // الاعتماد يفحص البايتات: ما لم يُعتمد لا يُربط بلحظةٍ ولا يُقدَّم.
+  // الاعتمادُ قد يضغط مقطعاً ويطبع فلترَه بـffmpeg (القاعدة ٥٧٥): مهلتُه ٩٥ ثانية لا عشرون.
   const commit = await api<{ seconds?: number; peaks?: number[] }>(`/v1/media/${ticket.mediaId}/commit`, {
     method: "POST",
+    timeout: 95_000,
     ...(extra ? { body: JSON.stringify(extra) } : {}),
   });
   return { mediaId: ticket.mediaId, commit };

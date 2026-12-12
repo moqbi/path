@@ -103,9 +103,10 @@ export function GameCard({ momentId, initial }: { momentId: string; initial: Gam
           <Text numberOfLines={1} style={{ color: mine ? "#FFB49F" : done ? "#F6B93B" : "#FDFCF8", fontSize: 14, fontWeight: "800" }}>
             {line}
           </Text>
-          {!done && game.round > 1 && (game.kind === "XO" || game.kind === "CONNECT4") ? (
+          {!done && (game.kind === "XO" ? game.status === "PLAYING" : game.round > 1 && game.kind === "CONNECT4") ? (
+            // اكس او من خمس جولات (القاعدة ٥٧٥): رقمُ الجولة من خمس والنتيجةُ من أوّلها.
             <Text style={{ color: "#C9D2D9", fontSize: 11.5, marginTop: 2 }}>
-              الجولة {ar(game.round)} · {ar(game.hostWins)}–{ar(game.guestWins)}
+              الجولة {ar(game.round)}{game.kind === "XO" ? " من ٥" : ""} · {ar(game.hostWins)}–{ar(game.guestWins)}
             </Text>
           ) : null}
         </View>

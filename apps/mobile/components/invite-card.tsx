@@ -30,8 +30,8 @@ export function InviteCard() {
   const s = status.data;
   const done = s?.enabled ? s.qualified % s.every : 0;
 
-  // صفٌّ واحد (القاعدة ٥٧٤) — **بقرار المالك**: كانت عنواناً وفقرةً وزرّاً عريضاً. والسطرُ الثاني شرطُ
-  // برنامج الدعوات كما في اللوحة (`every` و`coins` من `/v1/invites`)، وموقوفاً سطرٌ يدعو بلا وعد.
+  // صفٌّ واحد (القاعدة ٥٧٤) — **بقرار المالك**: كانت عنواناً وفقرةً وزرّاً عريضاً. والوصفُ نصُّ المالك بحروفه
+  // (القاعدة ٥٧٥)، وشريطُ التقدّم تحته من برنامج الدعوات (`every` من `/v1/invites`).
   return (
     <View
       style={{
@@ -58,10 +58,8 @@ export function InviteCard() {
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 14.5, fontWeight: "800" }}>ادعُ أصحابك</Text>
-          <Text numberOfLines={2} style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
-            {s?.enabled
-              ? `ادعُ ${ar(s.every)} يسجّلون من رابطك وينشرون أوّل لحظة = ${ar(s.coins)} نقطة`
-              : "آثار أحلى مع أصحابك — أرسل لهم رابطك"}
+          <Text numberOfLines={3} style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
+            آثار احلى مع اصحابك، ارسلهم رابط ملفك يحملون التطبيق ويضيفونك وتشوفون لحظات بعض
           </Text>
         </View>
         <Pressable

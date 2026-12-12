@@ -16,6 +16,8 @@ import {
   dropCell,
   judgeC4,
   judgeXO,
+  xoMatch,
+  XO_ROUNDS,
   pickLetter,
   scoreLetters,
   jackCanPlay,
@@ -208,6 +210,9 @@ export function viewGame(game: GameRow, viewerId: string) {
     // من يحقّ له «ابدأ» الآن، ومتى ينتقل إلى المقعد التالي (القاعدة ٥٦٤).
     beginBy: begin?.ids,
     beginNextAt: begin?.nextAt ?? undefined,
+    // آخرُ جولةٍ انتهت في اكس او (القاعدة ٥٧٥) فتُرى لحظةً والتاليةُ بدأت، وعددُ جولات المباراة.
+    lastRound: game.kind === "XO" ? ((state as { lastRound?: unknown }).lastRound ?? null) : undefined,
+    rounds: game.kind === "XO" ? XO_ROUNDS : undefined,
     jack: game.kind === "JACKAROO" ? jackView(game, viewerId) : undefined,
     ludo: game.kind === "LUDO" ? ludoView(game, viewerId) : undefined,
     baloot: game.kind === "BALOOT" ? balootView(game, viewerId) : undefined,
@@ -525,6 +530,53 @@ export async function playMove(userId: string, momentId: string, cell: number) {
   const board = game.board.slice(0, at) + mark + game.board.slice(at + 1);
   const result = game.kind === "CONNECT4" ? judgeC4(board, at) : judgeXO(board);
   const other = userId === game.hostId ? game.guestId : game.hostId;
+
+  /*
+    اكس او من خمس جولات (القاعدة ٥٧٥): نتيجةُ الجولة لا تُنهي اللعبة حتى تُحسم — اللوحةُ تُفرغ والجولةُ
+    التاليةُ تبدأ في الحال، يبدؤها من لم يبدأ السابقة. واللوحةُ المنتهية تُحفظ في `state.lastRound` فتُرى
+    لحظةً عند الطرفين. والتعادلُ جولةٌ تُعدّ.
+  */
+  if (game.kind === "XO" && result) {
+    const hostWins = game.hostWins + (result.mark !== "=" && userId === game.hostId ? 1 : 0);
+    const guestWins = game.guestWins + (result.mark !== "=" && userId === game.guestId ? 1 : 0);
+    const match = xoMatch(hostWins, guestWins, game.round);
+    const lastRound = { board, line: result.mark === "=" ? [] : result.line, winnerId: result.mark === "=" ? null : userId, round: game.round };
+    const tally = {
+      ...(result.mark === "=" ? { draws: { increment: 1 } } : userId === game.hostId ? { hostWins: { increment: 1 } } : { guestWins: { increment: 1 } }),
+    };
+    const starter = game.starterId === game.hostId ? game.guestId : game.hostId;
+    const data = match.over
+      ? {
+          board,
+          turnId: null,
+          status: "DONE" as const,
+          winnerId: match.winner === "host" ? game.hostId : match.winner === "guest" ? game.guestId : null,
+          winLine: lastRound.line,
+          state: { lastRound },
+          ...tally,
+        }
+      : {
+          board: ".........",
+          turnId: starter,
+          starterId: starter,
+          winLine: [],
+          round: { increment: 1 },
+          state: { lastRound },
+          ...tally,
+        };
+    const wrote = await prisma.game.updateMany({ where: { id: game.id, board: game.board, turnId: userId }, data });
+    if (!wrote.count) throw conflict("تغيّرت اللوحة — حدّث وحاول");
+    const name = await nameOfUser(userId);
+    const score = `${hostWins}–${guestWins}`;
+    bell(
+      other,
+      game.kind,
+      match.over ? (match.winner ? (match.winner === (userId === game.hostId ? "host" : "guest") ? `فاز ${name}` : "فزت") : "تعادل") : starter === other ? "جولة جديدة — دورك" : "جولة جديدة",
+      match.over ? `النتيجة ${score} — شوفها وانشرها` : `${result.mark === "=" ? "تعادل" : `${name} فاز بالجولة`} · ${score}`,
+      momentId,
+    );
+    return stateOf(momentId, userId);
+  }
 
   const data = !result
     ? // في كونكت فور آخرُ قطعةٍ تُعلَّم فيعرف الخصمُ أين لعب صاحبُه.
