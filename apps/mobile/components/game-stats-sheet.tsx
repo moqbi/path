@@ -115,7 +115,7 @@ export function GamesLine({ userId, name, self }: { userId: string; name: string
       accessibilityRole="button"
       accessibilityLabel={`${label} — ${sub}`}
       onPress={() => openGameStats(userId, name)}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14, paddingHorizontal: 4 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 34, marginBottom: 14, paddingHorizontal: 4 }}
     >
       {/* نردٌ مائلٌ بعمق (القاعدة ٥٧٦): وجهٌ بلون اللمسة وجانبٌ أغمق تحته، ونقاطُ الخمسة. */}
       <Svg width={32} height={32} viewBox="0 0 32 32">

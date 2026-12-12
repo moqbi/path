@@ -73,7 +73,7 @@ function InterestsLine({ label, a11y, open, onPress }: { label: string; a11y: st
       accessibilityRole="button"
       accessibilityLabel={a11y}
       onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14, paddingHorizontal: 4 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 34, marginBottom: 14, paddingHorizontal: 4 }}
     >
       <Rings open={open} />
       <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: colors.groundInk, fontSize: 14, fontWeight: "700" }}>{label}</Text>
